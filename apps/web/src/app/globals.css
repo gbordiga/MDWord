@@ -293,10 +293,44 @@ html.keyboard-open .mdword-app {
   padding-left: 0.2em !important;
 }
 
+.ProseMirror ul[data-type="taskList"] > li,
 .ProseMirror li[data-type="taskItem"] {
   display: flex !important;
   align-items: flex-start;
-  gap: 0.4em;
+  gap: 0.5em;
+}
+
+.ProseMirror ul[data-type="taskList"] > li > label,
+.ProseMirror li[data-type="taskItem"] > label {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 1.5em;
+  height: 1lh;
+  user-select: none;
+  cursor: pointer;
+}
+
+.ProseMirror ul[data-type="taskList"] > li > label input[type="checkbox"],
+.ProseMirror li[data-type="taskItem"] > label input[type="checkbox"] {
+  cursor: pointer;
+  margin: 0;
+}
+
+.ProseMirror ul[data-type="taskList"] > li > div,
+.ProseMirror li[data-type="taskItem"] > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ProseMirror ul[data-type="taskList"] > li > div > p,
+.ProseMirror li[data-type="taskItem"] > div > p {
+  margin: 0 0 0.45em;
+}
+
+.ProseMirror ul[data-type="taskList"] > li > div > p:last-child,
+.ProseMirror li[data-type="taskItem"] > div > p:last-child {
+  margin-bottom: 0;
 }
 
 .ProseMirror blockquote,

@@ -61,4 +61,24 @@ Second page content.
     expect(blob.match(/"type":"image"/g)?.length).toBeGreaterThanOrEqual(2);
     expect(blob).not.toContain("img-pump");
   });
+
+  it("normalizes loose task lists to checked listItems like tight task lists", () => {
+    const result = parseMarkdown(`*   [ ] Aggiornare eventuali rinvii interni al precedente **§6.5** nel testo di \`ID010.md\`.
+
+*   [x] **Verificare** l'allineamento.
+
+*   [ ] Effettuare un ultimo passaggio.
+`);
+    const list = result.ast.children?.[0];
+    expect(list?.type).toBe("list");
+    const items = list?.children ?? [];
+    expect(items).toHaveLength(3);
+    expect(items.map((item) => item.checked)).toEqual([false, true, false]);
+    expect(JSON.stringify(items)).not.toContain("task-list-item-checkbox");
+    expect(items[0]?.children?.[0]?.children?.[0]).toMatchObject({
+      type: "text",
+      value: "Aggiornare eventuali rinvii interni al precedente "
+    });
+    expect(items[1]?.children?.[0]?.children?.[0]?.type).toBe("strong");
+  });
 });

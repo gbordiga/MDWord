@@ -49,6 +49,43 @@ function isKnownMystMessage(message: string): boolean {
   return isKnownPageBreakMessage(message) || isStandardTableSizeOptionMessage(message);
 }
 
+const TASK_CHECKBOX_HTML =
+  /^<input\b[^>]*\bclass=["'][^"']*\btask-list-item-checkbox\b[^"']*["'][^>]*>$/i;
+
+/**
+ * `myst-parser` lifts `checked` onto tight task-list items, but leaves loose
+ * items (separated by blank lines) as an inline `<input class="task-list-item-checkbox">`
+ * HTML node inside the item's first paragraph. Normalize them to the same AST shape.
+ */
+function normalizeLooseTaskLists(ast: GenericNode): void {
+  const walk = (node: GenericNode) => {
+    if (node.type === "listItem" && node.checked === undefined) {
+      const first = node.children?.[0];
+      const firstInline = first?.type === "paragraph" ? first.children?.[0] : undefined;
+      if (
+        first &&
+        firstInline?.type === "html" &&
+        typeof firstInline.value === "string" &&
+        TASK_CHECKBOX_HTML.test(firstInline.value.trim())
+      ) {
+        node.checked = /\bchecked(?:\s*=|[\s/>])/i.test(firstInline.value);
+        const rest = (first.children ?? []).slice(1);
+        if (rest[0]?.type === "text" && typeof rest[0].value === "string") {
+          const stripped = rest[0].value.replace(/^ /, "");
+          if (stripped) {
+            rest[0] = { ...rest[0], value: stripped };
+          } else {
+            rest.shift();
+          }
+        }
+        first.children = rest;
+      }
+    }
+    node.children?.forEach(walk);
+  };
+  walk(ast);
+}
+
 function stampTableDirectiveMeta(ast: GenericNode): void {
   const walk = (node: GenericNode) => {
     if (node.type === "mystDirective" && MYST_TABLE_DIRECTIVES.has(String(node.name ?? ""))) {
@@ -162,6 +199,7 @@ export function parseMarkdown(source: string): ParseResult {
   }
   restoreEmbeddedImagesInTree(ast, stubbed.restore);
   decodeFileImageUrls(ast);
+  normalizeLooseTaskLists(ast);
   ast = promotePipeParagraphs(resolveImageReferences(ast));
   stampTableDirectiveMeta(ast);
 

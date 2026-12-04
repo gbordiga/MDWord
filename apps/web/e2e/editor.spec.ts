@@ -60,3 +60,42 @@ test("typing in the page draws no focus outline, and the assistant box keeps its
   await input.focus();
   expect(await input.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("none");
 });
+
+test("renders task list checkboxes inline with their text for tight and loose lists", async ({ page }) => {
+  await page.goto("/");
+  const prose = page.locator(".ProseMirror");
+  await expect(prose).toBeVisible({ timeout: 20_000 });
+
+  await page.getByRole("button", { name: "View" }).click();
+  await page.getByLabel("Source", { exact: true }).click();
+  const cm = page.locator(".cm-content");
+  await expect(cm).toBeVisible();
+  await cm.click();
+  await page.keyboard.press("Control+A");
+  await page.keyboard.insertText(
+    [
+      "*   [ ] Aggiornare eventuali rinvii interni al precedente **§6.5** nel testo di `ID010 - Condizioni generali di fornitura.md` (ora confluito nel **§6.4**).",
+      "",
+      "*   [x] Verificare l’allineamento della numerazione interna dei paragrafi del §6 dopo l’accorpamento.",
+      "",
+      "*   [ ] Effettuare un ultimo passaggio di validazione con il legale aziendale prima della pubblicazione ufficiale."
+    ].join("\n")
+  );
+
+  await page.getByLabel("Document", { exact: true }).click();
+  const items = prose.locator('ul[data-type="taskList"] > li');
+  await expect(items).toHaveCount(3);
+
+  for (let i = 0; i < 3; i++) {
+    const item = items.nth(i);
+    expect(await item.getAttribute("data-type")).toBe("taskItem");
+    expect(await item.evaluate((el) => getComputedStyle(el).display)).toBe("flex");
+    const cbBox = await item.locator('input[type="checkbox"]').boundingBox();
+    const pBox = await item.locator("> div > p").first().boundingBox();
+    expect(cbBox).not.toBeNull();
+    expect(pBox).not.toBeNull();
+    // Text starts to the right of the checkbox and on the same line (not wrapped below it).
+    expect(pBox!.x).toBeGreaterThan(cbBox!.x + cbBox!.width);
+    expect(pBox!.y).toBeLessThan(cbBox!.y + cbBox!.height);
+  }
+});

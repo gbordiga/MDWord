@@ -245,7 +245,7 @@ function renderNode(node: GenericNode): string {
     case "listItem": {
       if (node.checked !== undefined) {
         const mark = node.checked ? "checked" : "";
-        return `<li class="task-list-item"><input type="checkbox" disabled ${mark} /> ${renderNodes(node.children)}</li>`;
+        return `<li class="task-list-item"><input type="checkbox" disabled ${mark} /><div class="task-list-body">${renderNodes(node.children)}</div></li>`;
       }
       return `<li>${renderNodes(node.children)}</li>`;
     }
@@ -385,6 +385,7 @@ export function astToHtml(ast: GenericNode): string {
       figcaption: ["class"],
       aside: ["class", "data-directive"],
       nav: ["class", "data-toc"],
+      ul: ["class"],
       li: ["class"],
       p: ["class"],
       pre: ["class", "data-directive"],
@@ -539,8 +540,6 @@ export function renderPrintDocument(options: {
     .md-math-block { text-align: center; margin: 12px 0; }
     .md-cite, .md-cross-ref { color: #3538cd; }
     table caption { caption-side: top; font-size: 10pt; color: #475467; margin-bottom: 6px; }
-    ul.task-list { list-style: none; padding-left: 0; }
-    li.task-list-item { display: flex; gap: 0.5em; align-items: flex-start; }
     h1 { font-size: ${h1Size}; font-weight: ${h1Weight}; }
     h2 { font-size: ${h2Size}; font-weight: ${h2Weight}; }
     h3 { font-size: ${h3Size}; font-weight: ${h3Weight}; }
@@ -548,6 +547,12 @@ export function renderPrintDocument(options: {
     ul { list-style: disc outside; padding-left: 1.5em; }
     ol { list-style: decimal outside; padding-left: 1.5em; }
     li { display: list-item; }
+    ul.task-list { list-style: none; padding-left: 0; }
+    li.task-list-item { display: flex; gap: 0.5em; align-items: flex-start; margin: 0.12em 0; }
+    li.task-list-item > input[type="checkbox"] { flex: 0 0 auto; margin: 0.25em 0 0; }
+    li.task-list-item > .task-list-body { flex: 1 1 auto; min-width: 0; }
+    li.task-list-item > .task-list-body > p { margin: 0 0 0.45em; }
+    li.task-list-item > .task-list-body > p:last-child { margin-bottom: 0; }
     blockquote { border-left: 3px solid #1d4ed8; padding-left: 1em; margin: 0.7em 0; color: #344054; font-style: italic; }
     a, a.md-link { color: #1d4ed8; text-decoration: underline; text-underline-offset: 0.14em; }
     u { text-decoration: underline; text-underline-offset: 0.14em; }
