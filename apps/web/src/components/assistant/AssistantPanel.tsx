@@ -88,7 +88,28 @@ const markdownComponents = {
   },
   img: ({ alt }: { alt?: string }) => <span>{alt}</span>,
   p: ({ children }: { children?: React.ReactNode }) => <p className="my-1.5 first:mt-0 last:mb-0">{children}</p>,
-  ul: ({ children }: { children?: React.ReactNode }) => <ul className="my-1.5 list-disc space-y-0.5 pl-5">{children}</ul>,
+  ul: ({ className, children }: { className?: string; children?: React.ReactNode }) => (
+    <ul
+      className={
+        className?.includes("contains-task-list")
+          ? "my-1.5 list-none space-y-1 pl-0"
+          : "my-1.5 list-disc space-y-0.5 pl-5"
+      }
+    >
+      {children}
+    </ul>
+  ),
+  li: ({ className, children }: { className?: string; children?: React.ReactNode }) => (
+    <li
+      className={
+        className?.includes("task-list-item")
+          ? "list-none [&_input[type=checkbox]]:mr-1.5 [&_input[type=checkbox]]:align-middle"
+          : undefined
+      }
+    >
+      {children}
+    </li>
+  ),
   ol: ({ children }: { children?: React.ReactNode }) => <ol className="my-1.5 list-decimal space-y-0.5 pl-5">{children}</ol>,
   h1: ({ children }: { children?: React.ReactNode }) => <h3 className="mb-1 mt-2 text-[14px] font-semibold">{children}</h3>,
   h2: ({ children }: { children?: React.ReactNode }) => <h3 className="mb-1 mt-2 text-[14px] font-semibold">{children}</h3>,

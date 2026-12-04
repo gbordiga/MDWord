@@ -63,7 +63,10 @@ export function editorExtensions() {
     MathBlock,
     MystNumbering,
     TaskList,
-    TaskItem.configure({ nested: true }),
+    TaskItem.configure({
+      nested: true,
+      HTMLAttributes: { "data-type": "taskItem" }
+    }),
     WikiLink,
     Callout,
     PageBreak,

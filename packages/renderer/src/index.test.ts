@@ -284,3 +284,13 @@ describe("figure around a mermaid diagram", () => {
     expect(html).not.toContain("<img");
   });
 });
+
+describe("task lists", () => {
+  it("renders loose and tight task lists with a task-list-body wrapper", () => {
+    const md = `*   [ ] First **item**\n\n*   [x] Second \`item\`\n`;
+    const html = astToHtml(parseMarkdown(md).ast as never);
+    expect(html).toContain('<ul class="task-list">');
+    expect(html).toContain('<li class="task-list-item"><input type="checkbox" disabled /><div class="task-list-body"><p>First <strong>item</strong></p></div></li>');
+    expect(html).toContain('<li class="task-list-item"><input type="checkbox" disabled checked /><div class="task-list-body"><p>Second <code>item</code></p></div></li>');
+  });
+});
