@@ -9,6 +9,7 @@ import {
   FileText,
   Files,
   FolderOpen,
+  FolderTree,
   Image as ImageIcon,
   Italic,
   Link as LinkIcon,
@@ -428,7 +429,7 @@ export function MobileSheets({ editor }: { editor: Editor | null }) {
             <Save size={18} />
           </MoreItem>
           <MoreItem label="Open project" onClick={() => run(() => void actions.openFolder())}>
-            <FolderOpen size={18} />
+            <FolderTree size={18} />
           </MoreItem>
           <div className="my-1 h-px bg-[#e4e7ec]" />
           <MoreItem label="Document view" onClick={() => run(() => actions.setView("document"))}>
@@ -478,6 +479,7 @@ export function MobileSheets({ editor }: { editor: Editor | null }) {
           <div className="my-1 h-px bg-[#e4e7ec]" />
           <MoreItem label="Print" onClick={() => run(() => void actions.printDocument())} />
           <MoreItem label="Export PDF" onClick={() => run(() => void actions.exportPdf())} />
+          <MoreItem label="Export DOCX" onClick={() => run(() => void actions.exportDocx())} />
           <MoreItem label="Export HTML" onClick={() => run(() => void actions.exportHtml())} />
           {markdownAssociation.status?.supported ? (
             <MoreItem

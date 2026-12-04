@@ -86,7 +86,13 @@ export function scrubForModel<T>(value: T): T {
     // Reasoning carries a provider signature (long base64) that must come back unchanged.
     if (record.type === "reasoning") return value;
     const out: Record<string, unknown> = {};
-    for (const [key, item] of Object.entries(record)) out[key] = scrubForModel(item);
+    for (const [key, item] of Object.entries(record)) {
+      // Provider metadata/options on messages and parts (e.g. OpenRouter's
+      // reasoning_details on tool-call parts) carry opaque signatures that must
+      // come back verbatim.
+      out[key] =
+        key === "providerOptions" || key === "providerMetadata" || key === "toolCallId" ? item : scrubForModel(item);
+    }
     return out as T;
   }
   return value;

@@ -194,6 +194,10 @@ export interface HostApi {
       html: string,
       options: { suggestedName?: string; sourcePath?: string | null }
     ): Promise<Uint8Array>;
+    docx(
+      bytes: Uint8Array,
+      options: { suggestedName?: string; sourcePath?: string | null }
+    ): Promise<boolean>;
     print(
       html: string,
       options?: {

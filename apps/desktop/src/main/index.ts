@@ -65,11 +65,16 @@ const STATIC_TYPES: Record<string, string> = {
   ".map": "application/json; charset=utf-8"
 };
 
-function pdfDefaultPath(suggestedName?: string, sourcePath?: string): string {
-  const raw = suggestedName?.replace(/\.pdf$/i, "").trim() || "document";
-  const file = `${sanitizeExportFileName(raw)}.pdf`;
+function exportDefaultPath(ext: "pdf" | "docx", suggestedName?: string, sourcePath?: string): string {
+  const suffix = new RegExp(`\\.${ext}$`, "i");
+  const raw = suggestedName?.replace(suffix, "").trim() || "document";
+  const file = `${sanitizeExportFileName(raw)}.${ext}`;
   if (sourcePath && path.isAbsolute(sourcePath)) return path.join(path.dirname(sourcePath), file);
   return file;
+}
+
+function pdfDefaultPath(suggestedName?: string, sourcePath?: string): string {
+  return exportDefaultPath("pdf", suggestedName, sourcePath);
 }
 
 function getPrintWindow(): BrowserWindow {
@@ -787,6 +792,29 @@ function registerIpc(): void {
     } finally {
       pendingPrintHtml = null;
     }
+  });
+
+  ipcMain.handle("export.docx", async (_e, payload: unknown) => {
+    const parsed = z
+      .object({
+        bytes: z.instanceof(Uint8Array).refine((b) => b.byteLength > 0 && b.byteLength <= 50 * 1024 * 1024, {
+          message: "Invalid DOCX size"
+        }),
+        suggestedName: z.string().optional(),
+        sourcePath: z.string().optional().nullable()
+      })
+      .parse(payload);
+    const defaultPath = exportDefaultPath("docx", parsed.suggestedName, parsed.sourcePath ?? undefined);
+    const saveOptions = {
+      filters: [{ name: "Word Document", extensions: ["docx"] }],
+      defaultPath
+    };
+    const save = mainWindow
+      ? await dialog.showSaveDialog(mainWindow, saveOptions)
+      : await dialog.showSaveDialog(saveOptions);
+    if (save.canceled || !save.filePath) return false;
+    await fs.writeFile(save.filePath, Buffer.from(parsed.bytes.buffer, parsed.bytes.byteOffset, parsed.bytes.byteLength));
+    return true;
   });
 
   ipcMain.handle("export.print", async (_e, payload: unknown) => {

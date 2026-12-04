@@ -77,6 +77,36 @@ test("PDF export writes title and date into the print document", async ({ page }
   expect(html).toContain("paged.polyfill.min.js");
 });
 
+test("DOCX export generates a valid .docx archive from the document", async ({ page }) => {
+  await page.goto("/");
+  const prose = page.locator(".ProseMirror");
+  await expect(prose).toBeVisible({ timeout: 20_000 });
+  await prose.click();
+  await page.keyboard.type("Hello from DOCX export");
+  await page.getByTestId("prop-title").fill("Quarterly report");
+  await page.getByTestId("prop-show-title").check();
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByLabel("Export DOCX", { exact: true }).click();
+  await page.waitForFunction(
+    () =>
+      Boolean(
+        (window as Window & { __MDWORD_LAST_EXPORT_DOCX__?: { name: string; bytes: Uint8Array } })
+          .__MDWORD_LAST_EXPORT_DOCX__
+      )
+  );
+  const exported = await page.evaluate(() => {
+    const data = (window as Window & { __MDWORD_LAST_EXPORT_DOCX__?: { name: string; bytes: Uint8Array } })
+      .__MDWORD_LAST_EXPORT_DOCX__;
+    return data
+      ? { name: data.name, length: data.bytes.length, magic: [data.bytes[0], data.bytes[1]] }
+      : null;
+  });
+  expect(exported).not.toBeNull();
+  expect(exported?.name).toBe("Quarterly report.docx");
+  expect(exported?.length).toBeGreaterThan(1000);
+  expect(exported?.magic).toEqual([0x50, 0x4b]);
+});
+
 test("Ctrl+P prepares the print document from the document title", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".ProseMirror")).toBeVisible({ timeout: 20_000 });

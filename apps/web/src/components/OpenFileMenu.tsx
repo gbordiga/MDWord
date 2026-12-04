@@ -1,0 +1,125 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ChevronDown, FileText, FolderOpen } from "lucide-react";
+import { useApp } from "@/lib/store";
+import { Spinner } from "./Spinner";
+import { Tooltip } from "./Tooltip";
+
+function fileName(filePath: string): string {
+  const last = filePath.split("/").pop() ?? filePath;
+  return last.split("\\").pop() || filePath;
+}
+
+export function OpenFileMenu({
+  disabled,
+  busy,
+  compact = false
+}: {
+  disabled: boolean;
+  busy: boolean;
+  compact?: boolean;
+}) {
+  const recentFiles = useApp((s) => s.recentFiles);
+  const [open, setOpen] = useState(false);
+  const [menuBox, setMenuBox] = useState({ top: 0, left: 0 });
+  const rootRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (rootRef.current?.contains(target) || menuRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="relative">
+      <Tooltip label="Open" shortcut="open">
+        <button
+          type="button"
+          aria-label="Open"
+          aria-expanded={open}
+          data-testid={compact ? "topbar-open" : undefined}
+          disabled={disabled || busy}
+          className={
+            compact
+              ? "inline-flex h-7 shrink-0 items-center gap-0.5 rounded-md px-1.5 text-[12px] font-medium text-[#344054] hover:bg-[#f2f4f7] disabled:cursor-not-allowed disabled:opacity-40"
+              : "inline-flex h-8 items-center gap-1 rounded-md px-2 text-[13px] text-[#1c1f24] hover:bg-[#eef2f6] disabled:cursor-not-allowed disabled:opacity-50"
+          }
+          onClick={() => {
+            const box = rootRef.current?.getBoundingClientRect();
+            if (box) setMenuBox({ top: box.bottom + 4, left: box.left });
+            setOpen((value) => !value);
+          }}
+        >
+          {busy ? <Spinner size={14} /> : <FolderOpen size={compact ? 14 : 16} />}
+          {compact ? null : "Open"}
+          <ChevronDown size={compact ? 12 : 14} />
+        </button>
+      </Tooltip>
+      {open
+        ? createPortal(
+            <div
+              ref={menuRef}
+              role="menu"
+              data-testid="open-file-menu"
+              style={{ top: menuBox.top, left: menuBox.left }}
+              className="fixed z-50 min-w-56 max-w-80 rounded-md border border-[#e4e7ec] bg-white py-1 shadow-lg"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                data-testid="open-new-file"
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] text-[#1c1f24] hover:bg-[#f2f4f7]"
+                onClick={() => {
+                  setOpen(false);
+                  void useApp.getState().openFile();
+                }}
+              >
+                <FolderOpen size={14} /> Open file
+              </button>
+              {recentFiles.length ? (
+                <>
+                  <div className="mx-2 my-1 h-px bg-[#e4e7ec]" />
+                  <div className="px-3 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wide text-[#98a2b3]">
+                    Recent
+                  </div>
+                </>
+              ) : null}
+              {recentFiles.slice(0, 8).map((filePath) => (
+                <button
+                  key={filePath}
+                  type="button"
+                  role="menuitem"
+                  data-testid="recent-file"
+                  title={filePath}
+                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] text-[#1c1f24] hover:bg-[#f2f4f7]"
+                  onClick={() => {
+                    setOpen(false);
+                    void useApp.getState().openRecentFile(filePath);
+                  }}
+                >
+                  <FileText size={14} className="shrink-0 text-[#667085]" />
+                  <span className="min-w-0 truncate">{fileName(filePath)}</span>
+                </button>
+              ))}
+            </div>,
+            document.body
+          )
+        : null}
+    </div>
+  );
+}

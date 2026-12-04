@@ -63,6 +63,13 @@ export function suggestedPdfFileName(
   return `${sanitizeExportFileName(displayDocumentTitle(frontmatter, path))}.pdf`;
 }
 
+export function suggestedDocxFileName(
+  frontmatter: Record<string, unknown> | null | undefined,
+  path?: string | null
+): string {
+  return `${sanitizeExportFileName(displayDocumentTitle(frontmatter, path))}.docx`;
+}
+
 const DATE_KEYS = ["date", "data"] as const;
 
 function isoDay(value: Date): string {

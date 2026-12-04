@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Clock, Folder } from "lucide-react";
+import { ChevronDown, Folder, FolderTree } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { Spinner } from "./Spinner";
 import { Tooltip } from "./Tooltip";
@@ -65,7 +65,7 @@ export function OpenProjectMenu({
           setOpen((value) => !value);
         }}
       >
-        {busy ? <Spinner size={14} /> : <Folder size={compact ? 14 : 16} />}
+        {busy ? <Spinner size={14} /> : <FolderTree size={compact ? 14 : 16} />}
         {compact ? null : "Open project"}
         <ChevronDown size={compact ? 12 : 14} />
       </button>
@@ -77,7 +77,7 @@ export function OpenProjectMenu({
           role="menu"
           data-testid="open-project-menu"
           style={{ top: menuBox.top, left: menuBox.left }}
-          className="fixed z-50 min-w-56 rounded-md border border-[#e4e7ec] bg-white py-1 shadow-lg"
+          className="fixed z-50 min-w-56 max-w-80 rounded-md border border-[#e4e7ec] bg-white py-1 shadow-lg"
         >
           <button
             type="button"
@@ -89,9 +89,16 @@ export function OpenProjectMenu({
               void useApp.getState().openFolder();
             }}
           >
-            <Folder size={14} /> Open new project
+            <FolderTree size={14} /> Open new project
           </button>
-          {recentProjects.length ? <div className="mx-2 my-1 h-px bg-[#e4e7ec]" /> : null}
+          {recentProjects.length ? (
+            <>
+              <div className="mx-2 my-1 h-px bg-[#e4e7ec]" />
+              <div className="px-3 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wide text-[#98a2b3]">
+                Recent
+              </div>
+            </>
+          ) : null}
           {recentProjects.slice(0, 8).map((projectPath) => (
             <button
               key={projectPath}
@@ -105,7 +112,7 @@ export function OpenProjectMenu({
                 void useApp.getState().openRecentProject(projectPath);
               }}
             >
-              <Clock size={14} className="shrink-0 text-[#667085]" />
+              <Folder size={14} className="shrink-0 text-[#667085]" />
               <span className="min-w-0 truncate">{projectName(projectPath)}</span>
             </button>
           ))}

@@ -4,13 +4,14 @@ import {
   isUserAbort,
   MAX_WORKSPACE_LIST_DEPTH,
   MAX_WORKSPACE_LIST_ENTRIES,
+  sanitizeExportFileName,
   shouldSkipWorkspaceDir,
   shouldSkipWorkspaceFile,
   type HostApi,
   type OpenDocumentResult,
   type UserPreferences
 } from "@mdword/shared";
-import { isNativeApp, openNativeUrl, shareNativeFile, writeNativeDocument } from "./native";
+import { isNativeApp, openNativeUrl, shareNativeFile, writeNativeBinaryFile, writeNativeDocument } from "./native";
 import { APP_VERSION } from "./appVersion";
 import { createWebAssistantHost } from "./assistant/webHost";
 import { createElectronAssistantHost, type ElectronAssistantBridge } from "./assistant/electronHost";
@@ -366,6 +367,17 @@ function download(name: string, content: string, type = "text/markdown"): void {
   URL.revokeObjectURL(url);
 }
 
+function downloadBytes(name: string, bytes: Uint8Array, type: string): void {
+  const copy = new Uint8Array(bytes);
+  const blob = new Blob([copy], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export const webHost: HostApi = {
   platform: "web",
   files: {
@@ -671,6 +683,41 @@ export const webHost: HostApi = {
       if (navigator.webdriver) return new Uint8Array();
       await openHiddenPrintDialog(html, title);
       return new Uint8Array();
+    },
+    async docx(bytes, options = {}) {
+      const stem =
+        typeof options.suggestedName === "string" ? options.suggestedName.replace(/\.docx$/i, "").trim() : "";
+      const name = `${sanitizeExportFileName(stem || "document")}.docx`;
+      (window as Window & { __MDWORD_LAST_EXPORT_DOCX__?: { name: string; bytes: Uint8Array } }).__MDWORD_LAST_EXPORT_DOCX__ =
+        { name, bytes };
+      if (navigator.webdriver) return true;
+      if (isNativeApp()) {
+        const uri = await writeNativeBinaryFile(name, bytes);
+        await shareNativeFile("Export DOCX", uri);
+        return true;
+      }
+      const mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+      const pick = (window as WindowFs).showSaveFilePicker;
+      if (pick) {
+        try {
+          const handle = await pick({
+            suggestedName: name,
+            ...(folderHandle ? { startIn: folderHandle } : {}),
+            types: [{ description: "Word Document", accept: { [mime]: [".docx"] } }]
+          });
+          await enqueueWrite(() => writeFileHandleRetry(handle, new Uint8Array(bytes)));
+          return true;
+        } catch (error) {
+          if (isUserAbort(error)) return false;
+          if (error instanceof DOMException && error.name === "SecurityError") {
+            downloadBytes(name, bytes, mime);
+            return true;
+          }
+          throw error;
+        }
+      }
+      downloadBytes(name, bytes, mime);
+      return true;
     },
     async print(html, options = {}) {
       await this.pdf(html, options);
