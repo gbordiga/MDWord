@@ -18,6 +18,7 @@ test("opens a process document with empty table cells and Italian titolo", async
     page.waitForEvent("filechooser"),
     page.getByRole("button", { name: "File", exact: true }).click().then(async () => {
       await page.locator("button[aria-label='Open']:not([data-testid='topbar-open'])").click();
+      await page.getByTestId("open-new-file").click();
     })
   ]);
   if (!fixture) {

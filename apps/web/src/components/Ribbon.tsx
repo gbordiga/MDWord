@@ -22,10 +22,8 @@ import {
   Files,
   ListTree,
   FilePlus,
-  FolderOpen,
   Save,
   SaveAll,
-  Folder,
   FileDown,
   FileCode,
   Printer,
@@ -42,7 +40,6 @@ import {
   Workflow,
   RectangleHorizontal,
   RectangleVertical,
-  Clock,
   Download
 } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -66,6 +63,7 @@ import { useEditorUi } from "@/lib/editorUi";
 import { Spinner } from "./Spinner";
 import { CalloutRibbonTools, ImageRibbonTools, TableRibbonTools } from "./ContextualRibbons";
 import { MarkdownAssociationButton } from "./MarkdownAssociationControl";
+import { OpenFileMenu } from "./OpenFileMenu";
 import { OpenProjectMenu } from "./OpenProjectMenu";
 import { ImportImagesControl } from "./ImportImagesControl";
 
@@ -124,11 +122,6 @@ function Btn({
   );
 }
 
-function recentFileName(filePath: string): string {
-  const last = filePath.split("/").pop() ?? filePath;
-  return last.split("\\").pop() || filePath;
-}
-
 function Divider() {
   return <span className="mx-1.5 h-5 w-px shrink-0 self-center bg-[#98a2b3]" aria-hidden />;
 }
@@ -141,7 +134,6 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
   const busy = useApp((s) => s.busy);
   const { openLink, openImage, openWikilink, confirmIfDirty } = useEditorUi();
   const fileBusy = Boolean(busy?.blocking);
-  const recentFiles = useApp((s) => s.recentFiles);
   const updatesSupported = useApp((s) => s.updatesSupported);
   const updateStatus = useApp((s) => s.updateStatus);
   const tocEnabled = Boolean(actions.model.resolvedMdoc.toc?.enabled);
@@ -210,9 +202,7 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
             <Btn title="New" shortcut="new" onClick={() => confirmIfDirty(() => actions.newDocument())} disabled={fileBusy}>
               <FilePlus size={16} /> New
             </Btn>
-            <Btn title="Open" shortcut="open" onClick={() => void actions.openFile()} disabled={fileBusy}>
-              <FolderOpen size={16} /> Open
-            </Btn>
+            <OpenFileMenu disabled={fileBusy && busy?.kind !== "open"} busy={busy?.kind === "open"} />
             <Divider />
             <Btn title="Save" shortcut="save" onClick={() => void actions.saveFile()} busy={busy?.kind === "save"} disabled={fileBusy && busy?.kind !== "save"}>
               <Save size={16} /> Save
@@ -221,25 +211,7 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
               <SaveAll size={16} /> Save as
             </Btn>
             <Divider />
-            <OpenProjectMenu disabled={fileBusy} busy={busy?.kind === "folder"} />
-            {recentFiles.length ? (
-              <>
-                <Divider />
-                <span className="px-1 text-[12px] font-medium text-[#667085]">Recent</span>
-                {recentFiles.slice(0, 5).map((recentPath) => (
-                  <Btn
-                    key={recentPath}
-                    title={recentPath}
-                    testId="recent-file"
-                    onClick={() => void actions.openRecentFile(recentPath)}
-                    disabled={fileBusy}
-                  >
-                    <Clock size={14} />
-                    <span className="max-w-[9rem] truncate">{recentFileName(recentPath)}</span>
-                  </Btn>
-                ))}
-              </>
-            ) : null}
+            <OpenProjectMenu disabled={fileBusy && busy?.kind !== "folder"} busy={busy?.kind === "folder"} />
             <Divider />
             <Btn
               title="Print"
@@ -253,6 +225,9 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
             </Btn>
             <Btn title="Export PDF" onClick={() => void actions.exportPdf()} busy={busy?.kind === "export"} disabled={fileBusy}>
               <FileDown size={16} /> Export PDF
+            </Btn>
+            <Btn title="Export DOCX" onClick={() => void actions.exportDocx()} busy={busy?.kind === "export"} disabled={fileBusy}>
+              <FileText size={16} /> Export DOCX
             </Btn>
             <Btn title="Export HTML" onClick={() => void actions.exportHtml()} disabled={fileBusy}>
               <FileCode size={16} /> Export HTML

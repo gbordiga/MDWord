@@ -99,6 +99,12 @@ const api = {
         suggestedName: options.suggestedName,
         sourcePath: options.sourcePath
       }),
+    docx: (bytes: Uint8Array, options: { suggestedName?: string; sourcePath?: string | null } = {}) =>
+      ipcRenderer.invoke("export.docx", {
+        bytes,
+        suggestedName: options.suggestedName,
+        sourcePath: options.sourcePath
+      }),
     print: (
       html: string,
       options: {

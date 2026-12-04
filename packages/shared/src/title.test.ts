@@ -5,6 +5,7 @@ import {
   documentTitle,
   documentTitleKey,
   sanitizeExportFileName,
+  suggestedDocxFileName,
   suggestedPdfFileName,
   titleFromPath
 } from "./title";
@@ -35,6 +36,8 @@ describe("document titles", () => {
     expect(sanitizeExportFileName("report..." + " ".repeat(40))).toBe("report");
     expect(suggestedPdfFileName({ title: "Audit report" }, "x.md")).toBe("Audit report.pdf");
     expect(suggestedPdfFileName({}, "notes/alpha.md")).toBe("alpha.pdf");
+    expect(suggestedDocxFileName({ title: "Audit report" }, "x.md")).toBe("Audit report.docx");
+    expect(suggestedDocxFileName({}, "notes/alpha.md")).toBe("alpha.docx");
   });
 
   it("strips a long tail without backtracking", () => {

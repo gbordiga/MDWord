@@ -1,10 +1,11 @@
 "use client";
 
-import { FilePlus, FolderOpen, PanelLeft, Redo2, Save, Search, Sparkles, Undo2 } from "lucide-react";
+import { FilePlus, PanelLeft, Redo2, Save, Search, Sparkles, Undo2 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { assistantSupported } from "@/lib/assistant/store";
 import { useEditorUi } from "@/lib/editorUi";
 import { DocumentTabBar } from "./DocumentTabBar";
+import { OpenFileMenu } from "./OpenFileMenu";
 import { OpenProjectMenu } from "./OpenProjectMenu";
 import { Spinner } from "./Spinner";
 import { Tooltip } from "./Tooltip";
@@ -56,6 +57,7 @@ export function DesktopTopBar() {
   const busy = useApp((s) => s.busy);
   const fileBusy = Boolean(busy?.blocking);
   const saving = busy?.kind === "save";
+  const openingFile = busy?.kind === "open";
   const openingFolder = busy?.kind === "folder";
   const { confirmIfDirty } = useEditorUi();
 
@@ -71,9 +73,7 @@ export function DesktopTopBar() {
           <QuickBtn title="New" shortcut="new" testId="topbar-new" disabled={fileBusy} onClick={() => confirmIfDirty(() => useApp.getState().newDocument())}>
             <FilePlus size={14} />
           </QuickBtn>
-          <QuickBtn title="Open" shortcut="open" testId="topbar-open" disabled={fileBusy} onClick={() => void useApp.getState().openFile()}>
-            <FolderOpen size={14} />
-          </QuickBtn>
+          <OpenFileMenu compact disabled={fileBusy && !openingFile} busy={openingFile} />
           <OpenProjectMenu compact disabled={fileBusy && !openingFolder} busy={openingFolder} />
           <QuickBtn
             title="Save" shortcut="save"

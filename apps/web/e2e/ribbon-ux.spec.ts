@@ -10,7 +10,8 @@ test("ribbon file and insert groups use Lucide icons", async ({ page }) => {
   await expect(page.locator(".ProseMirror")).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "File", exact: true }).click();
   await expect(page.locator("button[aria-label='New']:not([data-testid='topbar-new']) svg")).toBeVisible();
-  await expect(page.locator("button[aria-label='Open project']:not([data-testid='topbar-open-folder']) .lucide-folder")).toBeVisible();
+  await expect(page.locator("button[aria-label='Open']:not([data-testid='topbar-open']) .lucide-folder-open")).toBeVisible();
+  await expect(page.locator("button[aria-label='Open project']:not([data-testid='topbar-open-folder']) .lucide-folder-tree")).toBeVisible();
   await page.getByRole("button", { name: "Insert" }).click();
   await expect(page.getByTestId("insert-callout").locator("svg")).toBeVisible();
   await expect(page.getByLabel("Page break", { exact: true }).locator("svg")).toBeVisible();

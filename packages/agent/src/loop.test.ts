@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { providerErrorSuffix, runAssistantTurn } from "./loop";
+import { createAssistantModel } from "./openrouter";
 import { TOOL_DESCRIPTIONS, SYSTEM_PROMPT, buildContext } from "./prompt";
 import { createTools, maskDataUrls, scrubForModel, type ToolContext } from "./tools";
 import { formatMessage, messagesEn, t } from "./messages.en";
@@ -124,6 +125,97 @@ describe("scrubForModel and reasoning", () => {
     };
     const history = [{ role: "assistant", content: [reasoning, { type: "text", text: "Ciao" }] }];
     expect(scrubForModel(history)).toEqual(history);
+  });
+
+  it("leaves providerOptions untouched on tool-call parts while still scrubbing tool inputs", () => {
+    const encrypted = `${"Eu8DCkYIBxgCKkD".repeat(12)}+/abc==`;
+    const blob = `${"BBBB".repeat(30)}+/==`;
+    const toolCall = {
+      type: "tool-call",
+      toolCallId: "call_1",
+      toolName: "editFile",
+      input: { path: "a.md", note: blob },
+      providerOptions: {
+        openrouter: {
+          reasoning_details: [{ type: "reasoning.encrypted", id: "call_1", data: encrypted, format: "google-gemini-v1" }]
+        }
+      }
+    };
+    const scrubbed = scrubForModel([{ role: "assistant", content: [toolCall] }])[0]!.content[0]!;
+    expect(scrubbed.providerOptions).toEqual(toolCall.providerOptions);
+    expect(scrubbed.input.note).toContain("base64 omitted");
+  });
+
+  it("keeps Gemini encrypted thought signatures on tool calls intact across turns", async () => {
+    const signature = `${"Eu8DCkYIBxgCKkD".repeat(12)}+/abc==`;
+    const sse = (chunks: unknown[]) =>
+      new Response(chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("") + "data: [DONE]\n\n", {
+        status: 200,
+        headers: { "content-type": "text/event-stream" }
+      });
+    const bodies: { messages: { role: string; reasoning_details?: { data?: string }[] }[] }[] = [];
+    let call = 0;
+    const fetchFn = (async (_url: unknown, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      call += 1;
+      if (call === 1) {
+        return sse([
+          {
+            id: "r1",
+            choices: [
+              {
+                index: 0,
+                delta: {
+                  role: "assistant",
+                  reasoning_details: [{ type: "reasoning.text", text: "List files first", format: "google-gemini-v1", index: 0 }]
+                }
+              }
+            ]
+          },
+          {
+            id: "r1",
+            choices: [
+              {
+                index: 0,
+                delta: {
+                  reasoning_details: [
+                    { type: "reasoning.encrypted", id: "call_1", data: signature, format: "google-gemini-v1", index: 0 }
+                  ],
+                  tool_calls: [{ index: 0, id: "call_1", type: "function", function: { name: "listFiles", arguments: "{}" } }]
+                }
+              }
+            ]
+          },
+          { id: "r1", choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 } }
+        ]);
+      }
+      if (call === 2) {
+        return sse([
+          { id: "r2", choices: [{ index: 0, delta: { role: "assistant", content: "Found a.md." }, finish_reason: "stop" }], usage: { prompt_tokens: 20, completion_tokens: 5, total_tokens: 25 } }
+        ]);
+      }
+      return sse([
+        { id: "r3", choices: [{ index: 0, delta: { role: "assistant", content: "Second reply." }, finish_reason: "stop" }], usage: { prompt_tokens: 30, completion_tokens: 5, total_tokens: 35 } }
+      ]);
+    }) as unknown as typeof fetch;
+
+    const { env } = fakeEnv({ "a.md": "hello" });
+    const model = createAssistantModel({ apiKey: "k", modelId: "google/gemini-4-neon", privacyOnly: false, fetch: fetchFn });
+    const turn1 = await runAssistantTurn({ model, history: [], userText: "list files", context: "", env, onEvent: () => {} });
+    expect(turn1.stop).toBe("done");
+
+    const turn2 = await runAssistantTurn({
+      model,
+      history: turn1.history,
+      userText: "follow up",
+      context: "",
+      env,
+      onEvent: () => {}
+    });
+    expect(turn2.stop).toBe("done");
+
+    const toolCallAssistantMsg = bodies[2]!.messages.find((m) => m.role === "assistant" && m.reasoning_details?.length);
+    expect(toolCallAssistantMsg?.reasoning_details?.[0]?.data).toBe(signature);
   });
 
   it("still masks payloads in ordinary text", () => {

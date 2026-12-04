@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FolderOpen, ListTree, Search, SlidersHorizontal, X } from "lucide-react";
+import { FolderOpen, FolderTree, ListTree, Search, SlidersHorizontal, X } from "lucide-react";
 import { searchHits, type SearchHitField } from "@mdword/indexer";
 import { cn } from "@mdword/ui";
 import { useApp } from "@/lib/store";
@@ -280,7 +280,7 @@ export function LeftSidebar({ className }: { className?: string }) {
             />
           ) : (
             <div className="flex h-full min-h-40 flex-col items-center justify-center gap-3 px-3 text-center" data-testid="files-empty">
-              <FolderOpen size={22} className="text-[#98a2b3]" aria-hidden />
+              <FolderTree size={22} className="text-[#98a2b3]" aria-hidden />
               <p className="text-[12px] leading-5 text-[#667085]">
                 Open a project to browse documents, follow wikilinks and keep several files open.
               </p>
@@ -289,7 +289,7 @@ export function LeftSidebar({ className }: { className?: string }) {
                 onClick={() => void useApp.getState().openFolder()}
                 className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#d0d5dd] bg-white px-2.5 text-[12px] font-medium text-[#344054] hover:bg-[#f2f4f7]"
               >
-                <FolderOpen size={14} aria-hidden /> Choose project
+                <FolderTree size={14} aria-hidden /> Choose project
               </button>
             </div>
           )
@@ -350,7 +350,7 @@ export function LeftSidebar({ className }: { className?: string }) {
                   onClick={() => void useApp.getState().openFolder()}
                   className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#d0d5dd] bg-white px-2.5 text-[12px] font-medium text-[#344054] hover:bg-[#f2f4f7]"
                 >
-                  <FolderOpen size={14} aria-hidden /> Choose project
+                  <FolderTree size={14} aria-hidden /> Choose project
                 </button>
               </div>
             )}

@@ -70,6 +70,7 @@ import { rewriteDisplayBlobsInTree, tiptapToAst, visualProjection, type TiptapNo
 import { hydrateMermaidHtml, renderPrintDocument } from "@mdword/renderer";
 import { resolveLeftPanel, type LeftPanel } from "./leftPanel";
 import { diskChange } from "./externalChange";
+import { prepareDocxBytes } from "./exportDocx";
 
 export type OpenWorkspaceFileOptions = {
   preview?: boolean;
@@ -268,6 +269,7 @@ export interface AppState {
   copyWorkspaceEntry: (fromPath: string, toParentPath: string) => Promise<string>;
   deleteWorkspaceEntry: (targetPath: string) => Promise<void>;
   exportPdf: () => Promise<void>;
+  exportDocx: () => Promise<void>;
   printDocument: () => Promise<void>;
   exportHtml: () => Promise<void>;
   patchMdoc: (mdoc: Mdoc) => void;
@@ -1172,6 +1174,30 @@ export const useApp = create<AppState>((set, get) => {
       console.error("Could not export PDF", error);
       fail("Could not export the PDF.");
     } finally {
+      set({ busy: null });
+    }
+  },
+  exportDocx: async () => {
+    flushVisualEdits();
+    flushSourceEdits();
+    beginBusy({ kind: "export", label: "Preparing DOCX…", blocking: true });
+    await yieldPaint();
+    try {
+      const state = get();
+      const prepared = await prepareDocxBytes({
+        model: state.model,
+        path: state.path,
+        workspaceRoot: state.workspace?.root ?? null
+      });
+      set({ busy: null });
+      const saved = await getHost().export.docx(prepared.bytes, {
+        suggestedName: prepared.suggestedName,
+        sourcePath: state.path
+      });
+      if (saved) succeed();
+    } catch (error) {
+      console.error("Could not export DOCX", error);
+      fail("Could not export the DOCX.");
       set({ busy: null });
     }
   },
