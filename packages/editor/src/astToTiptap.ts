@@ -550,6 +550,47 @@ function paragraphBlocks(node: GenericNode): TiptapNode[] {
   return out.length ? out : [EMPTY_PARAGRAPH];
 }
 
+const TABLE_BLOCK_CHILD_TYPES = new Set([
+  "paragraph",
+  "heading",
+  "list",
+  "blockquote",
+  "code",
+  "codeBlock",
+  "math",
+  "mermaid",
+  "table",
+  "thematicBreak",
+  "admonition",
+  "figure",
+  "container",
+  "mystDirective"
+]);
+
+function tableCellBlocks(kids: GenericNode[]): TiptapNode[] {
+  if (!kids.length) return [EMPTY_PARAGRAPH];
+  if (!kids.some((child) => TABLE_BLOCK_CHILD_TYPES.has(child.type))) {
+    return paragraphBlocks({ type: "paragraph", children: kids });
+  }
+  const out: TiptapNode[] = [];
+  let inlineRun: GenericNode[] = [];
+  const flushInline = () => {
+    if (!inlineRun.length) return;
+    out.push(...paragraphBlocks({ type: "paragraph", children: inlineRun }));
+    inlineRun = [];
+  };
+  for (const child of kids) {
+    if (TABLE_BLOCK_CHILD_TYPES.has(child.type)) {
+      flushInline();
+      out.push(...blocks([child]));
+    } else {
+      inlineRun.push(child);
+    }
+  }
+  flushInline();
+  return out.length ? out : [EMPTY_PARAGRAPH];
+}
+
 function astTable(node: GenericNode, meta: TableMeta = getTableMeta(node)): TiptapNode {
   const headerRows = meta.headerRows ?? 1;
   const ratioWidths = Array.isArray(meta.widths) ? meta.widths : null;
@@ -582,7 +623,7 @@ function astTable(node: GenericNode, meta: TableMeta = getTableMeta(node)): Tipt
             align: cell.align ?? null,
             ...(colwidth ? { colwidth } : {})
           },
-          content: lone ? [lone] : kids.length ? blocks(kids) : [EMPTY_PARAGRAPH]
+          content: lone ? [lone] : tableCellBlocks(kids)
         };
       })
     }))

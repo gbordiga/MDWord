@@ -54,3 +54,21 @@ test("link bubble can open and remove a link", async ({ page }) => {
   await expect(prose.locator("a")).toHaveCount(0);
   await expect(prose).toContainText("Linked text");
 });
+
+test("links and wikilinks inside a GFM table render in visual mode", async ({ page }) => {
+  const prose = await ready(page);
+  await page.getByRole("button", { name: "View" }).click();
+  await page.getByLabel("Source", { exact: true }).click();
+  const cm = page.locator(".cm-content");
+  await expect(cm).toBeVisible();
+  await cm.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(
+    "| Link | Wiki |\n| --- | --- |\n| [Example](https://example.com) | [[Note]] and [[Guide\\|Read guide]] |\n"
+  );
+  await page.getByLabel("Document", { exact: true }).click();
+  await expect(prose.locator("table")).toBeVisible();
+  await expect(prose.locator('table a[href="https://example.com"]')).toHaveText("Example");
+  await expect(prose.locator('table [data-wiki-link][data-target="Note"]')).toHaveText("Note");
+  await expect(prose.locator('table [data-wiki-link][data-target="Guide"]')).toHaveText("Read guide");
+});

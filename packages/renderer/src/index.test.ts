@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { withTableMeta } from "@mdword/shared";
 import { parseMarkdown } from "@mdword/myst-parser";
-import { astToHtml, collectTocItems, headerFooterFromHtml, renderPrintDocument } from "./index";
+import {
+  astToHtml,
+  collectTocItems,
+  headerFooterFromHtml,
+  renderPrintDocument,
+  resolveMermaidFontSizePx
+} from "./index";
 
 describe("renderer security", () => {
   it("strips script tags from injected HTML nodes", () => {
@@ -292,5 +298,23 @@ describe("task lists", () => {
     expect(html).toContain('<ul class="task-list">');
     expect(html).toContain('<li class="task-list-item"><input type="checkbox" disabled /><div class="task-list-body"><p>First <strong>item</strong></p></div></li>');
     expect(html).toContain('<li class="task-list-item"><input type="checkbox" disabled checked /><div class="task-list-body"><p>Second <code>item</code></p></div></li>');
+  });
+});
+
+describe("mermaid font size resolution", () => {
+  it("converts document point sizes to CSS pixels", () => {
+    expect(resolveMermaidFontSizePx("9pt")).toBe(12);
+    expect(resolveMermaidFontSizePx("10pt")).toBe(13.33);
+    expect(resolveMermaidFontSizePx("11pt")).toBe(14.67);
+    expect(resolveMermaidFontSizePx("13pt")).toBe(17.33);
+    expect(resolveMermaidFontSizePx("16pt")).toBe(21.33);
+  });
+
+  it("accepts pixel strings and positive numbers, falling back to 11pt", () => {
+    expect(resolveMermaidFontSizePx("18px")).toBe(18);
+    expect(resolveMermaidFontSizePx(15)).toBe(15);
+    expect(resolveMermaidFontSizePx(undefined)).toBe(14.67);
+    expect(resolveMermaidFontSizePx("invalid")).toBe(14.67);
+    expect(resolveMermaidFontSizePx(0)).toBe(14.67);
   });
 });

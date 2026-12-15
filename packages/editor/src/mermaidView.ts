@@ -1,8 +1,35 @@
 import type { Editor } from "@tiptap/core";
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import { NodeSelection } from "@tiptap/pm/state";
-import { renderMermaidSvg } from "@mdword/renderer";
+import { renderMermaidSvg, type MermaidRenderOptions } from "@mdword/renderer";
 import { mermaidCaptionText } from "./mermaidCaption";
+
+export const MERMAID_TYPOGRAPHY_EVENT = "mdword:mermaid-typography";
+
+function readEditorTypography(editor: Editor): MermaidRenderOptions {
+  const viewDom = editor.view?.dom;
+  if (!viewDom) return {};
+  const dataSize = viewDom.dataset.mdFontSize?.trim();
+  const dataFamily = viewDom.dataset.mdFontFamily?.trim();
+  if (dataSize || dataFamily) {
+    return {
+      fontSize: dataSize || undefined,
+      fontFamily: dataFamily || undefined
+    };
+  }
+  if (viewDom.isConnected && typeof window !== "undefined") {
+    const computed = window.getComputedStyle(viewDom);
+    return {
+      fontSize: computed.fontSize || undefined,
+      fontFamily: computed.fontFamily || undefined
+    };
+  }
+  return {};
+}
+
+function typographyKey(options: MermaidRenderOptions): string {
+  return `${options.fontSize ?? ""}|${options.fontFamily ?? ""}`;
+}
 
 function selectNodeAt(editor: Editor, getPos: (() => number | undefined) | boolean): void {
   if (typeof getPos !== "function") return;
@@ -33,6 +60,7 @@ export function createMermaidView({
   let editing = false;
   let selected = false;
   let renderToken = 0;
+  let lastTypographyKey = "";
   const dom = document.createElement("figure");
   const toolbar = document.createElement("div");
   const label = document.createElement("span");
@@ -98,6 +126,10 @@ export function createMermaidView({
     editorBox.hidden = true;
     preview.hidden = false;
     editBtn.hidden = false;
+    const nextKey = typographyKey(readEditorTypography(editor));
+    if (nextKey !== lastTypographyKey) {
+      void render(String(current.attrs.source ?? ""));
+    }
   };
 
   const showEditor = () => {
@@ -112,6 +144,8 @@ export function createMermaidView({
   const render = async (source: string) => {
     const token = ++renderToken;
     const text = source.trim();
+    const typography = readEditorTypography(editor);
+    lastTypographyKey = typographyKey(typography);
     preview.classList.remove("is-error");
     if (!text) {
       preview.innerHTML = `<p class="md-mermaid-empty">Empty diagram — click Edit source to write Mermaid.</p>`;
@@ -119,7 +153,7 @@ export function createMermaidView({
     }
     preview.innerHTML = `<p class="md-mermaid-empty">Rendering…</p>`;
     try {
-      const svg = await renderMermaidSvg(text);
+      const svg = await renderMermaidSvg(text, typography);
       if (token !== renderToken) return;
       preview.innerHTML = svg;
     } catch (error) {
@@ -131,6 +165,15 @@ export function createMermaidView({
         .replace(/</g, "&lt;")}</pre>`;
     }
   };
+
+  const onTypographyChange = () => {
+    if (editing) return;
+    const nextKey = typographyKey(readEditorTypography(editor));
+    if (nextKey === lastTypographyKey) return;
+    void render(String(current.attrs.source ?? ""));
+  };
+  const viewDom = editor.view?.dom;
+  viewDom?.addEventListener(MERMAID_TYPOGRAPHY_EVENT, onTypographyChange);
 
   editBtn.addEventListener("click", (event) => {
     event.preventDefault();
@@ -195,6 +238,7 @@ export function createMermaidView({
     ignoreMutation: () => true,
     destroy() {
       renderToken += 1;
+      viewDom?.removeEventListener(MERMAID_TYPOGRAPHY_EVENT, onTypographyChange);
     }
   };
 }

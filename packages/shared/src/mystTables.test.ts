@@ -55,6 +55,67 @@ describe("mystTables", () => {
     expect(md).toContain("| c\\\\d\\|e |");
   });
 
+  it("preserves links, wikilinks and inline formatting in GFM table cells", () => {
+    const table: GenericNode = {
+      type: "table",
+      children: [
+        {
+          type: "tableRow",
+          children: [
+            { type: "tableCell", header: true, children: [{ type: "text", value: "Link" }] },
+            { type: "tableCell", header: true, children: [{ type: "text", value: "Wiki" }] },
+            { type: "tableCell", header: true, children: [{ type: "text", value: "Styled" }] }
+          ]
+        },
+        {
+          type: "tableRow",
+          children: [
+            {
+              type: "tableCell",
+              children: [
+                {
+                  type: "paragraph",
+                  children: [{ type: "link", url: "https://example.com", children: [{ type: "text", value: "Site" }] }]
+                }
+              ]
+            },
+            {
+              type: "tableCell",
+              children: [
+                {
+                  type: "paragraph",
+                  children: [
+                    { type: "link", url: "mdoc-wiki:Page", children: [{ type: "text", value: "Page" }] },
+                    { type: "text", value: " / " },
+                    { type: "link", url: "mdoc-wiki:Guide#Top", children: [{ type: "text", value: "Top" }] }
+                  ]
+                }
+              ]
+            },
+            {
+              type: "tableCell",
+              children: [
+                {
+                  type: "paragraph",
+                  children: [
+                    { type: "strong", children: [{ type: "text", value: "B" }] },
+                    { type: "text", value: " " },
+                    { type: "inlineCode", value: "x" }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    };
+    const md = tableToGfm(table);
+    expect(md).toContain("[Site](https://example.com)");
+    expect(md).toContain("[[Page]]");
+    expect(md).toContain("[[Guide#Top\\|Top]]");
+    expect(md).toContain("**B** `x`");
+  });
+
   it("keeps an image inside a MyST table cell", () => {
     const png =
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";

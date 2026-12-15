@@ -21,7 +21,12 @@ import {
 import { mermaidFigureHtml } from "./mermaid";
 import { renderKatex } from "./katex";
 
-export { hydrateMermaidHtml, renderMermaidSvg } from "./mermaid";
+export {
+  hydrateMermaidHtml,
+  renderMermaidSvg,
+  resolveMermaidFontSizePx,
+  type MermaidRenderOptions
+} from "./mermaid";
 export { renderKatex, renderKatexInto } from "./katex";
 import { pageMetrics, type Mdoc } from "@mdword/layout-engine";
 import { collectTocItems, renderTocHtml } from "./toc";
