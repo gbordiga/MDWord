@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, FileText, FolderOpen } from "lucide-react";
+import { ChevronDown, FileText, FolderOpen, X } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { Spinner } from "./Spinner";
 import { Tooltip } from "./Tooltip";
@@ -100,21 +100,37 @@ export function OpenFileMenu({
                 </>
               ) : null}
               {recentFiles.slice(0, 8).map((filePath) => (
-                <button
+                <div
                   key={filePath}
-                  type="button"
-                  role="menuitem"
-                  data-testid="recent-file"
-                  title={filePath}
-                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] text-[#1c1f24] hover:bg-[#f2f4f7]"
-                  onClick={() => {
-                    setOpen(false);
-                    void useApp.getState().openRecentFile(filePath);
-                  }}
+                  className="group flex w-full items-center hover:bg-[#f2f4f7]"
                 >
-                  <FileText size={14} className="shrink-0 text-[#667085]" />
-                  <span className="min-w-0 truncate">{fileName(filePath)}</span>
-                </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    data-testid="recent-file"
+                    title={filePath}
+                    className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-3 pr-1 text-left text-[13px] text-[#1c1f24]"
+                    onClick={() => {
+                      setOpen(false);
+                      void useApp.getState().openRecentFile(filePath);
+                    }}
+                  >
+                    <FileText size={14} className="shrink-0 text-[#667085]" />
+                    <span className="min-w-0 truncate">{fileName(filePath)}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${fileName(filePath)} from recent files`}
+                    data-testid="remove-recent-file"
+                    className="mr-1.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[#667085] opacity-0 transition-opacity hover:bg-[#e4e7ec] hover:text-[#1c1f24] focus-visible:opacity-100 group-hover:opacity-100"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void useApp.getState().removeRecentFile(filePath);
+                    }}
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
               ))}
             </div>,
             document.body

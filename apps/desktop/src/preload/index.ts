@@ -9,8 +9,10 @@ const api = {
     saveAs: (content: string, suggestedName?: string) =>
       ipcRenderer.invoke("files.saveAs", { content, suggestedName }),
     openRecent: (path: string) => ipcRenderer.invoke("files.openRecent", path),
+    removeRecent: (path: string) => ipcRenderer.invoke("files.removeRecent", path),
     openFolder: () => ipcRenderer.invoke("files.openFolder"),
     openRecentFolder: (path: string) => ipcRenderer.invoke("files.openRecentFolder", path),
+    removeRecentFolder: (path: string) => ipcRenderer.invoke("files.removeRecentFolder", path),
     list: (folder: string) => ipcRenderer.invoke("files.list", folder),
     read: (path: string) => ipcRenderer.invoke("files.read", path),
     readBytes: (path: string) => ipcRenderer.invoke("files.readBytes", path),

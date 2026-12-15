@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isRecentFile, rememberRecentFile, sanitizeRecentFiles } from "./recentFiles";
+import { forgetRecentFile, isRecentFile, rememberRecentFile, sanitizeRecentFiles } from "./recentFiles";
 
 describe("rememberRecentFile", () => {
   it("puts the newest file first and keeps the rest in order", () => {
@@ -37,6 +37,26 @@ describe("isRecentFile", () => {
     expect(isRecentFile(["C:\\Docs\\A.md"], "c:/docs/a.md")).toBe(true);
     expect(isRecentFile(["/docs/a.md"], "/docs/b.md")).toBe(false);
     expect(isRecentFile(["/docs/a.md"], "")).toBe(false);
+  });
+});
+
+describe("forgetRecentFile", () => {
+  it("removes a matching path and preserves order", () => {
+    expect(forgetRecentFile(["/a.md", "/b.md", "/c.md"], "/b.md")).toEqual(["/a.md", "/c.md"]);
+  });
+
+  it("matches Windows paths case-insensitively and normalizes separators", () => {
+    expect(forgetRecentFile(["C:\\Docs\\A.md", "C:\\Docs\\B.md"], "c:/docs/a.md")).toEqual([
+      "C:\\Docs\\B.md"
+    ]);
+  });
+
+  it("keeps POSIX paths that differ only by case", () => {
+    expect(forgetRecentFile(["/docs/A.md", "/docs/a.md"], "/docs/a.md")).toEqual(["/docs/A.md"]);
+  });
+
+  it("leaves the list unchanged for an empty target", () => {
+    expect(forgetRecentFile(["/a.md"], "   ")).toEqual(["/a.md"]);
   });
 });
 

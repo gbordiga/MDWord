@@ -13,6 +13,7 @@ import {
   displayDocumentTitle,
   documentDate,
   documentLanguage,
+  forgetRecentFile,
   isMarkdownFileName,
   isNotAllowedError,
   sanitizeRecentFiles,
@@ -256,6 +257,8 @@ export interface AppState {
   loadRecentFiles: () => Promise<void>;
   openRecentFile: (path: string) => Promise<void>;
   openRecentProject: (path: string) => Promise<void>;
+  removeRecentFile: (path: string) => Promise<void>;
+  removeRecentProject: (path: string) => Promise<void>;
   saveFile: () => Promise<void>;
   saveFileAs: () => Promise<void>;
   /** Save one tab. Returns false when the user cancels or the write fails. */
@@ -716,6 +719,28 @@ export const useApp = create<AppState>((set, get) => {
     } catch (error) {
       console.error("Could not open a recent project", error);
       fail("Could not open that project.");
+    }
+  },
+  removeRecentFile: async (filePath) => {
+    set((s) => ({ recentFiles: forgetRecentFile(s.recentFiles, filePath) }));
+    const host = getHost();
+    if (!host.files.removeRecent) return;
+    try {
+      await host.files.removeRecent(filePath);
+    } catch (error) {
+      console.error("Could not remove recent file", error);
+      await get().loadRecentFiles();
+    }
+  },
+  removeRecentProject: async (folderPath) => {
+    set((s) => ({ recentProjects: forgetRecentFile(s.recentProjects, folderPath) }));
+    const host = getHost();
+    if (!host.files.removeRecentFolder) return;
+    try {
+      await host.files.removeRecentFolder(folderPath);
+    } catch (error) {
+      console.error("Could not remove recent project", error);
+      await get().loadRecentFiles();
     }
   },
   resolveExternalConflict: async (choice) => {
