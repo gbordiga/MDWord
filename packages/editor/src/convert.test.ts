@@ -676,6 +676,43 @@ ${ref.definition}
     expect(again.content?.[0]?.type).toBe("figure");
     expect(again.content?.[0]?.attrs?.src).toBe(src);
   });
+
+  it("keeps links, wikilinks and inline marks inside GFM table cells", () => {
+    const md = [
+      "| Link | Wiki | Mixed |",
+      "| --- | --- | --- |",
+      "| [Example](https://example.com) | [[Note]] | See [[Guide#Intro\\|Intro]] and **bold** |"
+    ].join("\n");
+    const parsed = parseMarkdown(md);
+    const json = astToTiptap(parsed.ast);
+    const row = json.content?.[0]?.content?.[1];
+    const linkCell = row?.content?.[0];
+    const wikiCell = row?.content?.[1];
+    const mixedCell = row?.content?.[2];
+
+    expect(linkCell?.content).toHaveLength(1);
+    expect(linkCell?.content?.[0]?.content?.[0]?.marks).toContainEqual({
+      type: "link",
+      attrs: { href: "https://example.com" }
+    });
+
+    expect(wikiCell?.content).toHaveLength(1);
+    expect(wikiCell?.content?.[0]?.content?.[0]?.marks).toContainEqual({
+      type: "wikiLink",
+      attrs: { target: "Note", section: null, broken: false }
+    });
+
+    expect(mixedCell?.content).toHaveLength(1);
+    const mixedInline = mixedCell?.content?.[0]?.content ?? [];
+    expect(mixedInline.some((n) => n.marks?.some((m) => m.type === "wikiLink" && m.attrs?.target === "Guide" && m.attrs?.section === "Intro"))).toBe(true);
+    expect(mixedInline.some((n) => n.text === "bold" && n.marks?.some((m) => m.type === "bold"))).toBe(true);
+
+    const roundTrip = serializeMarkdown({ ast: tiptapToAst(json) });
+    expect(roundTrip).toContain("[Example](https://example.com)");
+    expect(roundTrip).toContain("[[Note]]");
+    expect(roundTrip).toContain("[[Guide#Intro|Intro]]");
+    expect(roundTrip).toContain("**bold**");
+  });
 });
 
 describe("figure around a mermaid diagram", () => {

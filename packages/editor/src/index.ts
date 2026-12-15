@@ -21,6 +21,7 @@ export { MathBlock, DEFAULT_MATH_LATEX } from "./mathBlock";
 export { MystNumbering, mystNumberingKey } from "./mystNumberingPlugin";
 export { tableMetaFromAttrs } from "./tiptapToAst";
 export { DEFAULT_MERMAID_SOURCE } from "./mermaid";
+export { MERMAID_TYPOGRAPHY_EVENT } from "./mermaidView";
 export { figureCaptionText, figureNodeFromState } from "./figureCaption";
 export { figurePosFromState } from "./figurePos";
 export { moveFigureTo, moveFigureBy, mappedInsertAfterDelete, updateFigureDropMark, clearFigureDropMark } from "./figureMove";

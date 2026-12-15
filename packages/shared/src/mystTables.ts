@@ -1,5 +1,6 @@
 import type { GenericNode } from "./constants";
 import { formatImageAttrList, parseImageAttrList } from "./imageAttrs";
+import { decodeWikiHref, formatWikiLink, WIKI_SCHEME } from "./wikilink";
 
 export type TableSourceKind = "gfm" | "table" | "list-table" | "csv-table";
 export type TableAlign = "left" | "center" | "right";
@@ -109,10 +110,65 @@ function imageMarkdown(node: GenericNode): string {
   return `![${alt}](${dest})${attrs}`;
 }
 
+function collectCellChildren(children: GenericNode[] | undefined): string {
+  const inner: string[] = [];
+  for (const child of children ?? []) cellPieces(child, inner);
+  return inner.join("");
+}
+
 function cellPieces(node: GenericNode, pieces: string[]): void {
   if (node.type === "text") {
     const value = String(node.value ?? "");
     if (value) pieces.push(value);
+    return;
+  }
+  if (node.type === "break") {
+    pieces.push(" ");
+    return;
+  }
+  if (node.type === "inlineCode") {
+    const value = String(node.value ?? "");
+    if (value) pieces.push(`\`${value}\``);
+    return;
+  }
+  if (node.type === "inlineMath") {
+    const value = String(node.value ?? "");
+    if (value) pieces.push(`$${value}$`);
+    return;
+  }
+  if (node.type === "strong") {
+    const inner = collectCellChildren(node.children);
+    if (inner) pieces.push(`**${inner}**`);
+    return;
+  }
+  if (node.type === "emphasis") {
+    const inner = collectCellChildren(node.children);
+    if (inner) pieces.push(`*${inner}*`);
+    return;
+  }
+  if (node.type === "delete" || node.type === "strikethrough") {
+    const inner = collectCellChildren(node.children);
+    if (inner) pieces.push(`~~${inner}~~`);
+    return;
+  }
+  if (node.type === "link") {
+    const inner = collectCellChildren(node.children);
+    const url = String(node.url ?? "");
+    if (url.startsWith(WIKI_SCHEME)) {
+      const decoded = decodeWikiHref(url);
+      if (decoded) {
+        const implicit = decoded.section ? `${decoded.target}#${decoded.section}` : decoded.target;
+        const label = inner && inner !== implicit ? inner : undefined;
+        pieces.push(formatWikiLink({ ...decoded, label, raw: "" }));
+        return;
+      }
+    }
+    if (url) {
+      const dest = /\s/.test(url) ? `<${url}>` : url;
+      pieces.push(`[${inner || url}](${dest})`);
+      return;
+    }
+    if (inner) pieces.push(inner);
     return;
   }
   if (node.type === "image" || node.type === "imageReference") {
@@ -122,6 +178,10 @@ function cellPieces(node: GenericNode, pieces: string[]): void {
     if (prev && !/\s$/.test(prev)) pieces.push(" ");
     pieces.push(image);
     return;
+  }
+  if (node.type === "paragraph" && pieces.length) {
+    const prev = pieces.at(-1);
+    if (prev && !/\s$/.test(prev)) pieces.push(" ");
   }
   for (const child of node.children ?? []) cellPieces(child, pieces);
 }

@@ -9,7 +9,21 @@ import { OPENROUTER_ORIGIN } from "./origin";
  * schema counts as `deny`, which falls back to manual approval. The live check
  * does not ask a chat model: Jev picks allow or deny against written criteria.
  */
-export const JEV_MODEL_ID = "typesafe/jev-1.14";
+export const JEV_MODEL_ID = "~typesafe/jev-latest";
+
+const POLICY_HINT = /guardrail|data policy|endpoints?\b|no allowed providers|not a valid model/i;
+
+function formatJevError(message: unknown, status?: number): string {
+  const raw = typeof message === "string" ? message.replace(/\s+/g, " ").trim() : "";
+  if (raw && POLICY_HINT.test(raw)) {
+    return `model "${JEV_MODEL_ID}" must be available and allowed by your OpenRouter guardrails and data policy`;
+  }
+  if (raw) {
+    const clipped = raw.length > 200 ? `${raw.slice(0, 199).trimEnd()}…` : raw;
+    return `${JEV_MODEL_ID}: ${clipped}`;
+  }
+  return status != null ? `${JEV_MODEL_ID} HTTP ${status}` : `${JEV_MODEL_ID} failed`;
+}
 
 /** Allow only when Jev's own probability for that option is at least this. */
 const ALLOW_MIN = 0.7;
@@ -126,7 +140,7 @@ export function parseJevVerdict(json: unknown): ClassifierVerdict & { costUsd: n
   };
   const cost = root?.usage?.cost;
   const costUsd = typeof cost === "number" && Number.isFinite(cost) ? cost : null;
-  if (typeof root?.error?.message === "string") return { ...DENY(root.error.message.slice(0, 200)), costUsd };
+  if (typeof root?.error?.message === "string") return { ...DENY(formatJevError(root.error.message)), costUsd };
   const run = root?.answers?.run;
   const allow = typeof run?.probabilities?.allow === "number" ? run.probabilities.allow : null;
   const deny = typeof run?.probabilities?.deny === "number" ? run.probabilities.deny : null;
@@ -161,7 +175,7 @@ export async function classifyCommand(options: {
     const json = (await response.json()) as unknown;
     if (!response.ok) {
       const message = (json as { error?: { message?: unknown } } | null)?.error?.message;
-      return { ...DENY(typeof message === "string" ? message.slice(0, 200) : `Jev HTTP ${response.status}`), costUsd: null };
+      return { ...DENY(formatJevError(message, response.status)), costUsd: null };
     }
     return parseJevVerdict(json);
   } catch {

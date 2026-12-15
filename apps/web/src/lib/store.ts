@@ -178,7 +178,11 @@ async function preparePrintHtml(state: Pick<AppState, "model" | "path">): Promis
       filename: path ?? "document.md",
       runningInBody: false,
       pagedScriptUrl: webPagedScriptUrl(host.platform)
-    })
+    }),
+    {
+      fontSize: model.resolvedMdoc.typography?.body?.["font-size"],
+      fontFamily: model.resolvedMdoc.typography?.body?.["font-family"]
+    }
   );
   return {
     html,

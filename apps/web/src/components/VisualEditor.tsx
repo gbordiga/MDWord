@@ -19,6 +19,7 @@ import {
   focusEditorAtPagePoint,
   isBlankPageClickTarget,
   selectAtPointer,
+  MERMAID_TYPOGRAPHY_EVENT,
   type TiptapNode
 } from "@mdword/editor";
 import { pageMetrics, resolveRunningForPreview } from "@mdword/layout-engine";
@@ -149,6 +150,7 @@ function VisualEditorCanvas({
   const { openContextMenu } = useEditorUi();
   const openSource = () => useApp.getState().setView("source");
 
+  const initialBody = useApp.getState().model.resolvedMdoc.typography?.body;
   const editor = useEditor({
     extensions: editorExtensions(),
     content: tiptapContentFromAst(useApp.getState().model.ast),
@@ -160,7 +162,11 @@ function VisualEditorCanvas({
         spellcheck: "false",
         autocorrect: "off",
         autocomplete: "off",
-        autocapitalize: "off"
+        autocapitalize: "off",
+        "data-md-font-size": String(initialBody?.["font-size"] ?? "11pt"),
+        "data-md-font-family": String(
+          initialBody?.["font-family"] ?? "Aptos, Calibri, Carlito, Segoe UI, sans-serif"
+        )
       },
       handleClick: (view, pos, event) =>
         event.defaultPrevented ? true : handleEditorLinkClick(view, pos, event),
@@ -269,6 +275,21 @@ function VisualEditorCanvas({
   const pageMinHeight = metrics.heightPx;
   const canvasHeight = Math.max(pageMinHeight, canvasHeightPx);
   const body = resolvedMdoc.typography?.body;
+  const bodyFontSize = String(body?.["font-size"] ?? "11pt");
+  const bodyFontFamily = String(
+    body?.["font-family"] ?? "Aptos, Calibri, Carlito, Segoe UI, sans-serif"
+  );
+  useLayoutEffect(() => {
+    if (!editor) return;
+    const dom = editor.view.dom;
+    const changed =
+      dom.dataset.mdFontSize !== bodyFontSize || dom.dataset.mdFontFamily !== bodyFontFamily;
+    dom.dataset.mdFontSize = bodyFontSize;
+    dom.dataset.mdFontFamily = bodyFontFamily;
+    if (changed) {
+      dom.dispatchEvent(new CustomEvent(MERMAID_TYPOGRAPHY_EVENT));
+    }
+  }, [editor, bodyFontSize, bodyFontFamily]);
   const header = resolvedMdoc.header ?? {};
   const footer = resolvedMdoc.footer ?? {};
   const vars = {
@@ -396,8 +417,8 @@ function VisualEditorCanvas({
             minHeight: pageMinHeight,
             transform: `scale(${scale})`,
             transformOrigin: "top left",
-            fontFamily: String(body?.["font-family"] ?? "Aptos, Calibri, Carlito, Segoe UI, sans-serif"),
-            fontSize: String(body?.["font-size"] ?? "11pt"),
+            fontFamily: bodyFontFamily,
+            fontSize: bodyFontSize,
             lineHeight: String(body?.["line-height"] ?? 1.15)
           }}
         >

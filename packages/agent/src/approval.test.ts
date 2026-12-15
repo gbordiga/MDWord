@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jevDecisionRequest, parseJevVerdict, parseVerdict } from "./approval";
+import { classifyCommand, JEV_MODEL_ID, jevDecisionRequest, parseJevVerdict, parseVerdict } from "./approval";
 
 describe("parseVerdict", () => {
   it("accepts the exact object", () => {
@@ -41,10 +41,33 @@ describe("Jev command check", () => {
     const request = jevDecisionRequest({ command: "ls", shell: "bash", folder: "notes" });
     const questions = request.body.questions as { run: { type: string; criteria: Record<string, string> } };
     expect(request.url).toBe("https://openrouter.ai/api/alpha/decisions");
+    expect(request.body.model).toBe("~typesafe/jev-latest");
+    expect(request.body.model).toBe(JEV_MODEL_ID);
     expect(questions.run.type).toBe("choice");
     expect(questions.run.criteria.allow).toContain("inside the project");
     expect(questions.run.criteria.deny).toContain("not sure");
     expect(JSON.stringify(request.body.state)).toBe(JSON.stringify({ shell: "bash", folder: "notes", command: "ls" }));
+  });
+
+  it("explains when Jev is blocked by OpenRouter guardrails or data policy", async () => {
+    const verdict = await classifyCommand({
+      fetch: async () =>
+        new Response(
+          JSON.stringify({
+            error: {
+              message:
+                "0 endpoints out of 2 requested are available matching your guardrail restrictions and data policy."
+            }
+          }),
+          { status: 404, headers: { "Content-Type": "application/json" } }
+        ),
+      command: "ls",
+      shell: "bash",
+      folder: "notes"
+    });
+    expect(verdict.decision).toBe("deny");
+    expect(verdict.reason).toContain("~typesafe/jev-latest");
+    expect(verdict.reason).toContain("guardrails and data policy");
   });
 
   it("allows only a confident allow", () => {

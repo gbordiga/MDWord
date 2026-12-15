@@ -104,7 +104,10 @@ export async function prepareDocxBytes(options: {
 
   const renderMermaid = async (source: string): Promise<DocxImageData | null> => {
     try {
-      const svg = await renderMermaidSvg(source);
+      const svg = await renderMermaidSvg(source, {
+        fontSize: model.resolvedMdoc.typography?.body?.["font-size"],
+        fontFamily: model.resolvedMdoc.typography?.body?.["font-family"]
+      });
       return await svgToPng(svg);
     } catch {
       return null;
