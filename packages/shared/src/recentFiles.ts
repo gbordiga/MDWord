@@ -27,6 +27,13 @@ export function isRecentFile(existing: readonly string[], candidate: string): bo
   return existing.some((entry) => typeof entry === "string" && recentKey(entry) === key);
 }
 
+/** Remove one entry from a recent list, matching case-insensitively on Windows drive paths. */
+export function forgetRecentFile(existing: readonly string[], target: string): string[] {
+  const key = recentKey(target);
+  if (!key) return [...existing];
+  return existing.filter((entry) => typeof entry === "string" && recentKey(entry) !== key);
+}
+
 /** Only the plain strings, in order, so preferences cannot inject other types. */
 export function sanitizeRecentFiles(value: unknown, limit = MAX_RECENT_FILES): string[] {
   if (!Array.isArray(value)) return [];

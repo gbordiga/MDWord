@@ -9,6 +9,7 @@ import {
   imageMimeFromPath,
   isMarkdownFileName,
   isRecentFile,
+  forgetRecentFile,
   rememberRecentFile,
   sanitizeExportFileName,
   sanitizeRecentFiles,
@@ -671,6 +672,20 @@ function registerIpc(): void {
   });
 
   ipcMain.handle("app.getPreferences", async () => readPreferencesFile());
+
+  ipcMain.handle("files.removeRecent", async (_e, filePath: unknown) => {
+    const target = z.string().min(1).parse(filePath);
+    const prefs = (await readPreferencesFile()) ?? {};
+    const recentFiles = forgetRecentFile(sanitizeRecentFiles(prefs.recentFiles), target);
+    await atomicWrite(userData("preferences.json"), JSON.stringify({ ...prefs, recentFiles }, null, 2));
+  });
+
+  ipcMain.handle("files.removeRecentFolder", async (_e, folderPath: unknown) => {
+    const target = z.string().min(1).parse(folderPath);
+    const prefs = (await readPreferencesFile()) ?? {};
+    const recentProjects = forgetRecentFile(sanitizeRecentFiles(prefs.recentProjects), target);
+    await atomicWrite(userData("preferences.json"), JSON.stringify({ ...prefs, recentProjects }, null, 2));
+  });
 
   ipcMain.handle("app.setPreferences", async (_e, prefs: unknown) => {
     const incoming: StoredPreferences =

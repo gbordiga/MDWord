@@ -33,6 +33,7 @@ import { collectEditorHeadings, jumpToHeading } from "@/lib/toc";
 import { handleEditorLinkClick, preventBrowserLinkOpen } from "@/lib/openEditorLink";
 import { useEditorTick } from "@/hooks/useEditorTick";
 import { useEditorUi } from "@/lib/editorUi";
+import { getTabViewPosition, setTabViewPosition } from "@/lib/tabScroll";
 
 function tiptapContentFromAst(ast: Parameters<typeof astToTiptap>[0]): TiptapNode {
   try {
@@ -234,6 +235,35 @@ function VisualEditorCanvas({
   }, [editor]);
 
   const lastSync = useRef({ tabId: "", sync: syncGeneration, source: sourceGeneration });
+  const activeTabIdRef = useRef(activeTabId);
+  activeTabIdRef.current = activeTabId;
+  const restoringScrollRef = useRef(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const scroll = scrollRef.current;
+    if (!scroll) return;
+    const onScroll = () => {
+      if (restoringScrollRef.current) return;
+      setTabViewPosition(activeTabIdRef.current, { visualScrollTop: scroll.scrollTop });
+    };
+    scroll.addEventListener("scroll", onScroll, { passive: true });
+    return () => scroll.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!editor) return;
+    const onSelection = () => {
+      if (skipProgrammaticUpdate.current) return;
+      const { from, to } = editor.state.selection;
+      setTabViewPosition(activeTabIdRef.current, { visualSelection: { from, to } });
+    };
+    editor.on("selectionUpdate", onSelection);
+    return () => {
+      editor.off("selectionUpdate", onSelection);
+    };
+  }, [editor]);
+
   useLayoutEffect(() => {
     skipProgrammaticUpdate.current = true;
   }, [activeTabId, syncGeneration, sourceGeneration]);
@@ -244,12 +274,43 @@ function VisualEditorCanvas({
       lastSync.current.sync === syncGeneration &&
       lastSync.current.source === sourceGeneration;
     if (same) return;
+    const prevTabId = lastSync.current.tabId;
+    const tabChanged = prevTabId !== "" && prevTabId !== activeTabId;
+    const shouldRestoreScroll = prevTabId !== activeTabId;
+    const currentScrollTop = scrollRef.current?.scrollTop ?? 0;
+    if (tabChanged) {
+      const { from, to } = editor.state.selection;
+      setTabViewPosition(prevTabId, {
+        visualScrollTop: currentScrollTop,
+        visualSelection: { from, to }
+      });
+    }
     lastSync.current = { tabId: activeTabId, sync: syncGeneration, source: sourceGeneration };
     skipProgrammaticUpdate.current = true;
+    restoringScrollRef.current = true;
     try {
       replaceEditorDocument(editor, astToTiptap(useApp.getState().model.ast));
+      const saved = getTabViewPosition(activeTabId);
+      if (saved?.visualSelection) {
+        const maxPos = editor.state.doc.content.size;
+        const from = Math.max(0, Math.min(saved.visualSelection.from, maxPos));
+        const to = Math.max(0, Math.min(saved.visualSelection.to, maxPos));
+        try {
+          editor.commands.setTextSelection({ from, to });
+        } catch {
+          /* ignore invalid selection after structural change */
+        }
+      }
+      const targetScroll = shouldRestoreScroll ? (saved?.visualScrollTop ?? 0) : currentScrollTop;
+      requestAnimationFrame(() => {
+        if (scrollRef.current) {
+          scrollRef.current.scrollTop = targetScroll;
+        }
+        restoringScrollRef.current = false;
+      });
       setLoadError(null);
     } catch (error) {
+      restoringScrollRef.current = false;
       console.error("Visual editor could not load document content", error);
       setLoadError(error instanceof Error ? error : new Error("This document could not be shown in visual mode."));
     } finally {
@@ -260,7 +321,6 @@ function VisualEditorCanvas({
     }
   }, [editor, activeTabId, syncGeneration, sourceGeneration]);
 
-  const scrollRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const layoutRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);

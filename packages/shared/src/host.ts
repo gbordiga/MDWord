@@ -117,9 +117,13 @@ export interface HostApi {
     saveAs(content: string, suggestedName?: string): Promise<string | null>;
     /** Reopen a path the app itself listed in the recent files. Desktop only. */
     openRecent?(path: string): Promise<OpenDocumentResult>;
+    /** Remove a path from the recent files list. Desktop only. */
+    removeRecent?(path: string): Promise<void>;
     openFolder(): Promise<string | null>;
     /** Reopen a project path the app itself stored. Desktop only. */
     openRecentFolder?(path: string): Promise<string>;
+    /** Remove a project path from the recent projects list. Desktop only. */
+    removeRecentFolder?(path: string): Promise<void>;
     list(folder: string): Promise<HostFileStat[]>;
     read(path: string): Promise<string>;
     /** Raw bytes of a file inside an allowed root. Used to extract office, PDF, and HTML text. */

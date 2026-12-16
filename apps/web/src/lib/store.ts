@@ -13,6 +13,7 @@ import {
   displayDocumentTitle,
   documentDate,
   documentLanguage,
+  forgetRecentFile,
   isMarkdownFileName,
   isNotAllowedError,
   sanitizeRecentFiles,
@@ -71,9 +72,12 @@ import { hydrateMermaidHtml, renderPrintDocument } from "@mdword/renderer";
 import { resolveLeftPanel, type LeftPanel } from "./leftPanel";
 import { diskChange } from "./externalChange";
 import { prepareDocxBytes } from "./exportDocx";
+import { clearTabViewPosition } from "./tabScroll";
 
 export type OpenWorkspaceFileOptions = {
   preview?: boolean;
+  /** Open the file in a background tab without switching active tab focus. */
+  background?: boolean;
   /** Already-read content, so opening a recent file does not read it twice. */
   preloaded?: { path: string; content: string };
 };
@@ -256,6 +260,8 @@ export interface AppState {
   loadRecentFiles: () => Promise<void>;
   openRecentFile: (path: string) => Promise<void>;
   openRecentProject: (path: string) => Promise<void>;
+  removeRecentFile: (path: string) => Promise<void>;
+  removeRecentProject: (path: string) => Promise<void>;
   saveFile: () => Promise<void>;
   saveFileAs: () => Promise<void>;
   /** Save one tab. Returns false when the user cancels or the write fails. */
@@ -718,6 +724,28 @@ export const useApp = create<AppState>((set, get) => {
       fail("Could not open that project.");
     }
   },
+  removeRecentFile: async (filePath) => {
+    set((s) => ({ recentFiles: forgetRecentFile(s.recentFiles, filePath) }));
+    const host = getHost();
+    if (!host.files.removeRecent) return;
+    try {
+      await host.files.removeRecent(filePath);
+    } catch (error) {
+      console.error("Could not remove recent file", error);
+      await get().loadRecentFiles();
+    }
+  },
+  removeRecentProject: async (folderPath) => {
+    set((s) => ({ recentProjects: forgetRecentFile(s.recentProjects, folderPath) }));
+    const host = getHost();
+    if (!host.files.removeRecentFolder) return;
+    try {
+      await host.files.removeRecentFolder(folderPath);
+    } catch (error) {
+      console.error("Could not remove recent project", error);
+      await get().loadRecentFiles();
+    }
+  },
   resolveExternalConflict: async (choice) => {
     const prompt = get().externalDialog;
     if (!prompt) return;
@@ -821,6 +849,7 @@ export const useApp = create<AppState>((set, get) => {
     let tabs = persistActiveTab();
     const closing = tabs.find((tab) => tab.id === tabId);
     if (!closing) return;
+    clearTabViewPosition(tabId);
     const nextId = tabId === get().activeTabId ? neighborTabId(tabs, tabId) : null;
     tabs = tabs.filter((tab) => tab.id !== tabId);
     if (!tabs.length) {
@@ -973,12 +1002,19 @@ export const useApp = create<AppState>((set, get) => {
   openWorkspaceFile: async (filePath, options) => {
     flushVisualEdits();
     flushSourceEdits();
-    discardPendingVisual();
-    discardPendingSource();
+    const background = options?.background === true;
+    if (!background) {
+      discardPendingVisual();
+      discardPendingSource();
+    }
     const previewRequested = options?.preview === true;
     const mode = previewRequested ? "preview" : "pinned";
     const early = resolveWorkspaceTabOpen(persistActiveTab(), filePath, mode);
     if (early.existingId) {
+      if (background) {
+        set({ tabs: early.tabs });
+        return;
+      }
       set({ tabs: early.tabs, mobileSheet: null });
       get().switchTab(early.existingId);
       return;
@@ -989,8 +1025,10 @@ export const useApp = create<AppState>((set, get) => {
     const preview = prev?.preview === false ? false : previewRequested;
     pendingWorkspaceOpens.set(normalized, { seq, preview });
     const host = getHost();
-    beginBusy({ kind: "workspace", label: "Opening document…", blocking: true });
-    await yieldPaint();
+    if (!background) {
+      beginBusy({ kind: "workspace", label: "Opening document…", blocking: true });
+      await yieldPaint();
+    }
     try {
       const result = options?.preloaded ?? (await host.files.openPath(filePath));
       const pending = pendingWorkspaceOpens.get(normalized);
@@ -1001,8 +1039,12 @@ export const useApp = create<AppState>((set, get) => {
         result.path,
         pending.preview ? "preview" : "pinned"
       );
-      void clearCrashDraft();
+      if (!background) void clearCrashDraft();
       if (plan.existingId) {
+        if (background) {
+          set({ tabs: plan.tabs });
+          return;
+        }
         set({ tabs: plan.tabs, mobileSheet: null, busy: null });
         get().switchTab(plan.existingId);
         succeed();
@@ -1015,6 +1057,15 @@ export const useApp = create<AppState>((set, get) => {
         modelFrom(result.content, get().workspace?.workspaceMdoc),
         pending.preview
       );
+      if (background) {
+        const replaceId = plan.replaceId === get().activeTabId ? null : plan.replaceId;
+        set({
+          tabs: commitOpenedWorkspaceTab(persistActiveTab(), nextTab, replaceId, {
+            background: true
+          })
+        });
+        return;
+      }
       const revealed = { ...nextTab, syncGeneration: get().syncGeneration + 1 };
       set({
         tabs: commitOpenedWorkspaceTab(persistActiveTab(), revealed, plan.replaceId),
@@ -1032,7 +1083,7 @@ export const useApp = create<AppState>((set, get) => {
       if (pendingWorkspaceOpens.get(normalized)?.seq === seq) {
         pendingWorkspaceOpens.delete(normalized);
         fail(OPEN_FAILED);
-        set({ busy: null });
+        if (!background) set({ busy: null });
       }
     }
   },
@@ -1356,11 +1407,36 @@ export const useApp = create<AppState>((set, get) => {
   applyAssistantEdit: (tabId, nextSource, editId) => {
     flushVisualEdits();
     flushSourceEdits();
-    const tab = persistActiveTab().find((entry) => entry.id === tabId);
+    const tabs = persistActiveTab();
+    const tab = tabs.find((entry) => entry.id === tabId);
     if (!tab) return false;
-    if (tab.id !== get().activeTabId) activateTab(tab);
-    const previous = get().model.source;
     const model = modelFrom(nextSource, get().workspace?.workspaceMdoc);
+    if (tab.id !== get().activeTabId) {
+      const previous = tab.model.source;
+      if (model.source === previous) return true;
+      set({
+        tabs: tabs.map((entry) =>
+          entry.id === tabId
+            ? {
+                ...entry,
+                model,
+                dirty: model.source !== entry.lastSavedContent,
+                syncGeneration: entry.syncGeneration + 1,
+                sourceGeneration: entry.sourceGeneration + 1,
+                editGeneration: entry.editGeneration + 1,
+                documentUndo: recordDocumentChange(
+                  entry.documentUndo,
+                  previous,
+                  model.source,
+                  `assistant:${editId}`
+                )
+              }
+            : entry
+        )
+      });
+      return true;
+    }
+    const previous = get().model.source;
     if (model.source === previous) return true;
     patchActiveTab({
       model,

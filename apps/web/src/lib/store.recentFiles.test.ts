@@ -43,6 +43,8 @@ function canReopen() {
 
 beforeEach(() => {
   delete host.files.openRecent;
+  delete host.files.removeRecent;
+  delete host.files.removeRecentFolder;
   host.opened.length = 0;
   host.openPathCalls.length = 0;
   host.failWith = null;
@@ -50,6 +52,7 @@ beforeEach(() => {
   host.content = "# Recent document\n\nbody\n";
   useApp.setState({
     recentFiles: [],
+    recentProjects: [],
     busy: null,
     errorMessage: null,
     workspace: null,
@@ -109,5 +112,27 @@ describe("recent files", () => {
     } finally {
       consoleError.mockRestore();
     }
+  });
+
+  it("removes a recent file from state and delegates to host.files.removeRecent", async () => {
+    const removeRecent = vi.fn(async () => undefined);
+    host.files.removeRecent = removeRecent;
+    useApp.setState({ recentFiles: ["/notes/a.md", "/notes/b.md"] });
+
+    await useApp.getState().removeRecentFile("/notes/a.md");
+
+    expect(useApp.getState().recentFiles).toEqual(["/notes/b.md"]);
+    expect(removeRecent).toHaveBeenCalledWith("/notes/a.md");
+  });
+
+  it("removes a recent project from state and delegates to host.files.removeRecentFolder", async () => {
+    const removeRecentFolder = vi.fn(async () => undefined);
+    host.files.removeRecentFolder = removeRecentFolder;
+    useApp.setState({ recentProjects: ["/proj/alpha", "/proj/beta"] });
+
+    await useApp.getState().removeRecentProject("/proj/alpha");
+
+    expect(useApp.getState().recentProjects).toEqual(["/proj/beta"]);
+    expect(removeRecentFolder).toHaveBeenCalledWith("/proj/alpha");
   });
 });

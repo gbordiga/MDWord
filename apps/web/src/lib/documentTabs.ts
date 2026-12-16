@@ -197,13 +197,16 @@ export function resolveWorkspaceTabOpen(
 export function commitOpenedWorkspaceTab(
   tabs: DocumentTab[],
   nextTab: DocumentTab,
-  replaceId: string | null
+  replaceId: string | null,
+  options?: { background?: boolean }
 ): DocumentTab[] {
   if (replaceId) {
     return tabs.map((tab) => (tab.id === replaceId ? nextTab : tab));
   }
   const stripped =
-    tabs.length === 1 && tabs[0] && isPristineUntitledTab(tabs[0]) ? [] : tabs;
+    !options?.background && tabs.length === 1 && tabs[0] && isPristineUntitledTab(tabs[0])
+      ? []
+      : tabs;
   const leftoverDirtyPreview = nextTab.preview
     ? stripped.find((tab) => tab.preview && tab.dirty)
     : undefined;
