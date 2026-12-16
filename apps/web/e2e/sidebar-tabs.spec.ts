@@ -5,7 +5,7 @@ test("Properties is a sidebar tab and the right side holds only the assistant, o
   await expect(page.locator(".ProseMirror")).toBeVisible({ timeout: 20_000 });
 
   const tabs = page.getByRole("tablist", { name: "Sidebar" }).getByRole("tab");
-  await expect(tabs).toHaveCount(4);
+  await expect(tabs).toHaveCount(5);
   await expect(page.getByTestId("sidebar-tab-properties")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("prop-title")).toBeVisible();
   await expect(page.getByTestId("assistant-panel")).toBeVisible();
@@ -24,7 +24,7 @@ test("sidebar tabs follow arrow keys and the panel is labelled by the tab", asyn
   await expect(page.getByTestId("sidebar-tab-outline")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("sidebar-tab-outline")).toBeFocused();
   await page.keyboard.press("End");
-  await expect(page.getByTestId("sidebar-tab-search")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("sidebar-tab-changes")).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowRight");
   await expect(page.getByTestId("sidebar-tab-properties")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", "sidebar-tab-properties");
