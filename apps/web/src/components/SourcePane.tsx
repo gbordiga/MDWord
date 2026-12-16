@@ -16,7 +16,7 @@ export function SourcePane() {
   const activeTabId = useApp((s) => s.activeTabId);
   const syncGeneration = useApp((s) => s.syncGeneration);
   const lastSync = useRef(syncGeneration);
-  const prevTabIdRef = useRef(activeTabId);
+  const prevTabIdRef = useRef<string | null>(null);
   const activeTabIdRef = useRef(activeTabId);
   activeTabIdRef.current = activeTabId;
   const restoringScrollRef = useRef(false);
@@ -45,6 +45,7 @@ export function SourcePane() {
       registerSourceView(null);
       viewRef.current?.destroy();
       viewRef.current = null;
+      prevTabIdRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -57,7 +58,8 @@ export function SourcePane() {
       return;
     }
     const prevTabId = prevTabIdRef.current;
-    const tabChanged = prevTabId !== activeTabId;
+    const tabChanged = prevTabId !== null && prevTabId !== activeTabId;
+    const shouldRestore = prevTabId !== activeTabId;
     const currentScrollTop = view.scrollDOM.scrollTop;
     if (tabChanged) {
       const main = view.state.selection.main;
@@ -65,6 +67,8 @@ export function SourcePane() {
         sourceScrollTop: currentScrollTop,
         sourceSelection: { anchor: main.anchor, head: main.head }
       });
+    }
+    if (shouldRestore) {
       prevTabIdRef.current = activeTabId;
     }
     lastSync.current = syncGeneration;
@@ -72,13 +76,13 @@ export function SourcePane() {
     restoringScrollRef.current = true;
     setSource(view, useApp.getState().model.source);
     const saved = getTabViewPosition(activeTabId);
-    if (tabChanged && saved?.sourceSelection) {
+    if (shouldRestore && saved?.sourceSelection) {
       const maxLen = view.state.doc.length;
       const anchor = Math.max(0, Math.min(saved.sourceSelection.anchor, maxLen));
       const head = Math.max(0, Math.min(saved.sourceSelection.head, maxLen));
       view.dispatch({ selection: { anchor, head } });
     }
-    const targetScroll = tabChanged ? (saved?.sourceScrollTop ?? 0) : currentScrollTop;
+    const targetScroll = shouldRestore ? (saved?.sourceScrollTop ?? 0) : currentScrollTop;
     requestAnimationFrame(() => {
       view.scrollDOM.scrollTop = targetScroll;
       restoringScrollRef.current = false;

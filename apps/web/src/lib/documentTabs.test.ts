@@ -112,6 +112,14 @@ describe("documentTabs", () => {
     expect(committed.map((entry) => entry.id)).toEqual(["next"]);
   });
 
+  it("keeps a pristine Untitled tab when opening a file in the background", () => {
+    const tabs = [tab("untitled", null, "Untitled")];
+    const committed = commitOpenedWorkspaceTab(tabs, tab("next", "/notes/only.md", "only"), null, {
+      background: true
+    });
+    expect(committed.map((entry) => entry.id)).toEqual(["untitled", "next"]);
+  });
+
   it("keeps a dirty Untitled tab when opening another file", () => {
     const tabs = [tab("untitled", null, "Untitled", { dirty: true })];
     const committed = commitOpenedWorkspaceTab(tabs, tab("next", "/notes/only.md", "only"), null);

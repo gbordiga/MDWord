@@ -1058,8 +1058,11 @@ export const useApp = create<AppState>((set, get) => {
         pending.preview
       );
       if (background) {
+        const replaceId = plan.replaceId === get().activeTabId ? null : plan.replaceId;
         set({
-          tabs: commitOpenedWorkspaceTab(persistActiveTab(), nextTab, plan.replaceId)
+          tabs: commitOpenedWorkspaceTab(persistActiveTab(), nextTab, replaceId, {
+            background: true
+          })
         });
         return;
       }

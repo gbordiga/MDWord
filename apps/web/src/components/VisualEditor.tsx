@@ -276,6 +276,7 @@ function VisualEditorCanvas({
     if (same) return;
     const prevTabId = lastSync.current.tabId;
     const tabChanged = prevTabId !== "" && prevTabId !== activeTabId;
+    const shouldRestoreScroll = prevTabId !== activeTabId;
     const currentScrollTop = scrollRef.current?.scrollTop ?? 0;
     if (tabChanged) {
       const { from, to } = editor.state.selection;
@@ -300,7 +301,7 @@ function VisualEditorCanvas({
           /* ignore invalid selection after structural change */
         }
       }
-      const targetScroll = tabChanged ? (saved?.visualScrollTop ?? 0) : currentScrollTop;
+      const targetScroll = shouldRestoreScroll ? (saved?.visualScrollTop ?? 0) : currentScrollTop;
       requestAnimationFrame(() => {
         if (scrollRef.current) {
           scrollRef.current.scrollTop = targetScroll;

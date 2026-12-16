@@ -44,7 +44,8 @@ vi.mock("./host", () => ({
         host.removes.push(path);
         host.entries = host.entries.filter((entry) => entry.path !== path);
       },
-      exists: async (path: string) => host.entries.some((entry) => entry.path === path)
+      exists: async (path: string) => host.entries.some((entry) => entry.path === path),
+      openPath: async (path: string) => ({ path, content: "---\ntitle: Opened\n---\n\nhello\n" })
     },
     shell: {},
     export: {}
@@ -166,6 +167,16 @@ describe("workspace actions", () => {
     const state = useApp.getState();
     expect(state.tabs).toHaveLength(1);
     expect(state.tabs[0]?.path).toBeNull();
+  });
+
+  it("background open keeps a pristine untitled tab active and in tabs", async () => {
+    const untitled = startSession([notes], null);
+    await useApp.getState().openWorkspaceFile("/ws/notes.md", { background: true });
+
+    const state = useApp.getState();
+    expect(state.activeTabId).toBe(untitled.id);
+    expect(state.tabs.map((tab) => tab.path)).toEqual([null, "/ws/notes.md"]);
+    expect(state.tabs.some((tab) => tab.id === state.activeTabId)).toBe(true);
   });
 });
 
