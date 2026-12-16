@@ -70,14 +70,15 @@ describe("applyAssistantEdit", () => {
     expect(useApp.getState().model.source).toBe(typed);
   });
 
-  it("works for a background tab and activates it", () => {
+  it("works for a background tab without stealing active tab focus", () => {
     const { a, b } = session();
     const next = SOURCE.replace("world", "there");
     expect(useApp.getState().applyAssistantEdit(b.id, next, "e1")).toBe(true);
     const s = useApp.getState();
-    expect(s.activeTabId).toBe(b.id);
-    expect(s.model.source).toBe(next);
+    expect(s.activeTabId).toBe(a.id);
+    expect(s.model.source).toBe(SOURCE);
     expect(s.tabs.find((t) => t.id === a.id)!.model.source).toBe(SOURCE);
+    expect(s.tabs.find((t) => t.id === b.id)!.model.source).toBe(next);
     expect(s.tabs.find((t) => t.id === b.id)!.dirty).toBe(true);
   });
 

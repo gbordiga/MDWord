@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FolderOpen, FolderTree, ListTree, Search, SlidersHorizontal, X } from "lucide-react";
+import { FileDiff, FolderOpen, FolderTree, ListTree, Search, SlidersHorizontal, X } from "lucide-react";
 import { searchHits, type SearchHitField } from "@mdword/indexer";
 import { cn } from "@mdword/ui";
 import { useApp } from "@/lib/store";
@@ -12,6 +12,7 @@ import { useEditorUi } from "@/lib/editorUi";
 import { collectEditorOutline, jumpToHeadingPos } from "@/lib/toc";
 import { FileTree } from "./FileTree";
 import { PropertiesPanel } from "./PropertiesPanel";
+import { ChangesPanel } from "./ChangesPanel";
 import { useIsCompact } from "@/hooks/useMediaQuery";
 import type { LeftPanel } from "@/lib/leftPanel";
 
@@ -165,6 +166,9 @@ export function LeftSidebar({ className }: { className?: string }) {
   const model = useApp((s) => s.model);
   const path = useApp((s) => s.path);
   const busy = useApp((s) => s.busy);
+  const dirtyCount = useApp((s) =>
+    s.tabs.reduce((count, tab) => count + ((tab.id === s.activeTabId ? s.dirty : tab.dirty) ? 1 : 0), 0)
+  );
   const { editor } = useEditorUi();
   const [q, setQ] = useState("");
   // The editor document is the live source; the AST only feeds the outline
@@ -185,7 +189,8 @@ export function LeftSidebar({ className }: { className?: string }) {
     { id: "properties" as const, label: "Properties", title: "Document properties and page layout", icon: SlidersHorizontal },
     { id: "outline" as const, label: "Outline", title: "Headings in this document", icon: ListTree },
     { id: "files" as const, label: "Files", title: "Files in the open project", icon: FolderOpen },
-    { id: "search" as const, label: "Search", title: "Search the open project", icon: Search }
+    { id: "search" as const, label: "Search", title: "Search the open project", icon: Search },
+    { id: "changes" as const, label: "Changes", title: "Unsaved changes and diff", icon: FileDiff }
   ];
   const tabs = compact ? allTabs.filter((tab) => tab.id !== "properties") : allTabs;
   const tabId = (id: string) => `sidebar-tab-${id}`;
@@ -240,6 +245,14 @@ export function LeftSidebar({ className }: { className?: string }) {
               >
                 <Icon size={14} className={cn("shrink-0", active ? "text-accent" : "text-[#98a2b3]")} aria-hidden />
                 {active ? <span className="truncate">{tab.label}</span> : null}
+                {tab.id === "changes" && dirtyCount > 0 ? (
+                  <span
+                    data-testid="sidebar-changes-badge"
+                    className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-medium tabular-nums text-white"
+                  >
+                    {dirtyCount}
+                  </span>
+                ) : null}
               </button>
             );
           })}
@@ -296,6 +309,7 @@ export function LeftSidebar({ className }: { className?: string }) {
         ) : null}
         {left === "properties" && <PropertiesPanel />}
         {left === "outline" && <OutlinePanel headings={headings} editor={editor} numbered={numberedHeadings} />}
+        {left === "changes" && <ChangesPanel />}
         {left === "search" && (
           <div>
             <input

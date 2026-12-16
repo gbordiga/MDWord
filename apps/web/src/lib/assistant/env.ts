@@ -311,7 +311,7 @@ export async function applyProposal(proposal: EditProposal): Promise<EditDecisio
       ? store.readOpenBuffer(entry.abs)
       : null;
   if (!open && entry.abs) {
-    await store.openWorkspaceFile(entry.abs);
+    await store.openWorkspaceFile(entry.abs, { background: true });
     open = useApp.getState().readOpenBuffer(entry.abs);
   }
   if (!open) return { status: "stale", reason: "The file could not be opened." };
@@ -337,7 +337,7 @@ async function applyCreate(proposal: EditProposal): Promise<EditDecision> {
     return { status: "stale", reason: "The file could not be written. Check that the folder exists." };
   }
   await useApp.getState().refreshWorkspace();
-  await useApp.getState().openWorkspaceFile(entry.abs);
+  await useApp.getState().openWorkspaceFile(entry.abs, { background: true });
   const open = useApp.getState().readOpenBuffer(entry.abs);
   if (!open) return { status: "stale", reason: "The file was written but could not be opened." };
   if (open.source !== proposal.after) {
