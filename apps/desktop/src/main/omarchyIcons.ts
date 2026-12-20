@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -56,6 +57,28 @@ export function isMdwordIconTemplate(contents: string): boolean {
   return contents.includes("MDWord themed icon");
 }
 
+// SHA-256 digests of the packaged pencil PNGs shipped before the hash drawing.
+const LEGACY_MDWORD_PNG_SHA256: ReadonlySet<string> = new Set([
+  "0143d2b907b63da37b3d4d870f0302e7195a4a3fe2c8d6a4d3a8ddfa11a212d2",
+  "85027ac9b92b2a8ff414d9085feb79bc78efac98379fcf1615b5301be548960e",
+  "91b7cfd660c9cfadc8e3df30db8e9275ad597b347dd8698c5f824b51508f84f7",
+  "a21513f83586048b2dd40f49e3256d13777c17202120defb87ce6eb058ccbea0",
+  "f626363f380047e78b4c0ed2c710bdccefb789d6d84fc9b5d27a2e9d25043da3",
+  "753b1a63e68c0571a8c89d3238f81c12e05474810edfb94b694794209d04f47f",
+  "7f7b730f30a22ae1eb89ccf06716e9f0e981b498cf2df45a3ebb1b5f9dbeb9a5",
+  "ea27fd61678abec25b53d4cf6c1ab7f2b0e3b5e51e7459462129e835a04683bf",
+  "b7895ff2dd135de9a3a2a1bd5fd48e5e05ae9734ef02d42528e39c11882890f0"
+]);
+
+async function isLegacyMdwordPng(file: string): Promise<boolean> {
+  try {
+    const bytes = await fs.readFile(file);
+    return LEGACY_MDWORD_PNG_SHA256.has(createHash("sha256").update(bytes).digest("hex"));
+  } catch {
+    return false;
+  }
+}
+
 function isMdwordSvg(contents: string): boolean {
   if (contents.includes("<title>MDWord</title>")) return true;
   // The packaged SVG before the hash drawing used a pencil and had no title.
@@ -110,7 +133,6 @@ export async function releaseOmarchyIconName(
   }
 
   let removed = false;
-  let ownedSvg = false;
   for (const target of targets) {
     let stat;
     try {
@@ -130,26 +152,12 @@ export async function releaseOmarchyIconName(
       const contents = await readText(target);
       ownedCopy = Boolean(contents && isMdwordSvg(contents));
     }
+    if (!ownedCopy && target.endsWith(".png")) {
+      ownedCopy = await isLegacyMdwordPng(target);
+    }
     if (!ownedCopy) continue;
     await fs.unlink(target);
     removed = true;
-    if (target.endsWith(".svg")) ownedSvg = true;
-  }
-  // An earlier MDWord icon wrote matching PNGs. After the drawing changes those
-  // bytes no longer match, and a leftover PNG still hides the themed icon.
-  if (ownedSvg) {
-    for (const target of targets) {
-      if (!target.endsWith(".png")) continue;
-      let stat;
-      try {
-        stat = await fs.lstat(target);
-      } catch {
-        continue;
-      }
-      if (!stat.isFile() || stat.isSymbolicLink()) continue;
-      await fs.unlink(target);
-      removed = true;
-    }
   }
   if (removed) {
     await execFileAsync("gtk-update-icon-cache", ["-f", "-t", path.join(root, "icons", "hicolor")], {
