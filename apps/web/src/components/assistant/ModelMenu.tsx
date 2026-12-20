@@ -78,22 +78,37 @@ export function ModelMenu({ disabled = false }: { disabled?: boolean }) {
     const rect = root.current?.getBoundingClientRect();
     if (!rect) return;
     const scale = composedUiScale(parseUiScale(document.documentElement.dataset.uiScale ?? null));
-    setBox(placeModelMenu({ left: rect.left, top: rect.top }, { width: window.innerWidth, height: window.innerHeight }, scale));
+    const next = placeModelMenu({ left: rect.left, top: rect.top }, { width: window.innerWidth, height: window.innerHeight }, scale);
+    setBox((prev) =>
+      prev && prev.left === next.left && prev.bottom === next.bottom && prev.width === next.width && prev.maxHeight === next.maxHeight
+        ? prev
+        : next
+    );
   };
 
   useLayoutEffect(() => {
     if (!open) return;
     place();
     search.current?.focus({ preventScroll: true });
-    const onWin = (event: Event) => {
-      if (event.type === "scroll" && menu.current?.contains(event.target as Node)) return;
+    const onScroll = (event: Event) => {
+      if (event.target instanceof Node && menu.current?.contains(event.target)) return;
       place();
     };
-    window.addEventListener("resize", onWin);
-    document.addEventListener("scroll", onWin, true);
+    const vv = window.visualViewport;
+    window.addEventListener("resize", place);
+    document.addEventListener("scroll", onScroll, true);
+    vv?.addEventListener("resize", place);
+    vv?.addEventListener("scroll", place);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(place) : null;
+    if (ro) {
+      for (let el: Element | null = root.current; el; el = el.parentElement) ro.observe(el);
+    }
     return () => {
-      window.removeEventListener("resize", onWin);
-      document.removeEventListener("scroll", onWin, true);
+      window.removeEventListener("resize", place);
+      document.removeEventListener("scroll", onScroll, true);
+      vv?.removeEventListener("resize", place);
+      vv?.removeEventListener("scroll", place);
+      ro?.disconnect();
     };
   }, [open]);
 
