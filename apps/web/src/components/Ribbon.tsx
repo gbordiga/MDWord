@@ -23,8 +23,6 @@ import {
   FilePlus,
   Save,
   SaveAll,
-  FileDown,
-  FileCode,
   Printer,
   StickyNote,
   SquareCode,
@@ -64,6 +62,7 @@ import { MarkdownAssociationButton } from "./MarkdownAssociationControl";
 import { OpenFileMenu } from "./OpenFileMenu";
 import { OpenProjectMenu } from "./OpenProjectMenu";
 import { ImportImagesControl } from "./ImportImagesControl";
+import { ExportMenu } from "./ExportMenu";
 
 const MAIN_TABS: { id: RibbonTab; label: string }[] = [
   { id: "file", label: "File" },
@@ -221,15 +220,7 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
             >
               <Printer size={16} /> Print
             </Btn>
-            <Btn title="Export PDF" onClick={() => void actions.exportPdf()} busy={busy?.kind === "export"} disabled={fileBusy}>
-              <FileDown size={16} /> Export PDF
-            </Btn>
-            <Btn title="Export DOCX" onClick={() => void actions.exportDocx()} busy={busy?.kind === "export"} disabled={fileBusy}>
-              <FileText size={16} /> Export DOCX
-            </Btn>
-            <Btn title="Export HTML" onClick={() => void actions.exportHtml()} disabled={fileBusy}>
-              <FileCode size={16} /> Export HTML
-            </Btn>
+            <ExportMenu busy={busy?.kind === "export"} disabled={fileBusy} />
             {updatesSupported ? (
               <>
                 <Divider />
