@@ -28,7 +28,7 @@ export function RecoveryDialog({
         </>
       }
     >
-      <p className="text-[14px] leading-6 text-[#344054]">
+      <p className="text-[14px] leading-6 text-[#404040]">
         MDWord found unsaved work from a previous session
         {title ? ` (“${title}”)` : ""}. Restore it into the editor, or discard it. The file on disk was
         not changed.

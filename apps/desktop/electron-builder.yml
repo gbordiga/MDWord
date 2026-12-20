@@ -14,6 +14,12 @@ extraResources:
     to: web
   - from: resources/file-icon.ico
     to: file-icon.ico
+  - from: resources/icon.png
+    to: icon.png
+  - from: resources/icon.svg
+    to: icon.svg
+  - from: resources/icons
+    to: icons
 extraMetadata:
   name: mdword
   author: Giacomo Bordiga
@@ -48,10 +54,11 @@ mac:
   category: public.app-category.productivity
   artifactName: MDWord-${version}.${ext}
 linux:
-  icon: resources/icon.png
+  icon: resources/icons
   target:
     - AppImage
     - deb
+    - pacman
   category: Office
   executableName: MDWord
   maintainer: Giacomo Bordiga <gbordiga@gmail.com>
@@ -59,6 +66,20 @@ linux:
   mimeTypes:
     - text/markdown
     - text/x-markdown
+# Arch / Omarchy. Override electron-builder's default depends: that list still
+# includes http-parser, which current Arch repositories no longer ship.
+pacman:
+  artifactName: MDWord-${version}.pacman
+  compression: zstd
+  depends:
+    - gtk3
+    - libnotify
+    - nss
+    - libxss
+    - libxtst
+    - xdg-utils
+    - at-spi2-core
+    - libsecret
 publish:
   provider: github
   owner: gbordiga

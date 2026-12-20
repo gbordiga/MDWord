@@ -91,5 +91,10 @@ export function authUrl(challenge: string, callbackUrl: string): string {
   return url.toString();
 }
 
+/** Loopback callback as an IPv4 literal, so Linux does not send the browser to ::1. */
+export function loopbackCallbackUrl(port: number): string {
+  return `http://127.0.0.1:${port}/callback`;
+}
+
 export const MAX_REQUEST_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_HISTORY_BYTES = 5 * 1024 * 1024;

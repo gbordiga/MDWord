@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, shell, protocol, Menu, session } from "electron";
+import { app, BrowserWindow, ipcMain, dialog, shell, protocol, Menu, session, nativeImage } from "electron";
 import path from "node:path";
 import fs from "node:fs/promises";
 import { existsSync, mkdirSync, createWriteStream } from "node:fs";
@@ -18,6 +18,9 @@ import {
 } from "@mdword/shared";
 import {
   getMarkdownAssociationStatus,
+  installLinuxAppIcons,
+  LINUX_DESKTOP_FILE,
+  LINUX_ICON_SIZES,
   registerMarkdownAssociation,
   writeMarkdownAssociation
 } from "./fileAssociation";
@@ -117,12 +120,51 @@ async function renderPrintPdf(win: BrowserWindow): Promise<Buffer> {
   });
 }
 
+function resourceCandidates(...parts: string[]): string[] {
+  return [
+    path.join(__dirname, "../../resources", ...parts),
+    path.join(app.getAppPath(), "resources", ...parts),
+    path.join(process.resourcesPath, ...parts)
+  ];
+}
+
 function windowIconPath(): string | undefined {
-  const ico = path.join(__dirname, "../../resources/icon.ico");
-  const png = path.join(__dirname, "../../resources/icon.png");
-  if (process.platform === "win32" && existsSync(ico)) return ico;
-  if (existsSync(png)) return png;
-  return undefined;
+  if (process.platform === "win32") {
+    const ico = resourceCandidates("icon.ico").find((candidate) => existsSync(candidate));
+    if (ico) return ico;
+  }
+  return resourceCandidates("icon.png").find((candidate) => existsSync(candidate));
+}
+
+function existingResource(...parts: string[]): string | undefined {
+  return resourceCandidates(...parts).find((candidate) => existsSync(candidate));
+}
+
+function unpackedResource(...parts: string[]): string | undefined {
+  const unpacked = path.join(process.resourcesPath, ...parts);
+  return existsSync(unpacked) ? unpacked : existingResource(...parts);
+}
+
+function windowIcon(): Electron.NativeImage | string | undefined {
+  const iconPath = windowIconPath();
+  if (!iconPath) return undefined;
+  const image = nativeImage.createFromPath(iconPath);
+  return image.isEmpty() ? iconPath : image;
+}
+
+async function linuxDesktopIcon(): Promise<string | undefined> {
+  const iconFiles: { size: number; source: string }[] = [];
+  for (const size of LINUX_ICON_SIZES) {
+    const source = existingResource("icons", `${size}x${size}.png`);
+    if (source) iconFiles.push({ size, source });
+  }
+  try {
+    const installed = await installLinuxAppIcons(iconFiles, undefined, existingResource("icon.svg"));
+    if (installed) return installed;
+  } catch {
+    /* a missing icon cache must not block launch */
+  }
+  return unpackedResource("icon.png") ?? windowIconPath();
 }
 
 function markdownFileIconPath(): string | undefined {
@@ -295,6 +337,10 @@ app.on("open-file", (event, filePath) => {
 if (process.platform === "win32") {
   app.setAppUserModelId("app.mdword.desktop");
 }
+if (process.platform === "linux") {
+  app.setName("MDWord");
+  app.setDesktopName(LINUX_DESKTOP_FILE);
+}
 
 const gotInstanceLock = app.requestSingleInstanceLock();
 if (!gotInstanceLock) {
@@ -311,7 +357,7 @@ if (!gotInstanceLock) {
 }
 
 function createWindow(): void {
-  const icon = windowIconPath();
+  const icon = windowIcon();
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 860,
@@ -326,8 +372,8 @@ function createWindow(): void {
       ? {}
       : {
           titleBarOverlay: {
-            color: "#ffffff",
-            symbolColor: "#1c1f24",
+            color: "#f6f6f6",
+            symbolColor: "#2b2b2b",
             height: 40
           }
         }),
@@ -388,7 +434,7 @@ function createWindow(): void {
   });
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   protocol.handle("mdword", async (request) => {
     const url = new URL(request.url);
     let rel = decodeURIComponent(url.pathname).replace(/^\/+/, "");
@@ -433,7 +479,8 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   mkdirSync(userData("recovery"), { recursive: true });
   mkdirSync(userData("logs"), { recursive: true });
-  void writeMarkdownAssociation(app.getPath("exe"), process.platform, markdownFileIconPath());
+  const desktopIcon = process.platform === "linux" ? await linuxDesktopIcon() : markdownFileIconPath();
+  void writeMarkdownAssociation(app.getPath("exe"), process.platform, desktopIcon);
   registerIpc();
   registerAutoUpdater();
   for (const filePath of markdownPathsFromArgv(process.argv)) queueOpenDocument(filePath);
@@ -671,6 +718,13 @@ function registerIpc(): void {
     return path.relative(root, dest).replace(/\\/g, "/");
   });
 
+  ipcMain.handle("app.setTitleBarOverlayHeight", (event, height: unknown) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win || win !== mainWindow || process.platform === "darwin") return;
+    const parsed = z.number().int().min(32).max(64).parse(height);
+    win.setTitleBarOverlay({ color: "#f6f6f6", symbolColor: "#2b2b2b", height: parsed });
+  });
+
   ipcMain.handle("app.getPreferences", async () => readPreferencesFile());
 
   ipcMain.handle("files.removeRecent", async (_e, filePath: unknown) => {
@@ -757,7 +811,11 @@ function registerIpc(): void {
   ipcMain.handle("app.getMarkdownAssociation", async () => getMarkdownAssociationStatus());
 
   ipcMain.handle("app.setMarkdownAssociation", async () =>
-    registerMarkdownAssociation(app.getPath("exe"), process.platform, markdownFileIconPath())
+    registerMarkdownAssociation(
+      app.getPath("exe"),
+      process.platform,
+      process.platform === "linux" ? await linuxDesktopIcon() : markdownFileIconPath()
+    )
   );
 
   ipcMain.handle("app.updateStatus", async () => currentUpdateStatus());

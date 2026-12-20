@@ -10,6 +10,9 @@ export const MARKDOWN_ASSOCIATION_PROG_ID = "MDWord.Markdown";
 export const MARKDOWN_ASSOCIATION_EXTS = ["md", "markdown", "mdown", "mkd"] as const;
 export const MARKDOWN_ASSOCIATION_APP_NAME = "MDWord";
 export const LINUX_DESKTOP_FILE = "mdword.desktop";
+export const LINUX_ICON_NAME = "MDWord";
+export const LINUX_ICON_ALIASES = ["MDWord", "mdword"] as const;
+export const LINUX_ICON_SIZES = [16, 24, 32, 48, 64, 128, 256, 512, 1024] as const;
 export const MAC_BUNDLE_ID = "app.mdword.desktop";
 
 export type MarkdownAssociationPlatform = "win32" | "darwin" | "linux" | "other";
@@ -267,13 +270,47 @@ export async function getMarkdownAssociationStatus(platform = process.platform):
   return unsupported(associationPlatform(platform));
 }
 
-async function installLinuxAssociation(exePath: string, fileIconPath?: string): Promise<void> {
+export async function installLinuxAppIcons(
+  iconFiles: { size: number; source: string }[],
+  dataHome = linuxDataHome(),
+  svgSource?: string
+): Promise<string | null> {
+  if (!iconFiles.length && !svgSource) return null;
+  for (const icon of iconFiles) {
+    const destDir = path.join(dataHome, "icons", "hicolor", `${icon.size}x${icon.size}`, "apps");
+    await fs.mkdir(destDir, { recursive: true });
+    for (const name of LINUX_ICON_ALIASES) {
+      await fs.copyFile(icon.source, path.join(destDir, `${name}.png`));
+    }
+  }
+  if (svgSource) {
+    const destDir = path.join(dataHome, "icons", "hicolor", "scalable", "apps");
+    await fs.mkdir(destDir, { recursive: true });
+    for (const name of LINUX_ICON_ALIASES) {
+      await fs.copyFile(svgSource, path.join(destDir, `${name}.svg`));
+    }
+  }
+  const largest = [...iconFiles].sort((a, b) => b.size - a.size)[0];
+  if (largest) {
+    const pixmaps = path.join(dataHome, "pixmaps");
+    await fs.mkdir(pixmaps, { recursive: true });
+    for (const name of LINUX_ICON_ALIASES) {
+      await fs.copyFile(largest.source, path.join(pixmaps, `${name}.png`));
+    }
+  }
+  await execFileAsync("gtk-update-icon-cache", ["-f", "-t", path.join(dataHome, "icons", "hicolor")], {
+    windowsHide: true
+  }).catch(() => undefined);
+  return LINUX_ICON_NAME;
+}
+
+async function installLinuxAssociation(exePath: string, iconPath?: string): Promise<void> {
   const dataHome = linuxDataHome();
   const applications = path.join(dataHome, "applications");
   const mimePackages = path.join(dataHome, "mime", "packages");
   await fs.mkdir(applications, { recursive: true });
   await fs.mkdir(mimePackages, { recursive: true });
-  await fs.writeFile(path.join(applications, LINUX_DESKTOP_FILE), linuxDesktopEntry(exePath, fileIconPath), "utf8");
+  await fs.writeFile(path.join(applications, LINUX_DESKTOP_FILE), linuxDesktopEntry(exePath, iconPath), "utf8");
   await fs.writeFile(path.join(mimePackages, "mdword.xml"), linuxMimePackageXml(), "utf8");
   await execFileAsync("update-desktop-database", [applications], { windowsHide: true }).catch(() => undefined);
   await execFileAsync("update-mime-database", [path.join(dataHome, "mime")], { windowsHide: true }).catch(() => undefined);

@@ -3,6 +3,7 @@ import {
   SecureStorageUnavailable,
   authUrl,
   createPkce,
+  loopbackCallbackUrl,
   forwardableHeaders,
   historyFileName,
   isOpenRouterUrl,
@@ -90,9 +91,11 @@ describe("sign in and history helpers", () => {
   it("builds a PKCE pair and an auth URL for the loopback callback", () => {
     const a = createPkce();
     expect(a.verifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    const url = new URL(authUrl(a.challenge, "http://localhost:5555/callback"));
+    const callback = loopbackCallbackUrl(5555);
+    expect(callback).toBe("http://127.0.0.1:5555/callback");
+    const url = new URL(authUrl(a.challenge, callback));
     expect(url.origin).toBe("https://openrouter.ai");
-    expect(url.searchParams.get("callback_url")).toBe("http://localhost:5555/callback");
+    expect(url.searchParams.get("callback_url")).toBe("http://127.0.0.1:5555/callback");
     expect(url.searchParams.get("code_challenge_method")).toBe("S256");
   });
 

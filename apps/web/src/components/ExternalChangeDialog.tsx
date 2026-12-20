@@ -53,7 +53,7 @@ export function ExternalChangeDialog() {
         </>
       }
     >
-      <p className="text-[14px] leading-6 text-[#344054]">
+      <p className="text-[14px] leading-6 text-[#404040]">
         “{fileName(prompt.path)}” changed on disk after you opened it. Overwriting replaces that
         version with the one in MDWord; reloading replaces your unsaved edits with the version on
         disk.

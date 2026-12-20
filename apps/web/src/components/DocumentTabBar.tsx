@@ -23,7 +23,7 @@ function OverflowCaret({
       data-testid={`document-tab-scroll-${direction}`}
       title={direction === "left" ? "Show previous tabs" : "Show next tabs"}
       aria-label={direction === "left" ? "Show previous tabs" : "Show next tabs"}
-      className={`inline-flex shrink-0 items-center justify-center self-stretch rounded-md text-[#667085] hover:bg-[#e8eefc] hover:text-[#1c1f24] ${
+      className={`inline-flex shrink-0 items-center justify-center self-stretch rounded-md text-[#6e6e6e] hover:bg-[#ececec] hover:text-[#2b2b2b] ${
         compact ? "w-7" : "w-8"
       }`}
       onClick={onClick}
@@ -144,8 +144,8 @@ export function DocumentTabBar({ compact = false }: { compact?: boolean }) {
               }}
               className={`group flex max-w-[220px] shrink-0 items-stretch rounded-md border ${
                 active
-                  ? "border-[#c7d7fe] bg-[#eef4ff] shadow-xs"
-                  : "border-transparent bg-[#f2f4f7] hover:bg-[#e8eefc]"
+                  ? "border-[#e0e0e0] bg-white shadow-xs"
+                  : "border-transparent bg-[#eeeeee] hover:bg-[#e6e6e6]"
               }`}
               data-testid="document-tab"
               data-active={active ? "true" : "false"}
@@ -162,7 +162,7 @@ export function DocumentTabBar({ compact = false }: { compact?: boolean }) {
                 title={tab.preview ? `${title} (Preview)` : title}
                 data-testid="document-tab-title"
                 className={`flex min-w-0 flex-1 items-center px-2.5 text-left ${compact ? "py-1 text-[12px]" : "py-1.5 text-[13px]"} ${
-                  active ? "font-medium text-[#1c1f24]" : "text-[#344054]"
+                  active ? "font-medium text-[#2b2b2b]" : "text-[#404040]"
                 } ${tab.preview ? "italic" : ""}`}
                 onClick={() => switchTab(tab.id)}
                 onDoubleClick={() => pinTab(tab.id)}
@@ -179,7 +179,7 @@ export function DocumentTabBar({ compact = false }: { compact?: boolean }) {
                 title="Close"
                 aria-label={`Close ${title}`}
                 data-testid="document-tab-close"
-                className={`inline-flex shrink-0 items-center justify-center rounded-r-md text-[#667085] hover:bg-[#dbeafe] hover:text-[#1c1f24] ${
+                className={`inline-flex shrink-0 items-center justify-center rounded-r-md text-[#6e6e6e] hover:bg-[#e4e4e4] hover:text-[#2b2b2b] ${
                   compact ? "w-7" : "w-8"
                 }`}
                 onClick={(event) => {

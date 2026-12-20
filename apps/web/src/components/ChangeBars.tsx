@@ -1,0 +1,473 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import type { Editor } from "@tiptap/react";
+import { diffWords, revertChangeHunk, sourceLineCount, type ChangeHunk } from "@mdword/shared";
+import { useApp } from "@/lib/store";
+import {
+  anchorHunk,
+  assistantHunkIds,
+  displayLineForSourceLine,
+  documentChangeHunks
+} from "@/lib/changeBars";
+import { getSourceView } from "@/lib/sourceView";
+
+type Surface = "document" | "source";
+
+type PlacedMark = {
+  hunk: ChangeHunk;
+  top: number;
+  height: number;
+  left: number;
+  highlight: { top: number; left: number; width: number; height: number }[];
+};
+
+const KIND_LABEL = {
+  add: "Added",
+  modify: "Modified",
+  delete: "Deleted"
+} as const;
+
+function blockElement(editor: Editor, index: number): HTMLElement | null {
+  const doc = editor.state.doc;
+  if (index < 0 || index >= doc.childCount) return null;
+  let pos = 0;
+  for (let i = 0; i < index; i++) pos += doc.child(i).nodeSize;
+  const dom = editor.view.nodeDOM(pos);
+  if (dom instanceof HTMLElement) return dom;
+  const child = editor.view.dom.children[index];
+  return child instanceof HTMLElement ? child : null;
+}
+
+function relativeRect(root: DOMRect, rect: DOMRect) {
+  return {
+    top: rect.top - root.top,
+    left: rect.left - root.left,
+    width: rect.width,
+    height: rect.height
+  };
+}
+
+function useHunks(): { hunks: ChangeHunk[]; assistantIds: Set<string>; visible: boolean } {
+  const show = useApp((s) => s.showChangeBars);
+  const source = useApp((s) => s.model.source);
+  const baseline = useApp((s) => s.lastSavedContent);
+  const tabId = useApp((s) => s.activeTabId);
+  const hunks = useMemo(() => documentChangeHunks(baseline, source), [baseline, source]);
+  const assistantIds = useMemo(() => assistantHunkIds(tabId, source, hunks), [tabId, source, hunks]);
+  return { hunks, assistantIds, visible: show && hunks.length > 0 };
+}
+
+function ChangePeek({
+  hunk,
+  index,
+  total,
+  anchor,
+  onClose,
+  onStep,
+  onRevert
+}: {
+  hunk: ChangeHunk;
+  index: number;
+  total: number;
+  anchor: { top: number; left: number };
+  onClose: () => void;
+  onStep: (delta: number) => void;
+  onRevert: () => void;
+}) {
+  const words = useMemo(() => diffWords(hunk.beforeText, hunk.afterText), [hunk.beforeText, hunk.afterText]);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    const onPointer = (event: MouseEvent) => {
+      if (!panelRef.current?.contains(event.target as Node)) onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onPointer);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onPointer);
+    };
+  }, [onClose]);
+
+  const copyPrevious = async () => {
+    try {
+      await navigator.clipboard.writeText(hunk.beforeText);
+      useApp.getState().showNotice("Previous text copied.");
+    } catch {
+      useApp.getState().setErrorMessage("Could not copy the previous text.");
+    }
+  };
+
+  return (
+    <div
+      ref={panelRef}
+      role="dialog"
+      aria-label={`${KIND_LABEL[hunk.kind]} change`}
+      data-testid="change-peek"
+      className="md-change-ui pointer-events-auto absolute z-30 w-[min(320px,calc(100%-16px))] rounded-lg border border-[#e7e7e7] bg-white p-2.5 shadow-page"
+      style={{ top: Math.max(8, anchor.top), left: Math.max(8, anchor.left) }}
+      onMouseDown={(event) => event.stopPropagation()}
+    >
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="text-[12px] font-medium text-[#2b2b2b]">
+          {KIND_LABEL[hunk.kind]}
+          <span className="ml-2 font-mono text-[11px] font-normal tabular-nums text-[#6e6e6e]">
+            {hunk.added > 0 ? `+${hunk.added}` : ""}
+            {hunk.added > 0 && hunk.removed > 0 ? " " : ""}
+            {hunk.removed > 0 ? `−${hunk.removed}` : ""}
+          </span>
+        </p>
+        <span className="text-[11px] tabular-nums text-[#6e6e6e]">
+          {index + 1} / {total}
+        </span>
+      </div>
+      <div className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-[#f6f6f6] px-2 py-1.5 font-mono text-[11px] leading-5 text-[#2b2b2b]">
+        {words.length === 0 ? (
+          <span className="text-[#6e6e6e]">No text in this change.</span>
+        ) : (
+          words.map((word, wordIndex) => (
+            <span
+              key={`${word.kind}-${wordIndex}`}
+              className={
+                word.kind === "add"
+                  ? "bg-[#ecfdf3] text-[#05603a]"
+                  : word.kind === "remove"
+                    ? "bg-[#fef3f2] text-[#912018] line-through"
+                    : undefined
+              }
+            >
+              {word.text}
+            </span>
+          ))
+        )}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-1">
+        <button
+          type="button"
+          data-testid="change-prev"
+          disabled={index <= 0}
+          onClick={() => onStep(-1)}
+          className="inline-flex h-7 items-center rounded-md px-2 text-[12px] text-[#2b2b2b] hover:bg-[#eeeeee] disabled:opacity-40"
+        >
+          Previous
+        </button>
+        <button
+          type="button"
+          data-testid="change-next"
+          disabled={index >= total - 1}
+          onClick={() => onStep(1)}
+          className="inline-flex h-7 items-center rounded-md px-2 text-[12px] text-[#2b2b2b] hover:bg-[#eeeeee] disabled:opacity-40"
+        >
+          Next
+        </button>
+        <button
+          type="button"
+          data-testid="change-copy"
+          disabled={!hunk.beforeText}
+          onClick={() => void copyPrevious()}
+          className="inline-flex h-7 items-center rounded-md px-2 text-[12px] text-[#2b2b2b] hover:bg-[#eeeeee] disabled:opacity-40"
+        >
+          Copy previous
+        </button>
+        <button
+          type="button"
+          data-testid="change-revert"
+          onClick={onRevert}
+          className="ml-auto inline-flex h-7 items-center rounded-md bg-[#2b2b2b] px-2 text-[12px] font-medium text-white hover:opacity-90"
+        >
+          Revert
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function ChangeBars({
+  surface,
+  rootRef,
+  scrollRef,
+  editor,
+  revision = 0
+}: {
+  surface: Surface;
+  rootRef: RefObject<HTMLElement | null>;
+  scrollRef: RefObject<HTMLElement | null>;
+  editor?: Editor | null;
+  revision?: number;
+}) {
+  const { hunks, assistantIds, visible } = useHunks();
+  const model = useApp((s) => s.model);
+  const [marks, setMarks] = useState<PlacedMark[]>([]);
+  const [scrollMarks, setScrollMarks] = useState<{ id: string; top: number; kind: ChangeHunk["kind"] }[]>([]);
+  const [scrollRail, setScrollRail] = useState({ left: 0, top: 0, height: 0 });
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const activeIndex = hunks.findIndex((hunk) => hunk.id === activeId);
+
+  useLayoutEffect(() => {
+    if (!visible) {
+      setMarks([]);
+      setScrollMarks([]);
+      return;
+    }
+    const root = rootRef.current;
+    const scroll = scrollRef.current;
+    if (!root || !scroll) return;
+
+    const measure = () => {
+      const rootBox = root.getBoundingClientRect();
+      const scrollBox = scroll.getBoundingClientRect();
+      const lineTotal = sourceLineCount(model.source);
+      const next: PlacedMark[] = [];
+
+      for (const hunk of hunks) {
+        if (surface === "source") {
+          const view = getSourceView();
+          if (!view) continue;
+          const display = view.state.doc.toString();
+          const startLine = displayLineForSourceLine(model.source, display, hunk.afterLine);
+          const endLine =
+            hunk.afterLineCount === 0
+              ? startLine
+              : displayLineForSourceLine(model.source, display, hunk.afterLine + hunk.afterLineCount - 1);
+          const start = view.state.doc.line(Math.min(view.state.doc.lines, startLine + 1));
+          const end = view.state.doc.line(Math.min(view.state.doc.lines, Math.max(startLine, endLine) + 1));
+          const startBlock = view.lineBlockAt(start.from);
+          const endBlock = view.lineBlockAt(end.from);
+          const scroller = view.scrollDOM.getBoundingClientRect();
+          const top = scroller.top - rootBox.top + startBlock.top - view.scrollDOM.scrollTop;
+          const height = hunk.afterLineCount === 0 ? 0 : Math.max(8, endBlock.bottom - startBlock.top);
+          next.push({
+            hunk,
+            top,
+            height,
+            left: scroller.right - rootBox.left - 10,
+            highlight: [
+              {
+                top,
+                left: scroller.left - rootBox.left,
+                width: Math.max(0, scroller.width - 16),
+                height: Math.max(8, height)
+              }
+            ]
+          });
+          continue;
+        }
+
+        const anchor = anchorHunk(model.head, model.body, model.blockSpans, hunk);
+        const page = root.querySelector("[data-testid='page-canvas']");
+        const pageBox = page?.getBoundingClientRect();
+        const left = (pageBox?.right ?? scrollBox.right) - rootBox.left - 8;
+        if (anchor.kind === "frontmatter") {
+          const front = root.querySelector("[data-testid='frontmatter-inline']");
+          const box = (front ?? page)?.getBoundingClientRect();
+          if (!box) continue;
+          const rect = relativeRect(rootBox, box);
+          next.push({
+            hunk,
+            top: rect.top,
+            height: Math.max(10, Math.min(rect.height, 28)),
+            left,
+            highlight: [rect]
+          });
+          continue;
+        }
+
+        const indexes =
+          anchor.kind === "blocks"
+            ? Array.from({ length: anchor.end - anchor.start + 1 }, (_, offset) => anchor.start + offset)
+            : [];
+        const elements = editor
+          ? indexes.map((index) => blockElement(editor, index)).filter((node): node is HTMLElement => Boolean(node))
+          : [];
+        if (anchor.kind === "between" || elements.length === 0) {
+          const blockIndex = anchor.kind === "between" ? anchor.block : 0;
+          const before = editor && blockIndex > 0 ? blockElement(editor, blockIndex - 1) : null;
+          const after = editor ? blockElement(editor, Math.min(blockIndex, (editor.state.doc.childCount || 1) - 1)) : null;
+          const beforeBox = before?.getBoundingClientRect();
+          const afterBox = after?.getBoundingClientRect();
+          const top = beforeBox
+            ? beforeBox.bottom - rootBox.top
+            : afterBox
+              ? afterBox.top - rootBox.top
+              : (pageBox?.top ?? scrollBox.top) - rootBox.top + 24;
+          next.push({ hunk, top, height: 0, left, highlight: [] });
+          continue;
+        }
+        const boxes = elements.map((element) => element.getBoundingClientRect());
+        const top = Math.min(...boxes.map((box) => box.top)) - rootBox.top;
+        const bottom = Math.max(...boxes.map((box) => box.bottom)) - rootBox.top;
+        next.push({
+          hunk,
+          top,
+          height: Math.max(10, bottom - top),
+          left,
+          highlight: boxes.map((box) => relativeRect(rootBox, box))
+        });
+      }
+
+      setMarks(next);
+      setScrollMarks(
+        hunks.map((hunk) => ({
+          id: hunk.id,
+          kind: hunk.kind,
+          top: (hunk.afterLine / Math.max(1, lineTotal - 1)) * Math.max(0, scrollBox.height - 16)
+        }))
+      );
+      setScrollRail({
+        left: scrollBox.right - rootBox.left - 10,
+        top: scrollBox.top - rootBox.top + 8,
+        height: Math.max(0, scrollBox.height - 16)
+      });
+    };
+
+    measure();
+    const onScroll = () => measure();
+    scroll.addEventListener("scroll", onScroll, { passive: true });
+    const sourceScroll = surface === "source" ? getSourceView()?.scrollDOM : null;
+    sourceScroll?.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    const observer = new ResizeObserver(onScroll);
+    observer.observe(scroll);
+    observer.observe(root);
+    return () => {
+      scroll.removeEventListener("scroll", onScroll);
+      sourceScroll?.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      observer.disconnect();
+    };
+  }, [visible, hunks, model, surface, editor, rootRef, scrollRef, revision]);
+
+  useEffect(() => {
+    if (activeId && !hunks.some((hunk) => hunk.id === activeId)) setActiveId(null);
+  }, [activeId, hunks]);
+
+  if (!visible) return null;
+
+  const activeMark = marks.find((mark) => mark.hunk.id === activeId) ?? null;
+  const litId = activeId ?? hoverId;
+
+  const openHunk = (hunk: ChangeHunk) => {
+    useApp.getState().flushPendingEdits();
+    setActiveId(hunk.id);
+  };
+
+  const jump = (delta: number) => {
+    const next = hunks[activeIndex + delta];
+    if (!next) return;
+    setActiveId(next.id);
+    const mark = marks.find((item) => item.hunk.id === next.id);
+    const scroll = scrollRef.current;
+    if (mark && scroll) scroll.scrollTop += mark.top - 48;
+  };
+
+  const revert = () => {
+    const hunk = hunks[activeIndex];
+    if (!hunk) return;
+    const state = useApp.getState();
+    state.flushPendingEdits();
+    const current = useApp.getState().model.source;
+    const latest = documentChangeHunks(useApp.getState().lastSavedContent, current).find((item) => item.id === hunk.id) ?? hunk;
+    state.commitChange(revertChangeHunk(current, latest));
+    setActiveId(null);
+  };
+
+  return (
+    <div className="md-change-ui pointer-events-none absolute inset-0 z-20" data-testid={`change-bars-${surface}`}>
+      {marks.map((mark) => {
+        const lit = litId === mark.hunk.id;
+        return (
+          <div key={mark.hunk.id}>
+            {lit
+              ? mark.highlight.map((box, index) => (
+                  <div
+                    key={`${mark.hunk.id}-hl-${index}`}
+                    className="absolute rounded-sm bg-[#2563eb14]"
+                    style={{ top: box.top, left: box.left, width: box.width, height: box.height }}
+                  />
+                ))
+              : null}
+            <button
+              type="button"
+              data-testid="change-bar"
+              data-change-kind={mark.hunk.kind}
+              data-assistant-change={assistantIds.has(mark.hunk.id) ? "true" : undefined}
+              aria-label={`${KIND_LABEL[mark.hunk.kind]} change`}
+              title={`${KIND_LABEL[mark.hunk.kind]} · +${mark.hunk.added} −${mark.hunk.removed}`}
+              className="pointer-events-auto absolute"
+              style={{
+                top: mark.hunk.kind === "delete" ? mark.top - 4 : mark.top,
+                left: mark.left,
+                width: 12,
+                height: mark.hunk.kind === "delete" ? 10 : mark.height
+              }}
+              onMouseEnter={() => setHoverId(mark.hunk.id)}
+              onMouseLeave={() => setHoverId((current) => (current === mark.hunk.id ? null : current))}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                openHunk(mark.hunk);
+              }}
+            >
+              {mark.hunk.kind === "delete" ? (
+                <span
+                  className="absolute left-0 top-0 block h-0 w-0 border-y-[4px] border-r-[7px] border-y-transparent border-r-[#b42318]"
+                  aria-hidden
+                />
+              ) : (
+                <span
+                  className={`absolute right-0 top-0 block w-[3px] rounded-full ${
+                    mark.hunk.kind === "add" ? "bg-[#1f7a46]" : "bg-[#2563eb]"
+                  } ${assistantIds.has(mark.hunk.id) ? "outline outline-1 outline-offset-1 outline-[#2563eb]" : ""}`}
+                  style={{ height: mark.height }}
+                  aria-hidden
+                />
+              )}
+            </button>
+          </div>
+        );
+      })}
+      <div
+        className="pointer-events-none absolute w-1.5"
+        style={{ left: scrollRail.left, top: scrollRail.top, height: scrollRail.height }}
+        data-testid={`change-scroll-${surface}`}
+      >
+        {scrollMarks.map((mark) => (
+          <button
+            key={mark.id}
+            type="button"
+            data-testid="change-scroll-mark"
+            aria-label="Go to change"
+            className={`pointer-events-auto absolute left-0 h-1.5 w-1.5 rounded-full ${
+              mark.kind === "add" ? "bg-[#1f7a46]" : mark.kind === "delete" ? "bg-[#b42318]" : "bg-[#2563eb]"
+            }`}
+            style={{ top: mark.top }}
+            onClick={(event) => {
+              event.stopPropagation();
+              const hunk = hunks.find((item) => item.id === mark.id);
+              if (hunk) openHunk(hunk);
+            }}
+          />
+        ))}
+      </div>
+      {activeMark && activeIndex >= 0 ? (
+        <ChangePeek
+          hunk={activeMark.hunk}
+          index={activeIndex}
+          total={hunks.length}
+          anchor={{
+            top: activeMark.top,
+            left: Math.max(8, activeMark.left - 328)
+          }}
+          onClose={() => setActiveId(null)}
+          onStep={jump}
+          onRevert={revert}
+        />
+      ) : null}
+    </div>
+  );
+}

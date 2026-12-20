@@ -29,7 +29,7 @@ function Block({ kind, text }: { kind: "remove" | "add"; text: string }) {
 export function EditStep({ item, inProgress = false }: { item: EditItem; inProgress?: boolean }) {
   const create = item.create === true;
   return (
-    <div data-testid="assistant-edit-step" data-status={item.status} className="text-[11px] text-[#667085]">
+    <div data-testid="assistant-edit-step" data-status={item.status} className="text-[11px] text-[#6e6e6e]">
       <details>
         <summary className="flex cursor-pointer items-center gap-1.5">
           {inProgress ? (
@@ -65,14 +65,14 @@ export function EditCard({ item }: { item: EditItem }) {
       data-status={item.status}
       data-create={create ? "true" : undefined}
       aria-label={t(create ? "edit.card.titleNew" : "edit.card.title", { path: item.path })}
-      className="rounded-lg border border-[#d0d5dd] bg-white"
+      className="rounded-lg border border-[#dedede] bg-white"
     >
-      <header className="flex items-center gap-1.5 border-b border-[#e4e7ec] px-2.5 py-1.5">
-        <FilePenLine size={14} className="shrink-0 text-[#667085]" aria-hidden />
-        <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#1c1f24]" title={item.path}>
+      <header className="flex items-center gap-1.5 border-b border-[#e7e7e7] px-2.5 py-1.5">
+        <FilePenLine size={14} className="shrink-0 text-[#6e6e6e]" aria-hidden />
+        <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#2b2b2b]" title={item.path}>
           {item.path}
         </span>
-        <span className="shrink-0 text-[11px] text-[#667085]">
+        <span className="shrink-0 text-[11px] text-[#6e6e6e]">
           {create ? t("edit.card.new") : t("edit.card.summary", { count: item.edits.length })}
         </span>
       </header>
@@ -84,7 +84,7 @@ export function EditCard({ item }: { item: EditItem }) {
           </div>
         ))}
       </div>
-      <footer className="flex items-center gap-2 border-t border-[#e4e7ec] px-2.5 py-1.5">
+      <footer className="flex items-center gap-2 border-t border-[#e7e7e7] px-2.5 py-1.5">
         {pending ? (
           <>
             <button
@@ -99,7 +99,7 @@ export function EditCard({ item }: { item: EditItem }) {
             <button
               type="button"
               data-testid="assistant-discard"
-              className="inline-flex items-center gap-1 rounded-md border border-[#d0d5dd] px-2.5 py-1 text-[12px] font-medium text-[#344054] hover:bg-[#f2f4f7]"
+              className="inline-flex items-center gap-1 rounded-md border border-[#dedede] px-2.5 py-1 text-[12px] font-medium text-[#404040] hover:bg-[#f2f2f2]"
               onClick={() => void resolve(item.id, "discard")}
             >
               <X size={13} aria-hidden />
@@ -107,7 +107,7 @@ export function EditCard({ item }: { item: EditItem }) {
             </button>
           </>
         ) : (
-          <span className="text-[12px] text-[#667085]" role="status">
+          <span className="text-[12px] text-[#6e6e6e]" role="status">
             {item.status === "applied"
               ? t(create ? "edit.created" : "edit.applied")
               : item.status === "stale"

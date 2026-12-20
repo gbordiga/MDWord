@@ -123,14 +123,14 @@ export function ImageDialog({
           data-testid="image-file"
           type="file"
           accept="image/png,image/jpeg,image/gif,image/webp,image/*"
-          className="w-full text-[13px] file:mr-3 file:rounded-md file:border-0 file:bg-[#eef2f6] file:px-3 file:py-2 file:text-[13px] file:font-medium file:text-[#1c1f24]"
+          className="w-full text-[13px] file:mr-3 file:rounded-md file:border-0 file:bg-[#eeeeee] file:px-3 file:py-2 file:text-[13px] file:font-medium file:text-[#2b2b2b]"
           onChange={(e) => onPickFile(e.target.files?.[0])}
         />
       </DialogField>
       {showPreview ? (
         <canvas
           ref={canvasRef}
-          className="mb-3 max-h-32 rounded-md border border-[#e4e7ec]"
+          className="mb-3 max-h-32 rounded-md border border-[#e7e7e7]"
           aria-hidden
         />
       ) : null}
@@ -167,7 +167,7 @@ export function ImageDialog({
           {error}
         </p>
       ) : (
-        <p className="text-[12px] text-[#667085]">
+        <p className="text-[12px] text-[#6e6e6e]">
           Local files are embedded in the document. Large photos are resized so the file stays light.
         </p>
       )}

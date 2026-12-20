@@ -17,7 +17,7 @@ function label(item: DeleteItem): string {
 /** A finished delete, shown as one row inside the steps accordion. */
 export function DeleteStep({ item, inProgress = false }: { item: DeleteItem; inProgress?: boolean }) {
   return (
-    <div data-testid="assistant-delete-step" data-status={item.status} className="flex items-center gap-1.5 text-[11px] text-[#667085]">
+    <div data-testid="assistant-delete-step" data-status={item.status} className="flex items-center gap-1.5 text-[11px] text-[#6e6e6e]">
       {inProgress ? (
         <Loader2 size={12} className="shrink-0 animate-spin" aria-hidden />
       ) : (
@@ -42,7 +42,7 @@ export function DeleteCard({ item }: { item: DeleteItem }) {
     >
       <header className="flex items-center gap-1.5 px-2.5 py-1.5">
         <Trash2 size={14} className="shrink-0 text-[#b42318]" aria-hidden />
-        <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#1c1f24]" title={item.path}>
+        <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#2b2b2b]" title={item.path}>
           {t("delete.card.title", { path: item.path })}
         </span>
       </header>
@@ -60,7 +60,7 @@ export function DeleteCard({ item }: { item: DeleteItem }) {
           <button
             type="button"
             data-testid="assistant-delete-keep"
-            className="rounded-md border border-[#d0d5dd] bg-white px-2.5 py-1 text-[12px] font-medium text-[#344054] hover:bg-[#f2f4f7]"
+            className="rounded-md border border-[#dedede] bg-white px-2.5 py-1 text-[12px] font-medium text-[#404040] hover:bg-[#f2f2f2]"
             onClick={() => void resolve(item.id, "keep")}
           >
             {t("delete.keep")}

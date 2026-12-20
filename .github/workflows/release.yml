@@ -56,14 +56,16 @@ jobs:
       - run: pnpm test
       - run: pnpm build:web
       - run: mkdir -p apps/desktop/resources/web && cp -R apps/web/out/. apps/desktop/resources/web/
+      - name: Install pacman packaging tools
+        run: sudo apt-get update && sudo apt-get install -y libarchive-tools zstd
       - name: Build and publish Linux packages
         run: |
           for attempt in 1 2 3; do
-            if pnpm --filter @mdword/desktop dist:publish -- --linux; then
+            if pnpm --filter @mdword/desktop dist:publish -- --linux pacman; then
               exit 0
             fi
             echo "desktop publish failed (attempt ${attempt}), retrying..."
-            rm -rf "$HOME/.cache/electron-builder/appimage"* apps/desktop/release
+            rm -rf apps/desktop/release
             sleep 20
           done
           exit 1

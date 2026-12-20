@@ -32,7 +32,7 @@ function InfoTip({ text }: { text: string }) {
         role="img"
         tabIndex={0}
         aria-label={text}
-        className="inline-flex cursor-help rounded-full text-[#98a2b3] hover:text-[#475467] focus-visible:text-[#475467] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="inline-flex cursor-help rounded-full text-[#9a9a9a] hover:text-[#5c5c5c] focus-visible:text-[#5c5c5c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -42,7 +42,7 @@ function InfoTip({ text }: { text: string }) {
       </span>
       <span
         role="tooltip"
-        className="pointer-events-none invisible absolute inset-x-1 top-full z-30 mt-1 rounded-lg bg-[#1c1f24] px-2.5 py-2 text-left text-[11px] font-normal normal-case leading-snug tracking-normal text-white opacity-0 shadow-lg transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+        className="pointer-events-none invisible absolute inset-x-1 top-full z-30 mt-1 rounded-lg bg-[#2b2b2b] px-2.5 py-2 text-left text-[11px] font-normal normal-case leading-snug tracking-normal text-white opacity-0 shadow-lg transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
       >
         {text}
       </span>
@@ -54,12 +54,12 @@ function Section({ title, tip, children }: { title?: string; tip?: string; child
   return (
     <section className="space-y-2">
       {title ? (
-        <h3 className="relative flex items-center justify-between px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#667085]">
+        <h3 className="relative flex items-center justify-between px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#6e6e6e]">
           {title}
           {tip ? <InfoTip text={tip} /> : null}
         </h3>
       ) : null}
-      <div className="space-y-2 rounded-xl border border-[#e4e7ec] bg-white p-2.5">{children}</div>
+      <div className="space-y-2 rounded-xl border border-[#e7e7e7] bg-white p-2.5">{children}</div>
     </section>
   );
 }
@@ -78,9 +78,9 @@ function Toggle({
   testId: string;
 }) {
   return (
-    <label className="relative flex cursor-pointer items-start gap-3 rounded-lg px-1 py-1 hover:bg-[#f9fafb]">
+    <label className="relative flex cursor-pointer items-start gap-3 rounded-lg px-1 py-1 hover:bg-[#f7f7f7]">
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1 text-[12px] font-medium text-[#1c1f24]">
+        <span className="flex items-center gap-1 text-[12px] font-medium text-[#2b2b2b]">
           {label}
           <InfoTip text={note} />
         </span>
@@ -93,7 +93,7 @@ function Toggle({
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
         />
-        <span className="absolute inset-0 rounded-full bg-[#d0d5dd] transition-colors peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent" />
+        <span className="absolute inset-0 rounded-full bg-[#dedede] transition-colors peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent" />
         <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4" />
       </span>
     </label>
@@ -101,9 +101,9 @@ function Toggle({
 }
 
 const controlClass =
-  "w-full rounded-md border border-[#d0d5dd] bg-white px-2 py-1.5 text-[12px] text-[#1c1f24] focus:border-accent focus:outline-none";
+  "w-full rounded-md border border-[#dedede] bg-white px-2 py-1.5 text-[12px] text-[#2b2b2b] focus:border-accent focus:outline-none";
 const buttonClass =
-  "rounded-md border border-[#d0d5dd] px-2.5 py-1.5 text-[12px] font-medium text-[#344054] hover:bg-[#f2f4f7] disabled:opacity-50";
+  "rounded-md border border-[#dedede] px-2.5 py-1.5 text-[12px] font-medium text-[#404040] hover:bg-[#f2f2f2] disabled:opacity-50";
 
 function shortPrice(info: ModelInfo | undefined): string {
   if (!info) return "";
@@ -138,7 +138,7 @@ export function Meter({
       {[1, 2, 3, 4, 5].map((i) => (
         <span
           key={i}
-          className={`w-[3px] rounded-[1px] ${level != null && i <= level ? on : level == null ? "bg-[#f2f4f7]" : "bg-[#e4e7ec]"}`}
+          className={`w-[3px] rounded-[1px] ${level != null && i <= level ? on : level == null ? "bg-[#f2f2f2]" : "bg-[#e7e7e7]"}`}
           style={{ height: 3 + i * 2 }}
         />
       ))}
@@ -186,7 +186,7 @@ function ChoicePicker<T extends string>({
   const current = options.find((o) => o.value === value) ?? options[0];
   return (
     <div
-      className="rounded-lg border border-[#d0d5dd] bg-white"
+      className="rounded-lg border border-[#dedede] bg-white"
       data-testid={testId}
       onKeyDown={(e) => {
         if (e.key === "Escape" && open) {
@@ -204,13 +204,13 @@ function ChoicePicker<T extends string>({
         onClick={() => setOpen((v) => !v)}
       >
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[12px] font-medium text-[#1c1f24]">{current?.label}</span>
-          {current?.note ? <span className="block truncate text-[10px] text-[#667085]">{current.note}</span> : null}
+          <span className="block truncate text-[12px] font-medium text-[#2b2b2b]">{current?.label}</span>
+          {current?.note ? <span className="block truncate text-[10px] text-[#6e6e6e]">{current.note}</span> : null}
         </span>
-        <ChevronDown size={14} className={`shrink-0 text-[#667085] transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown size={14} className={`shrink-0 text-[#6e6e6e] transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open ? (
-        <div role="listbox" aria-label={label} className="border-t border-[#e4e7ec] p-1.5">
+        <div role="listbox" aria-label={label} className="border-t border-[#e7e7e7] p-1.5">
           {options.map((option) => {
             const selected = option.value === value;
             return (
@@ -221,7 +221,7 @@ function ChoicePicker<T extends string>({
                 aria-selected={selected}
                 data-testid={`${testId}-${option.value}`}
                 className={`flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left ${
-                  selected ? "bg-[#eef4ff]" : "hover:bg-[#f2f4f7]"
+                  selected ? "bg-[#ececec]" : "hover:bg-[#f2f2f2]"
                 }`}
                 onClick={() => {
                   onSelect(option.value);
@@ -230,9 +230,9 @@ function ChoicePicker<T extends string>({
               >
                 <Check size={12} className={selected ? "mt-0.5 shrink-0 text-accent" : "invisible mt-0.5 shrink-0"} />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[12px] text-[#1c1f24]">{option.label}</span>
+                  <span className="block text-[12px] text-[#2b2b2b]">{option.label}</span>
                   {option.note ? (
-                    <span className="mt-0.5 block text-[11px] leading-snug text-[#667085]">{option.note}</span>
+                    <span className="mt-0.5 block text-[11px] leading-snug text-[#6e6e6e]">{option.note}</span>
                   ) : null}
                 </span>
               </button>
@@ -289,14 +289,14 @@ function ModelPicker({
         aria-selected={selected}
         title={reason ? `${id}\n${reason}` : id}
         className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] ${
-          selected ? "bg-[#eef4ff] text-[#1c1f24]" : "text-[#344054] hover:bg-[#f2f4f7]"
+          selected ? "bg-[#ececec] text-[#2b2b2b]" : "text-[#404040] hover:bg-[#f2f2f2]"
         }`}
         onClick={() => choose(id)}
       >
         <Check size={12} className={selected ? "shrink-0 text-accent" : "invisible shrink-0"} />
         <span className="min-w-0 flex-1 truncate">{nameOf(id)}</span>
         {image ? (
-          <span className="shrink-0 text-[10px] text-[#667085]">{imagePriceLabel(byId.get(id) ?? zeroPrice)}</span>
+          <span className="shrink-0 text-[10px] text-[#6e6e6e]">{imagePriceLabel(byId.get(id) ?? zeroPrice)}</span>
         ) : (
           <ModelScores info={byId.get(id)} />
         )}
@@ -304,14 +304,14 @@ function ModelPicker({
     );
   };
   const heading = (label: string) => (
-    <div className="px-2 pb-0.5 pt-2 text-[10px] font-semibold uppercase tracking-wide text-[#98a2b3]">{label}</div>
+    <div className="px-2 pb-0.5 pt-2 text-[10px] font-semibold uppercase tracking-wide text-[#9a9a9a]">{label}</div>
   );
   const othersShown = others.filter((m) => matches(m.id, m.name));
   const anyShown = suggested.some((m) => matches(m.id, byId.get(m.id)?.name)) || othersShown.length > 0;
 
   return (
     <div
-      className="rounded-lg border border-[#d0d5dd] bg-white"
+      className="rounded-lg border border-[#dedede] bg-white"
       data-testid={image ? "assistant-image-model" : "assistant-model"}
       onKeyDown={(e) => {
         if (e.key === "Escape" && open) {
@@ -328,8 +328,8 @@ function ModelPicker({
         onClick={() => setOpen((v) => !v)}
       >
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[12px] font-medium text-[#1c1f24]">{nameOf(current)}</span>
-          <span className="block truncate text-[10px] text-[#667085]">
+          <span className="block truncate text-[12px] font-medium text-[#2b2b2b]">{nameOf(current)}</span>
+          <span className="block truncate text-[10px] text-[#6e6e6e]">
             {(image
               ? [current.split("/")[0], imagePriceLabel(byId.get(current) ?? zeroPrice)]
               : [currentTier ? t(`settings.tier.${currentTier}` as const) : null, shortPrice(byId.get(current))]
@@ -338,24 +338,24 @@ function ModelPicker({
               .join(" · ") || current}
           </span>
         </span>
-        <ChevronDown size={14} className={`shrink-0 text-[#667085] transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown size={14} className={`shrink-0 text-[#6e6e6e] transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open ? (
-        <div className="border-t border-[#e4e7ec] p-1.5">
+        <div className="border-t border-[#e7e7e7] p-1.5">
           <div className="relative">
-            <Search size={12} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[#98a2b3]" />
+            <Search size={12} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[#9a9a9a]" />
             <input
               autoFocus
               type="search"
               aria-label={t("settings.model.search")}
               placeholder={t("settings.model.search")}
-              className="w-full rounded-md bg-[#f2f4f7] py-1.5 pl-6 pr-2 text-[12px] text-[#1c1f24] placeholder:text-[#98a2b3] focus:outline-none focus:ring-1 focus:ring-accent"
+              className="w-full rounded-md bg-[#f2f2f2] py-1.5 pl-6 pr-2 text-[12px] text-[#2b2b2b] placeholder:text-[#9a9a9a] focus:outline-none focus:ring-1 focus:ring-accent"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
           {image ? null : (
-            <div className="relative mt-1.5 flex items-center justify-end gap-3 px-2 text-[10px] text-[#98a2b3]">
+            <div className="relative mt-1.5 flex items-center justify-end gap-3 px-2 text-[10px] text-[#9a9a9a]">
               <span className="flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-accent" />
                 {t("settings.model.intelligence")}
@@ -387,7 +387,7 @@ function ModelPicker({
                 {othersShown.map((m) => row(m.id))}
               </div>
             ) : null}
-            {!anyShown ? <p className="px-2 py-3 text-[11px] text-[#667085]">{t("settings.model.empty")}</p> : null}
+            {!anyShown ? <p className="px-2 py-3 text-[11px] text-[#6e6e6e]">{t("settings.model.empty")}</p> : null}
           </div>
         </div>
       ) : null}
@@ -412,7 +412,7 @@ function ShellSection() {
   if (!api || !hasFolder) {
     return (
       <Section title={t("settings.shell")}>
-        <p className="px-1 text-[11px] leading-snug text-[#667085]">{t("settings.shell.unavailable")}</p>
+        <p className="px-1 text-[11px] leading-snug text-[#6e6e6e]">{t("settings.shell.unavailable")}</p>
       </Section>
     );
   }
@@ -432,7 +432,7 @@ function ShellSection() {
             <label
               key={choice}
               className={`relative flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-2 text-[12px] ${
-                selected ? "border-accent bg-[#f5f8ff]" : "border-[#e4e7ec] hover:bg-[#f9fafb]"
+                selected ? "border-accent bg-[#f5f8ff]" : "border-[#e7e7e7] hover:bg-[#f7f7f7]"
               } ${choice !== "off" && noShell ? "cursor-not-allowed opacity-50" : ""}`}
             >
               <input
@@ -445,7 +445,7 @@ function ShellSection() {
                 onChange={() => choose(choice)}
               />
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1 font-medium text-[#1c1f24]">
+                <span className="flex items-center gap-1 font-medium text-[#2b2b2b]">
                   {t(`settings.shell.${choice}`)}
                   <InfoTip text={t(`settings.shellNote.${choice}`)} />
                 </span>
@@ -462,7 +462,7 @@ function ShellSection() {
           <div className="flex gap-2">
             <button
               type="button"
-              className="rounded-md bg-[#1c1f24] px-2.5 py-1.5 text-[12px] font-medium text-white"
+              className="rounded-md bg-[#2b2b2b] px-2.5 py-1.5 text-[12px] font-medium text-white"
               data-testid="assistant-shell-confirm"
               onClick={() => {
                 s.setShellMode(asking);
@@ -492,20 +492,20 @@ export function AssistantSettings() {
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="assistant-settings">
-      <div className="flex shrink-0 items-center gap-1.5 border-b border-[#e4e7ec] px-2 py-2">
+      <div className="flex shrink-0 items-center gap-1.5 border-b border-[#e7e7e7] px-2 py-2">
         <button
           type="button"
           aria-label={t("settings.back")}
           title={t("settings.back")}
           data-testid="assistant-settings-back"
-          className="rounded-md p-1 text-[#667085] hover:bg-[#f2f4f7] hover:text-[#1c1f24]"
+          className="rounded-md p-1 text-[#6e6e6e] hover:bg-[#f2f2f2] hover:text-[#2b2b2b]"
           onClick={() => s.setView("chat")}
         >
           <ArrowLeft size={16} />
         </button>
-        <h2 className="text-[11px] font-semibold uppercase tracking-wide text-[#667085]">{t("settings.title")}</h2>
+        <h2 className="text-[11px] font-semibold uppercase tracking-wide text-[#6e6e6e]">{t("settings.title")}</h2>
       </div>
-      <div className="min-h-0 flex-1 space-y-5 overflow-auto bg-[#f9fafb] p-3">
+      <div className="min-h-0 flex-1 space-y-5 overflow-auto bg-[#f7f7f7] p-3">
         {!s.settings.noticeAccepted ? (
           <section className="space-y-2 rounded-lg border border-[#fedf89] bg-[#fffaeb] p-2.5" data-testid="assistant-notice">
             <h3 className="text-[12px] font-semibold text-[#93370d]">{t("settings.notice.title")}</h3>
@@ -524,7 +524,7 @@ export function AssistantSettings() {
         <Section title={t("settings.account")} tip={s.key?.hasKey ? t("settings.key.note") : undefined}>
           {s.key?.hasKey ? (
             <div className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-[#344054]" data-testid="assistant-key-masked">
+              <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-[#404040]" data-testid="assistant-key-masked">
                 {t("settings.key.saved", { masked: s.key.masked ?? "" })}
               </span>
               <button type="button" className={buttonClass} data-testid="assistant-key-clear" onClick={() => void s.clearKey()}>
@@ -532,7 +532,7 @@ export function AssistantSettings() {
               </button>
             </div>
           ) : (
-            <p className="text-[12px] text-[#667085]">{t("settings.key.none")}</p>
+            <p className="text-[12px] text-[#6e6e6e]">{t("settings.key.none")}</p>
           )}
           {!s.key?.hasKey ? (
             <div className="space-y-2">
@@ -556,10 +556,10 @@ export function AssistantSettings() {
                 </p>
               ) : null}
               {s.signIn === "cancelled" ? (
-                <p className="text-[12px] text-[#667085]">{t("settings.signin.cancelled")}</p>
+                <p className="text-[12px] text-[#6e6e6e]">{t("settings.signin.cancelled")}</p>
               ) : null}
               <label className="block space-y-1">
-                <span className="text-[11px] text-[#667085]">{t("settings.pasteKey")}</span>
+                <span className="text-[11px] text-[#6e6e6e]">{t("settings.pasteKey")}</span>
                 <div className="flex gap-1.5">
                   <input
                     type="password"
@@ -608,7 +608,7 @@ export function AssistantSettings() {
             onSelect={(modelId) => s.updateSettings({ modelId })}
           />
           <label className="block space-y-1">
-            <span className="flex items-center gap-1 px-1 text-[12px] font-medium text-[#344054]">
+            <span className="flex items-center gap-1 px-1 text-[12px] font-medium text-[#404040]">
               {t("settings.reasoning")}
               <InfoTip text={t("settings.reasoning.note")} />
             </span>
@@ -627,7 +627,7 @@ export function AssistantSettings() {
             </select>
           </label>
           <div className="space-y-1">
-            <span className="flex items-center gap-1 px-1 text-[12px] font-medium text-[#344054]">
+            <span className="flex items-center gap-1 px-1 text-[12px] font-medium text-[#404040]">
               {t("settings.imageModel")}
               <InfoTip text={t("settings.imageModel.note")} />
             </span>
@@ -644,7 +644,7 @@ export function AssistantSettings() {
             />
           </div>
           <label className="block space-y-1">
-            <span className="px-1 text-[12px] font-medium text-[#344054]">{t("settings.cap")}</span>
+            <span className="px-1 text-[12px] font-medium text-[#404040]">{t("settings.cap")}</span>
           <select
             aria-label={t("settings.cap")}
             data-testid="assistant-cap"
@@ -684,7 +684,7 @@ export function AssistantSettings() {
             note={t("settings.web.note")}
           />
           <div className="space-y-1">
-            <span className="flex items-center gap-1 px-1 text-[12px] font-medium text-[#344054]">
+            <span className="flex items-center gap-1 px-1 text-[12px] font-medium text-[#404040]">
               {t("settings.edits")}
               <InfoTip text={t("settings.edits.note")} />
             </span>

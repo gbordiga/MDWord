@@ -25,6 +25,13 @@ import { pageMetrics, type Mdoc } from "@mdword/layout-engine";
 import { parseDocument } from "yaml";
 import { getHost } from "./host";
 import { untitledDocument } from "./untitled";
+import { applyUiScale, readStoredUiScale } from "./uiScale";
+import {
+  clearAssistantBaseline,
+  noteAssistantBaseline,
+  readShowChangeBars,
+  writeShowChangeBars
+} from "./changeBars";
 import {
   emptyDocumentUndo,
   frontmatterUndoKind,
@@ -73,6 +80,7 @@ import { resolveLeftPanel, type LeftPanel } from "./leftPanel";
 import { diskChange } from "./externalChange";
 import { prepareDocxBytes } from "./exportDocx";
 import { clearTabViewPosition } from "./tabScroll";
+import { isMobileChrome } from "./chrome";
 
 export type OpenWorkspaceFileOptions = {
   preview?: boolean;
@@ -205,6 +213,8 @@ export interface AppState {
   dirty: boolean;
   view: ViewMode;
   zoom: number;
+  /** Scale of interface fonts and icons. Document text uses `zoom`. */
+  uiScale: number;
   ribbon: RibbonTab;
   left: LeftPanel;
   leftOpen: boolean;
@@ -238,6 +248,11 @@ export interface AppState {
   lastSavedAt: number | null;
   lastDraftAt: number | null;
   lastSavedContent: string;
+  /** Margin bars for unsaved edits. Stored locally; the Markdown file is unchanged. */
+  showChangeBars: boolean;
+  setShowChangeBars: (show: boolean) => void;
+  /** Replace the current document in one undo step, used by Revert on a change bar. */
+  commitChange: (source: string) => void;
   documentUndo: DocumentUndoState;
   busy: BusyState | null;
   /** Last user-visible failure of a file or export operation, cleared on success. */
@@ -286,6 +301,7 @@ export interface AppState {
   patchFrontmatter: (patch: Record<string, unknown>) => void;
   replaceFrontmatterModel: (model: DocumentModel) => void;
   setZoom: (zoom: number) => void;
+  setUiScale: (scale: number) => void;
   toggleLeft: () => void;
   /** Show or hide the Properties tab of the sidebar (a sheet on narrow screens). */
   toggleProperties: () => void;
@@ -493,6 +509,7 @@ export const useApp = create<AppState>((set, get) => {
           }
         : tab
     );
+    clearAssistantBaseline(tabId);
     const active = tabs.find((tab) => tab.id === get().activeTabId);
     set({ tabs, ...(active ? activeDocumentFields(active) : {}) });
   };
@@ -515,6 +532,7 @@ export const useApp = create<AppState>((set, get) => {
           }
         : tab
     );
+    if (tabs.find((tab) => tab.id === tabId)?.dirty === false) clearAssistantBaseline(tabId);
     const active = tabs.find((tab) => tab.id === get().activeTabId);
     set({
       tabs,
@@ -628,6 +646,7 @@ export const useApp = create<AppState>((set, get) => {
   dirty: initialTab.dirty,
   view: "document",
   zoom: 1,
+  uiScale: typeof window === "undefined" ? 1 : readStoredUiScale(),
   ribbon: "home",
   left: "properties",
   leftOpen: true,
@@ -763,6 +782,26 @@ export const useApp = create<AppState>((set, get) => {
   lastSavedAt: initialTab.lastSavedAt,
   lastDraftAt: null,
   lastSavedContent: initialTab.lastSavedContent,
+  showChangeBars: typeof window === "undefined" ? true : readShowChangeBars(),
+  setShowChangeBars: (show) => {
+    writeShowChangeBars(show);
+    set({ showChangeBars: show });
+  },
+  commitChange: (source) => {
+    flushVisualEdits();
+    flushSourceEdits();
+    const previous = get().model.source;
+    const model = modelFrom(source, get().workspace?.workspaceMdoc);
+    if (model.source === previous) return;
+    patchActiveTab({
+      model,
+      dirty: model.source !== get().lastSavedContent,
+      syncGeneration: get().syncGeneration + 1,
+      sourceGeneration: get().sourceGeneration + 1,
+      editGeneration: get().editGeneration + 1,
+      documentUndo: recordDocumentChange(get().documentUndo, previous, model.source, "change-bar")
+    });
+  },
   documentUndo: initialTab.documentUndo,
   busy: null,
   errorMessage: null,
@@ -814,7 +853,7 @@ export const useApp = create<AppState>((set, get) => {
   setRibbon: (ribbon) => set({ ribbon }),
   setLeft: (left) => {
     const panel = resolveLeftPanel(left);
-    const compact = typeof window !== "undefined" && window.innerWidth < 1024;
+    const compact = isMobileChrome();
     set(compact ? { left: panel, mobileSheet: "workspace" } : { left: panel, leftOpen: true });
   },
   newDocument: () => {
@@ -1357,9 +1396,10 @@ export const useApp = create<AppState>((set, get) => {
     });
   },
   setZoom: (zoom) => set({ zoom: Math.min(2, Math.max(0.5, Math.round(zoom * 100) / 100)) }),
+  setUiScale: (scale) => set({ uiScale: applyUiScale(scale) }),
   toggleLeft: () => set({ leftOpen: !get().leftOpen }),
   toggleProperties: () => {
-    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+    if (isMobileChrome()) {
       set({ mobileSheet: get().mobileSheet === "properties" ? null : "properties" });
       return;
     }
@@ -1369,7 +1409,7 @@ export const useApp = create<AppState>((set, get) => {
   },
   showRightPanel: (panel) => {
     // Narrow screens have no sidebar: the assistant opens as a full-height sheet.
-    if (panel === "assistant" && typeof window !== "undefined" && window.innerWidth < 1024) {
+    if (panel === "assistant" && isMobileChrome()) {
       set({ mobileSheet: get().mobileSheet === "assistant" ? null : "assistant" });
       return;
     }
@@ -1414,6 +1454,7 @@ export const useApp = create<AppState>((set, get) => {
     if (tab.id !== get().activeTabId) {
       const previous = tab.model.source;
       if (model.source === previous) return true;
+      noteAssistantBaseline(tabId, previous);
       set({
         tabs: tabs.map((entry) =>
           entry.id === tabId
@@ -1438,6 +1479,7 @@ export const useApp = create<AppState>((set, get) => {
     }
     const previous = get().model.source;
     if (model.source === previous) return true;
+    noteAssistantBaseline(tabId, previous);
     patchActiveTab({
       model,
       dirty: model.source !== get().lastSavedContent,

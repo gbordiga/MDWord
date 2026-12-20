@@ -66,8 +66,8 @@ function Tool({
       disabled={disabled}
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
-      className={`inline-flex h-8 items-center gap-1 rounded-md px-2 text-[13px] text-[#1c1f24] hover:bg-[#eef2f6] disabled:cursor-not-allowed disabled:opacity-40 ${
-        pressed ? "bg-[#e8eefc] text-accent" : ""
+      className={`inline-flex h-8 items-center gap-1 rounded-md px-2 text-[13px] text-[#2b2b2b] hover:bg-[#eeeeee] disabled:cursor-not-allowed disabled:opacity-40 ${
+        pressed ? "bg-[#ececec] text-accent" : ""
       }`}
     >
       {children}
@@ -77,7 +77,7 @@ function Tool({
 }
 
 function Divider() {
-  return <span className="mx-1.5 h-5 w-px shrink-0 self-center bg-[#98a2b3]" aria-hidden />;
+  return <span className="mx-1.5 h-5 w-px shrink-0 self-center bg-[#9a9a9a]" aria-hidden />;
 }
 
 function RibbonCaptionField({
@@ -98,18 +98,18 @@ function RibbonCaptionField({
   return (
     <label
       title={label}
-      className={`inline-flex h-8 items-center gap-1.5 rounded-md border border-[#e4e7ec] bg-white px-2 ${
-        enabled ? "focus-within:border-[#c7d7fe] focus-within:ring-2 focus-within:ring-[#e8eefc]" : "opacity-40"
+      className={`inline-flex h-8 items-center gap-1.5 rounded-md border border-[#e7e7e7] bg-white px-2 ${
+        enabled ? "focus-within:border-[#cfcfcf] focus-within:ring-2 focus-within:ring-[#ececec]" : "opacity-40"
       }`}
     >
-      <Icon size={16} className="shrink-0 text-[#667085]" aria-hidden />
+      <Icon size={16} className="shrink-0 text-[#6e6e6e]" aria-hidden />
       <FigureTextInput
         enabled={enabled}
         value={value}
         testId={testId}
         ariaLabel={label}
         placeholder={label}
-        className="h-7 w-40 border-0 bg-transparent px-0 text-[13px] text-[#1c1f24] outline-hidden placeholder:text-[#98a2b3]"
+        className="h-7 w-40 border-0 bg-transparent px-0 text-[13px] text-[#2b2b2b] outline-hidden placeholder:text-[#9a9a9a]"
         onCommit={onCommit}
       />
     </label>
@@ -140,7 +140,7 @@ export function ImageRibbonTools({ editor, enabled }: { editor: Editor | null; e
 
   return (
     <>
-      <span className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[#667085]">Image</span>
+      <span className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[#6e6e6e]">Image</span>
       {LAYOUT_BUTTONS.map((item) => (
         <Tool
           key={item.id}
@@ -160,14 +160,14 @@ export function ImageRibbonTools({ editor, enabled }: { editor: Editor | null; e
         </Tool>
       ))}
       <Divider />
-      <label className="inline-flex items-center gap-1 text-[12px] text-[#667085]">
+      <label className="inline-flex items-center gap-1 text-[12px] text-[#6e6e6e]">
         Width
         <FigureWidthInput
           editor={editor}
           enabled={enabled}
           width={width}
           testId="image-width"
-          className="h-8 w-16 rounded-md border border-[#e4e7ec] bg-white px-1 text-[13px] text-[#1c1f24] disabled:opacity-40"
+          className="h-8 w-16 rounded-md border border-[#e7e7e7] bg-white px-1 text-[13px] text-[#2b2b2b] disabled:opacity-40"
         />
         %
       </label>
@@ -223,12 +223,12 @@ export function CalloutRibbonTools({ editor, enabled }: { editor: Editor | null;
   const kind = String(editor?.getAttributes("callout").kind ?? "note");
   return (
     <>
-      <span className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[#667085]">Callout</span>
+      <span className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[#6e6e6e]">Callout</span>
       <select
         aria-label="Callout type"
         data-testid="callout-kind"
         disabled={!enabled}
-        className="h-11 rounded-md border border-[#e4e7ec] bg-white px-2 text-[16px] disabled:cursor-not-allowed disabled:opacity-40 lg:h-8 lg:text-[13px]"
+        className="h-11 rounded-md border border-[#e7e7e7] bg-white px-2 text-[16px] disabled:cursor-not-allowed disabled:opacity-40 chrome-desktop:h-8 chrome-desktop:text-[13px]"
         value={kind}
         onChange={(e) => editor && setCalloutKind(editor, e.target.value)}
       >
@@ -248,8 +248,8 @@ export function TableRibbonTools({ editor, enabled }: { editor: Editor | null; e
   const cellAlign = String(editor?.getAttributes(cellType).align ?? "left") || "left";
   return (
     <>
-      <span className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[#667085]">Table</span>
-      <span className="px-1 text-[11px] text-[#667085]">Text</span>
+      <span className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[#6e6e6e]">Table</span>
+      <span className="px-1 text-[11px] text-[#6e6e6e]">Text</span>
       <Tool
         title="Align text left"
         testId="table-align-left"
@@ -278,7 +278,7 @@ export function TableRibbonTools({ editor, enabled }: { editor: Editor | null; e
         <AlignRight size={16} />
       </Tool>
       <Divider />
-      <span className="px-1 text-[11px] text-[#667085]">Position</span>
+      <span className="px-1 text-[11px] text-[#6e6e6e]">Position</span>
       <Tool
         title="Align table left"
         testId="table-page-align-left"

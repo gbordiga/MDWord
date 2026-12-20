@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Route } from "@playwright/test";
+import { test, expect, devices, type Page, type Route } from "@playwright/test";
 
 const KEY = "sk-or-v1-test0123456789abcdef0123456789";
 
@@ -340,38 +340,43 @@ test("the model can edit frontmatter and mdoc, and invalid layout is refused", a
   await expect(page.getByTestId("assistant-work").last()).toContainText("Applied the edit");
 });
 
-test("on a narrow screen the assistant opens full height from the tab bar and edits work", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 760 });
+test("on a narrow screen the assistant opens full height from the tab bar and edits work", async ({ browser }) => {
+  const context = await browser.newContext({ ...devices["iPhone 13"] });
+  const page = await context.newPage();
   await withKey(page);
   await mockOpenRouter(page, [
     toolCall("editFile", { path: "Untitled-1.md", edits: [{ oldText: "orientation: portrait", newText: "orientation: landscape" }] }),
     text("Done.")
   ]);
-  await page.goto("/");
-  await expect(page.locator(".ProseMirror")).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByTestId("topbar-assistant")).toBeHidden();
-  await page.getByTestId("mobile-tab-bar").getByRole("button", { name: "Assistant" }).click();
-  const sheet = page.getByTestId("sheet-assistant");
-  await expect(sheet).toBeVisible();
-  await expect(page.getByTestId("assistant-panel")).toBeVisible();
+  try {
+    await page.goto("/");
+    await expect(page.locator(".ProseMirror")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("topbar-assistant")).toBeHidden();
+    await page.getByTestId("mobile-tab-bar").getByRole("button", { name: "Assistant" }).click();
+    const sheet = page.getByTestId("sheet-assistant");
+    await expect(sheet).toBeVisible();
+    await expect(page.getByTestId("assistant-panel")).toBeVisible();
 
-  await page.getByTestId("assistant-input").fill("Make it landscape");
-  await page.getByTestId("assistant-send").click();
-  const card = page.getByTestId("assistant-edit-card");
-  await expect(card).toBeVisible({ timeout: 20_000 });
-  const overflow = await page.evaluate(() => {
-    const el = document.querySelector("[data-testid=assistant-panel]") as HTMLElement;
-    return { panel: el.scrollWidth > el.clientWidth + 1, doc: document.documentElement.scrollWidth > window.innerWidth + 1 };
-  });
-  expect(overflow).toEqual({ panel: false, doc: false });
-  await page.getByTestId("assistant-apply").click();
-  await expect(card).toHaveCount(0);
-  await expect(page.getByTestId("assistant-work").last()).toContainText("Applied the edit");
-  await expect(page.getByTestId("assistant-message").last()).toContainText("Done.", { timeout: 15_000 });
+    await page.getByTestId("assistant-input").fill("Make it landscape");
+    await page.getByTestId("assistant-send").click();
+    const card = page.getByTestId("assistant-edit-card");
+    await expect(card).toBeVisible({ timeout: 20_000 });
+    const overflow = await page.evaluate(() => {
+      const el = document.querySelector("[data-testid=assistant-panel]") as HTMLElement;
+      return { panel: el.scrollWidth > el.clientWidth + 1, doc: document.documentElement.scrollWidth > window.innerWidth + 1 };
+    });
+    expect(overflow).toEqual({ panel: false, doc: false });
+    await page.getByTestId("assistant-apply").click();
+    await expect(card).toHaveCount(0);
+    await expect(page.getByTestId("assistant-work").last()).toContainText("Applied the edit");
+    await expect(page.getByTestId("assistant-message").last()).toContainText("Done.", { timeout: 15_000 });
 
-  await page.getByTestId("assistant-close").click();
-  await expect(sheet).toBeHidden();
-  await expect(page.locator(".ProseMirror")).toBeVisible();
+    await page.getByTestId("assistant-close").click();
+    await expect(sheet).toBeHidden();
+    await expect(page.locator(".ProseMirror")).toBeVisible();
+  } finally {
+    await context.close();
+  }
 });
 
 test("a web search shows as a step with the sites it used", async ({ page }) => {

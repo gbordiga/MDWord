@@ -40,7 +40,8 @@ import {
   Workflow,
   RectangleHorizontal,
   RectangleVertical,
-  Download
+  Download,
+  FileDiff
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useApp, type RibbonTab } from "@/lib/store";
@@ -111,8 +112,8 @@ function Btn({
       data-testid={testId}
       disabled={disabled || busy}
       onClick={onClick}
-      className={`inline-flex h-8 items-center gap-1 rounded-md px-2 text-[13px] text-[#1c1f24] hover:bg-[#eef2f6] disabled:cursor-not-allowed disabled:opacity-50 ${
-        pressed ? "bg-[#e8eefc] text-accent" : ""
+      className={`inline-flex h-8 items-center gap-1 rounded-md px-2 text-[13px] text-[#2b2b2b] hover:bg-[#eeeeee] disabled:cursor-not-allowed disabled:opacity-50 ${
+        pressed ? "bg-[#ececec] text-[#2b2b2b]" : ""
       }`}
     >
       {busy ? <Spinner size={14} /> : null}
@@ -123,7 +124,7 @@ function Btn({
 }
 
 function Divider() {
-  return <span className="mx-1.5 h-5 w-px shrink-0 self-center bg-[#98a2b3]" aria-hidden />;
+  return <span className="mx-1.5 h-5 w-px shrink-0 self-center bg-[#9a9a9a]" aria-hidden />;
 }
 
 export function Ribbon({ editor }: { editor: Editor | null }) {
@@ -167,7 +168,7 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
   }, [inCallout, inImage, inTable, ribbon, setRibbon]);
 
   return (
-    <div className="hidden border-b border-[#e4e7ec] bg-white lg:block">
+    <div className="md-ui-scale hidden border-b border-[#e7e7e7] bg-[#f6f6f6] chrome-desktop:block" data-testid="desktop-ribbon">
       <div className="flex items-center gap-1 px-2 pt-1">
         {[...MAIN_TABS, ...CONTEXT_TABS].map((tab) => {
           const contextual = CONTEXTUAL.has(tab.id);
@@ -185,10 +186,10 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
               }}
               className={`rounded-t-md px-3 py-1.5 text-[13px] ${
                 ribbon === tab.id
-                  ? "bg-[#f8fafc] font-medium text-accent"
+                  ? "bg-[#ececec] font-medium text-[#2b2b2b]"
                   : contextual && !enabled
-                    ? "cursor-not-allowed text-[#98a2b3]"
-                    : "text-[#4b5563]"
+                    ? "cursor-not-allowed text-[#9a9a9a]"
+                    : "text-[#5c5c5c]"
               }`}
             >
               {tab.label}
@@ -196,7 +197,7 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
           );
         })}
       </div>
-      <div className="flex flex-wrap items-center gap-1 bg-[#f8fafc] px-2 py-1.5">
+      <div className="flex flex-wrap items-center gap-1 bg-[#f6f6f6] px-2 py-1.5">
         {ribbon === "file" && (
           <>
             <Btn title="New" shortcut="new" onClick={() => confirmIfDirty(() => actions.newDocument())} disabled={fileBusy}>
@@ -246,7 +247,7 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
                 </Btn>
               </>
             ) : null}
-            <MarkdownAssociationButton className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-[13px] text-[#1c1f24] hover:bg-[#eef2f6] aria-pressed:bg-[#e8eefc] aria-pressed:text-accent" />
+            <MarkdownAssociationButton className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-[13px] text-[#2b2b2b] hover:bg-[#eeeeee] aria-pressed:bg-[#ececec] aria-pressed:text-[#2b2b2b]" />
           </>
         )}
         {ribbon === "home" && (
@@ -367,7 +368,7 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
           <>
             <select
               aria-label="Page size"
-              className="h-8 rounded-md border border-[#e4e7ec] bg-white px-2 text-[13px]"
+              className="h-8 rounded-md border border-[#e7e7e7] bg-white px-2 text-[13px]"
               value={typeof actions.model.resolvedMdoc.page?.size === "string" ? actions.model.resolvedMdoc.page.size : "A4"}
               onChange={(e) =>
                 actions.patchMdoc({
@@ -399,7 +400,7 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
             <select
               aria-label="Margins"
               data-testid="ribbon-margins"
-              className="h-8 rounded-md border border-[#e4e7ec] bg-white px-2 text-[13px]"
+              className="h-8 rounded-md border border-[#e7e7e7] bg-white px-2 text-[13px]"
               value={marginPreset}
               onChange={(e) => {
                 const preset = MARGIN_PRESETS.find((p) => p.id === e.target.value);
@@ -418,7 +419,7 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
             <select
               aria-label="Font size"
               data-testid="ribbon-font-scale"
-              className="h-8 rounded-md border border-[#e4e7ec] bg-white px-2 text-[13px]"
+              className="h-8 rounded-md border border-[#e7e7e7] bg-white px-2 text-[13px]"
               value={fontScale}
               onChange={(e) => {
                 const id = e.target.value;
@@ -458,7 +459,7 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
               <select
                 aria-label="Table of contents depth"
                 data-testid="toc-depth"
-                className="h-8 rounded-md border border-[#e4e7ec] bg-white px-2 text-[13px]"
+                className="h-8 rounded-md border border-[#e7e7e7] bg-white px-2 text-[13px]"
                 value={tocDepth}
                 onChange={(e) =>
                   actions.patchMdoc({
@@ -474,7 +475,7 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
                 ))}
               </select>
             ) : null}
-            <span className="px-1 text-[11px] text-[#667085]">
+            <span className="px-1 text-[11px] text-[#6e6e6e]">
               Updates automatically from headings. Not inserted into the document body.
             </span>
           </>
@@ -504,11 +505,19 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
             <Btn title="Find in document" shortcut="find" testId="open-find" onClick={() => actions.setFind(true)}>
               <Search size={16} /> Find
             </Btn>
+            <Btn
+              title="Show changes since the last save"
+              testId="show-changes"
+              pressed={actions.showChangeBars}
+              onClick={() => actions.setShowChangeBars(!actions.showChangeBars)}
+            >
+              <FileDiff size={16} /> Changes
+            </Btn>
             <Divider />
             <Btn title="Zoom out" onClick={() => actions.setZoom(actions.zoom - 0.1)}>
               <ZoomOut size={16} />
             </Btn>
-            <span className="px-1 text-[12px] text-[#667085]" data-testid="zoom-level">
+            <span className="px-1 text-[12px] text-[#6e6e6e]" data-testid="zoom-level">
               {Math.round(actions.zoom * 100)}%
             </span>
             <Btn title="Zoom in" onClick={() => actions.setZoom(actions.zoom + 0.1)}>

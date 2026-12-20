@@ -129,3 +129,40 @@ test("resizes a selected image and can add a caption", async ({ page }) => {
   await expect(figure).not.toHaveAttribute("data-width", "100");
 });
 
+test("uses carets on the compact mobile tab bar", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".ProseMirror")).toBeVisible({ timeout: 20_000 });
+  await page.evaluate(() => {
+    const store = window.__MDWORD_APP__;
+    if (!store) throw new Error("App store is not available");
+    const base = store.getState().tabs[0];
+    if (!base) throw new Error("No tab to clone");
+    const tabs = Array.from({ length: 10 }, (_, index) => ({
+      ...base,
+      id: `overflow-tab-${index}`,
+      preview: false,
+      model: {
+        ...base.model,
+        frontmatter: { ...base.model.frontmatter, title: `Long document title ${index + 1}` }
+      }
+    }));
+    store.setState({
+      tabs,
+      activeTabId: tabs[0]!.id,
+      model: tabs[0]!.model,
+      path: tabs[0]!.path,
+      dirty: false
+    });
+  });
+  const bar = page.getByTestId("mobile-top-bar").getByTestId("document-tab-bar");
+  await expect(bar).toBeVisible();
+  const metrics = await bar.getByTestId("document-tab-scroller").evaluate((el) => ({
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+    scrollbar: el.offsetHeight - el.clientHeight
+  }));
+  expect(metrics.scrollWidth).toBeGreaterThan(metrics.clientWidth);
+  expect(metrics.scrollbar).toBe(0);
+  await expect(bar.getByTestId("document-tab-scroll-right")).toBeVisible();
+});
+

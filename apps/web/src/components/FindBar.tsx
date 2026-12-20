@@ -38,7 +38,7 @@ function Toggle({
         onMouseDown={(e) => e.preventDefault()}
         onClick={onClick}
         className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${
-          active ? "bg-accent text-white" : "text-[#667085] hover:bg-[#f2f4f7]"
+          active ? "bg-accent text-white" : "text-[#6e6e6e] hover:bg-[#f2f2f2]"
         }`}
       >
         {children}
@@ -71,7 +71,7 @@ function IconBtn({
         disabled={disabled}
         onMouseDown={(e) => e.preventDefault()}
         onClick={onClick}
-        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#344054] hover:bg-[#f2f4f7] disabled:opacity-40 max-lg:h-10 max-lg:w-10"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#404040] hover:bg-[#f2f2f2] disabled:opacity-40 chrome-mobile:h-10 chrome-mobile:w-10"
       >
         {children}
       </button>
@@ -213,7 +213,7 @@ export function FindBar() {
     <div
       data-testid="find-bar"
       role="search"
-      className="absolute inset-x-2 top-2 z-30 flex flex-col gap-1.5 rounded-xl border border-[#e4e7ec] bg-white/95 p-2 shadow-xl backdrop-blur lg:inset-x-auto lg:right-6 lg:w-[min(36rem,calc(100%-3rem))]"
+      className="md-ui-scale absolute inset-x-2 top-2 z-30 flex flex-col gap-1.5 rounded-xl border border-[#e7e7e7] bg-white/95 p-2 shadow-xl backdrop-blur chrome-desktop:inset-x-auto chrome-desktop:right-6 chrome-desktop:w-[min(36rem,calc(100%-3rem))]"
     >
       <div className="flex items-center gap-1">
         <IconBtn
@@ -228,7 +228,7 @@ export function FindBar() {
           className={`flex min-w-0 flex-1 items-center gap-0.5 rounded-lg border bg-white pr-1 focus-within:ring-2 ${
             invalid
               ? "border-[#f04438] focus-within:ring-[#fee4e2]"
-              : "border-[#d0d5dd] focus-within:border-accent focus-within:ring-accent/20"
+              : "border-[#dedede] focus-within:border-accent focus-within:ring-accent/20"
           }`}
         >
           <input
@@ -237,7 +237,7 @@ export function FindBar() {
             aria-label="Find in document"
             aria-invalid={invalid}
             spellCheck={false}
-            className="min-h-9 min-w-0 flex-1 bg-transparent px-2.5 text-[16px] outline-none lg:min-h-8 lg:text-[13px]"
+            className="min-h-9 min-w-0 flex-1 bg-transparent px-2.5 text-[16px] outline-none chrome-desktop:min-h-8 chrome-desktop:text-[13px]"
             placeholder="Find"
             value={query}
             onChange={(e) => setFind(true, e.target.value)}
@@ -261,7 +261,7 @@ export function FindBar() {
         <span
           data-testid="find-status"
           role="status"
-          className={`min-w-[4.25rem] text-center text-[12px] tabular-nums ${invalid ? "text-[#d92d20]" : "text-[#667085]"}`}
+          className={`min-w-[4.25rem] text-center text-[12px] tabular-nums ${invalid ? "text-[#d92d20]" : "text-[#6e6e6e]"}`}
         >
           {status}
         </span>
@@ -290,7 +290,7 @@ export function FindBar() {
             aria-label="Replace with"
             spellCheck={false}
             disabled={!canReplace}
-            className="min-h-9 min-w-0 flex-1 rounded-lg border border-[#d0d5dd] bg-white px-2.5 text-[16px] outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 lg:min-h-8 lg:text-[13px]"
+            className="min-h-9 min-w-0 flex-1 rounded-lg border border-[#dedede] bg-white px-2.5 text-[16px] outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 chrome-desktop:min-h-8 chrome-desktop:text-[13px]"
             placeholder={options.regex ? "Replace (use $1 for groups)" : "Replace"}
             value={replacement}
             onChange={(e) => setReplacement(e.target.value)}
@@ -306,7 +306,7 @@ export function FindBar() {
             data-testid="replace-one"
             disabled={!result.count}
             onClick={replaceOne}
-            className="h-8 rounded-lg px-2.5 text-[12px] font-medium text-[#344054] hover:bg-[#f2f4f7] disabled:opacity-40 max-lg:h-10"
+            className="h-8 rounded-lg px-2.5 text-[12px] font-medium text-[#404040] hover:bg-[#f2f2f2] disabled:opacity-40 chrome-mobile:h-10"
           >
             Replace
           </button>
@@ -316,7 +316,7 @@ export function FindBar() {
               data-testid="replace-all"
               disabled={!result.count}
               onClick={replaceAll}
-              className="h-8 rounded-lg bg-[#f2f4f7] px-2.5 text-[12px] font-medium text-[#1c1f24] hover:bg-[#e4e7ec] disabled:opacity-40 max-lg:h-10"
+              className="h-8 rounded-lg bg-[#f2f2f2] px-2.5 text-[12px] font-medium text-[#2b2b2b] hover:bg-[#e7e7e7] disabled:opacity-40 chrome-mobile:h-10"
             >
               All
             </button>

@@ -54,7 +54,7 @@ Packages export TypeScript source (`src/index.ts`) and are transpiled by Next.js
 
 ## Git
 
-Work on a branch and open a pull request. Do not push directly to `main`. See `CONTRIBUTING.md` and, for agents, `AGENTS.md`.
+Work on a branch and open a pull request. Do not push directly to `main`. Keep each pull request monothematic: one bug, one feature, or one refactor. See `CONTRIBUTING.md` and, for agents, `AGENTS.md`.
 
 ## Conventions
 

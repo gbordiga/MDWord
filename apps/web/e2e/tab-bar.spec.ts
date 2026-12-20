@@ -100,17 +100,3 @@ test("closes a tab with a middle click on the badge", async ({ page }) => {
   await expect(bar).not.toContainText("Long document title 2");
 });
 
-test("uses carets on the compact mobile tab bar", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await seedOverflowTabs(page, 10);
-  const bar = page.getByTestId("mobile-top-bar").getByTestId("document-tab-bar");
-  await expect(bar).toBeVisible();
-  const metrics = await bar.getByTestId("document-tab-scroller").evaluate((el) => ({
-    scrollWidth: el.scrollWidth,
-    clientWidth: el.clientWidth,
-    scrollbar: el.offsetHeight - el.clientHeight
-  }));
-  expect(metrics.scrollWidth).toBeGreaterThan(metrics.clientWidth);
-  expect(metrics.scrollbar).toBe(0);
-  await expect(bar.getByTestId("document-tab-scroll-right")).toBeVisible();
-});

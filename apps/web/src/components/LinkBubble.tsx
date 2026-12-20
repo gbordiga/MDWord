@@ -45,10 +45,10 @@ export function LinkBubble() {
   return (
     <div
       data-testid="link-bubble"
-      className="fixed z-[70] flex items-center gap-1 rounded-lg border border-[#e4e7ec] bg-white px-1 py-1 shadow-[0_8px_24px_rgb(16_24_40_/_16%)]"
+      className="md-ui-scale fixed z-[70] flex items-center gap-1 rounded-lg border border-[#e7e7e7] bg-white px-1 py-1 shadow-[0_8px_24px_rgb(16_24_40_/_16%)]"
       style={{ top: coords.top, left: coords.left }}
     >
-      <span className="max-w-[9rem] truncate px-2 text-[12px] text-[#667085]" title={label}>
+      <span className="max-w-[9rem] truncate px-2 text-[12px] text-[#6e6e6e]" title={label}>
         {label}
       </span>
       <button
@@ -56,7 +56,7 @@ export function LinkBubble() {
         data-testid="link-open"
         title="Open link"
         aria-label="Open link"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-[#f2f4f7]"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-[#f2f2f2]"
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => (wiki ? openWikiTarget(wikiTarget) : openEditorHref(href))}
       >
@@ -67,7 +67,7 @@ export function LinkBubble() {
         data-testid="link-edit"
         title="Edit link"
         aria-label="Edit link"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-[#f2f4f7]"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-[#f2f2f2]"
         onMouseDown={(e) => e.preventDefault()}
         onClick={wiki ? openWikilink : openLink}
       >

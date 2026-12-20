@@ -30,6 +30,7 @@ const api = {
   },
   app: {
     getPreferences: () => ipcRenderer.invoke("app.getPreferences"),
+    setTitleBarOverlayHeight: (height: number) => ipcRenderer.invoke("app.setTitleBarOverlayHeight", height),
     setPreferences: (prefs: unknown) => ipcRenderer.invoke("app.setPreferences", prefs),
     listRecovery: async () => [],
     writeRecovery: (id: string, content: string, meta: Record<string, unknown>) =>

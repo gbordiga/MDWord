@@ -59,12 +59,12 @@ export function StylePicker({ editor }: { editor: Editor | null }) {
           aria-haspopup="listbox"
           aria-expanded={open}
           data-value={active.value}
-          className="inline-flex h-8 min-w-[7.5rem] items-center justify-between gap-2 rounded-md border border-[#e4e7ec] bg-white px-2.5 text-[13px] text-[#1c1f24] hover:bg-[#f9fafb]"
+          className="inline-flex h-8 min-w-[7.5rem] items-center justify-between gap-2 rounded-md border border-[#e7e7e7] bg-white px-2.5 text-[13px] text-[#2b2b2b] hover:bg-[#f7f7f7]"
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => (open ? setOpen(false) : show())}
         >
           {active.label}
-          <ChevronDown size={14} aria-hidden className="text-[#98a2b3]" />
+          <ChevronDown size={14} aria-hidden className="text-[#9a9a9a]" />
         </button>
       </Tooltip>
       {open
@@ -76,7 +76,7 @@ export function StylePicker({ editor }: { editor: Editor | null }) {
               aria-label="Paragraph style"
               data-testid="style-menu"
               style={{ top: box.top, left: box.left }}
-              className="fixed z-[90] w-64 rounded-xl border border-[#e4e7ec] bg-white p-1 shadow-xl outline-none"
+              className="md-ui-scale fixed z-[90] w-64 rounded-xl border border-[#e7e7e7] bg-white p-1 shadow-xl outline-none"
               onKeyDown={(e) => {
                 if (e.key === "Escape") {
                   e.preventDefault();
@@ -102,8 +102,8 @@ export function StylePicker({ editor }: { editor: Editor | null }) {
                   role="option"
                   aria-selected={style.value === current}
                   data-testid={`style-option-${style.value}`}
-                  className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[#1c1f24] ${
-                    i === index ? "bg-[#f2f4f7]" : ""
+                  className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[#2b2b2b] ${
+                    i === index ? "bg-[#f2f2f2]" : ""
                   }`}
                   onMouseEnter={() => setIndex(i)}
                   onMouseDown={(e) => e.preventDefault()}
@@ -113,7 +113,7 @@ export function StylePicker({ editor }: { editor: Editor | null }) {
                   <span className={`min-w-0 flex-1 truncate ${style.preview}`}>{style.label}</span>
                   <span className="flex shrink-0 gap-0.5">
                     {shortcutKeys(style.shortcut).map((k, n) => (
-                      <kbd key={n} className="rounded bg-[#f2f4f7] px-1.5 py-px font-sans text-[11px] font-medium text-[#667085]">
+                      <kbd key={n} className="rounded bg-[#f2f2f2] px-1.5 py-px font-sans text-[11px] font-medium text-[#6e6e6e]">
                         {k}
                       </kbd>
                     ))}

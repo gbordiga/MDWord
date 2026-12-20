@@ -1,12 +1,17 @@
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   bundleIsDefault,
   defaultAppsSettingsPlan,
   desktopFileIsDefault,
+  installLinuxAppIcons,
   isAssociatedProgId,
   linuxDesktopEntry,
   linuxMimePackageXml,
   linuxSettingsCommands,
+  LINUX_ICON_NAME,
   macAppBundlePath,
   markdownApplicationIcon,
   markdownDocumentIcon,
@@ -92,9 +97,27 @@ describe("markdown file association helpers", () => {
     expect(entry).toContain("Exec=/opt/MDWord/mdword %f");
     expect(entry).toContain("MimeType=text/markdown;text/x-markdown;");
     expect(entry).toContain("Icon=/opt/MDWord/icon.png");
+    expect(linuxDesktopEntry("/opt/MDWord/mdword", LINUX_ICON_NAME)).toContain("Icon=MDWord");
+    expect(linuxDesktopEntry("/opt/MDWord/mdword", LINUX_ICON_NAME)).not.toContain(".ico");
     expect(entry).not.toContain(".md");
     expect(quoteDesktopExec("/opt/MD Word/mdword")).toBe('"/opt/MD Word/mdword"');
     expect(linuxMimePackageXml()).toContain('pattern="*.markdown"');
+  });
+
+  it("installs high-resolution Linux application icons into the user icon theme", async () => {
+    const dataHome = await mkdtemp(path.join(os.tmpdir(), "mdword-icons-"));
+    const source = path.join(dataHome, "source.png");
+    await writeFile(source, Buffer.from("png"));
+    try {
+      await expect(installLinuxAppIcons([{ size: 512, source }], dataHome)).resolves.toBe("MDWord");
+      await expect(readFile(path.join(dataHome, "icons", "hicolor", "512x512", "apps", "MDWord.png"), "utf8")).resolves.toBe(
+        "png"
+      );
+      await expect(readFile(path.join(dataHome, "pixmaps", "MDWord.png"), "utf8")).resolves.toBe("png");
+      await expect(readFile(path.join(dataHome, "icons", "hicolor", "index.theme"), "utf8")).rejects.toThrow();
+    } finally {
+      await rm(dataHome, { recursive: true, force: true });
+    }
   });
 
   it("only treats a real .app bundle as the macOS application", () => {

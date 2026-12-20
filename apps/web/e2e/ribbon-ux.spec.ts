@@ -37,7 +37,7 @@ test("choosing a local image embeds it in the document", async ({ page }) => {
   await expect(prose.getByTestId("doc-caption")).toBeHidden();
   await expect(prose.locator("img")).toHaveAttribute("src", /^(blob:|data:image\/)/);
   await expect(page.getByTestId("ribbon-tab-image")).toBeEnabled();
-  const imageFloat = page.locator("div.hidden.lg\\:block").getByTestId("image-float-left");
+  const imageFloat = page.getByTestId("desktop-ribbon").getByTestId("image-float-left");
   await expect(imageFloat).toBeEnabled();
   await imageFloat.click();
   await expect(prose.locator('[data-testid="doc-figure"]')).toHaveAttribute("data-layout", "float-left");
@@ -59,7 +59,7 @@ test("can type under an inserted image and move it", async ({ page }) => {
   await page.keyboard.press("ArrowDown");
   await page.keyboard.type("Text under the photo");
   await expect(prose.locator("p", { hasText: "Text under the photo" })).toBeVisible();
-  const imageRibbon = page.locator("div.hidden.lg\\:block");
+  const imageRibbon = page.getByTestId("desktop-ribbon");
   const moveDown = imageRibbon.getByTestId("image-move-down");
   await prose.locator('[data-testid="doc-image"]').click();
   await expect(moveDown).toBeEnabled();
@@ -93,7 +93,7 @@ test("dragging an image drops it at the new position", async ({ page }) => {
   await expect(text).toBeVisible();
   const image = prose.locator('[data-testid="doc-image"]');
   await image.click();
-  await expect(page.locator("div.hidden.lg\\:block").getByTestId("image-move-down")).toBeEnabled();
+  await expect(page.getByTestId("desktop-ribbon").getByTestId("image-move-down")).toBeEnabled();
   const from = await image.boundingBox();
   const target = await text.boundingBox();
   expect(from && target).toBeTruthy();

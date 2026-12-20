@@ -71,14 +71,16 @@ jobs:
             electron-builder-${{ runner.os }}-
       - run: pnpm build:web
       - run: mkdir -p apps/desktop/resources/web && cp -R apps/web/out/* apps/desktop/resources/web/
+      - name: Install pacman packaging tools
+        run: sudo apt-get update && sudo apt-get install -y libarchive-tools zstd
       - name: Build Linux packages
         run: |
           for attempt in 1 2 3; do
-            if pnpm --filter @mdword/desktop dist -- --linux --publish never; then
+            if pnpm --filter @mdword/desktop dist -- --linux pacman --publish never; then
               exit 0
             fi
             echo "desktop dist failed (attempt ${attempt}), retrying..."
-            rm -rf "$HOME/.cache/electron-builder/appimage"* apps/desktop/release
+            rm -rf apps/desktop/release
             sleep 20
           done
           exit 1
@@ -86,6 +88,4 @@ jobs:
         if: success()
         with:
           name: mdword-linux
-          path: |
-            apps/desktop/release/*.AppImage
-            apps/desktop/release/*.deb
+          path: apps/desktop/release/*.pacman

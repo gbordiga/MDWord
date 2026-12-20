@@ -70,26 +70,26 @@ export function FrontmatterInline({ width }: { width?: number }) {
         type="button"
         data-testid="frontmatter-toggle"
         aria-expanded={open}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[#f8fafc]"
+        className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[#f5f5f5]"
         onClick={toggle}
       >
         <ChevronDown
           size={16}
           aria-hidden
-          className={`shrink-0 text-[#667085] transition-transform ${open ? "rotate-180" : ""}`}
+          className={`shrink-0 text-[#6e6e6e] transition-transform ${open ? "rotate-180" : ""}`}
         />
-        <span className="text-[12px] font-semibold uppercase tracking-wide text-[#667085]">Properties</span>
-        <span className="text-[12px] text-[#98a2b3]">
+        <span className="text-[12px] font-semibold uppercase tracking-wide text-[#6e6e6e]">Properties</span>
+        <span className="text-[12px] text-[#9a9a9a]">
           {keys.length} {keys.length === 1 ? "field" : "fields"}
         </span>
         {!open && chips.length ? (
-          <span className="min-w-0 flex-1 truncate text-[12px] text-[#344054]">{chips.join(" · ")}</span>
+          <span className="min-w-0 flex-1 truncate text-[12px] text-[#404040]">{chips.join(" · ")}</span>
         ) : (
           <span className="flex-1" />
         )}
       </button>
       {open ? (
-        <div className="border-t border-[#e4e7ec] px-3 py-3">
+        <div className="border-t border-[#e7e7e7] px-3 py-3">
           <DocumentProperties variant="inline" />
         </div>
       ) : null}

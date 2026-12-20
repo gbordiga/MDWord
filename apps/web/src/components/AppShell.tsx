@@ -28,6 +28,7 @@ import { displayDocumentTitle } from "@mdword/shared";
 import { configureNativeChrome, hideNativeSplash } from "@/lib/native";
 import { useVisualViewport } from "@/hooks/useVisualViewport";
 import { useCtrlWheelZoom } from "@/hooks/useCtrlWheelZoom";
+import { useUiScaleShortcuts } from "@/hooks/useUiScaleShortcuts";
 import { recoveredDraftDiffers, useCrashDraft, useDesktopCloseGuard, usePeriodicCrashDraft, useUnsavedCloseGuard } from "@/hooks/useCrashDraft";
 import { insertTable, selectionText, toggleSubscript, toggleSuperscript } from "@/lib/editorCommands";
 import { EditorUiProvider, useEditorUi } from "@/lib/editorUi";
@@ -39,6 +40,8 @@ import "@/lib/imagePreview";
 import { installErrorCapture } from "@/lib/errorReporting";
 import { useAssistantBootstrap } from "@/hooks/useAssistantBootstrap";
 import { assistantSupported } from "@/lib/assistant/store";
+import { applyChromeMode, isMobileChrome } from "@/lib/chrome";
+import { applyUiScale } from "@/lib/uiScale";
 
 export function AppShell() {
   const editorRef = useRef<Editor | null>(null);
@@ -73,6 +76,11 @@ function AppShellInner({
     useEditorUi();
   const [recovery, setRecovery] = useState<{ content: string; title?: string; path: string | null } | null>(null);
   useCtrlWheelZoom();
+  useUiScaleShortcuts();
+
+  useLayoutEffect(() => {
+    applyUiScale(useApp.getState().uiScale);
+  }, []);
   useCrashDraft();
   usePeriodicCrashDraft();
   useUnsavedCloseGuard();
@@ -80,11 +88,23 @@ function AppShellInner({
   useAssistantBootstrap(editorRef);
 
   useEffect(() => {
+    let wasNarrowDesktop = false;
     const collapseChrome = () => {
-      if (window.innerWidth >= 1024) {
+      applyChromeMode();
+      if (!isMobileChrome()) {
         if (useApp.getState().mobileSheet) useApp.setState({ mobileSheet: null });
+        const narrow = window.innerWidth < 1024;
+        // Yield sidebar space when a desktop window first becomes narrow; the chrome stays desktop.
+        if (narrow && !wasNarrowDesktop) {
+          const state = useApp.getState();
+          if (state.leftOpen || state.rightOpen) {
+            useApp.setState({ leftOpen: false, rightOpen: false });
+          }
+        }
+        wasNarrowDesktop = narrow;
         return;
       }
+      wasNarrowDesktop = false;
       const state = useApp.getState();
       if (state.leftOpen || state.rightOpen) {
         useApp.setState({ leftOpen: false, rightOpen: false });
@@ -301,7 +321,7 @@ function AppShellInner({
         <WorkspaceSplit leftOpen={leftOpen} rightOpen={rightOpen}>
           <div
             className={`relative flex h-full min-h-0 min-w-0 ${
-              view === "split" ? "flex-col lg:flex-row" : ""
+              view === "split" ? "flex-col chrome-desktop:flex-row" : ""
             }`}
           >
             <FindBar />
@@ -310,7 +330,7 @@ function AppShellInner({
               <div
                 className={
                   view === "split"
-                    ? "min-h-0 min-w-0 flex-1 border-t border-[#e4e7ec] lg:w-1/2 lg:border-l lg:border-t-0"
+                    ? "min-h-0 min-w-0 flex-1 border-t border-[#e7e7e7] chrome-desktop:w-1/2 chrome-desktop:border-l chrome-desktop:border-t-0"
                     : "min-h-0 min-w-0 flex-1"
                 }
               >
@@ -321,7 +341,7 @@ function AppShellInner({
         </WorkspaceSplit>
         {busy?.blocking ? <BusyOverlay label={busy.label} /> : null}
       </div>
-      <footer className="hidden h-7 shrink-0 items-center justify-between border-t border-[#e4e7ec] bg-white px-3 text-[11px] text-[#667085] lg:flex">
+      <footer className="md-ui-scale hidden h-7 shrink-0 items-center justify-between border-t border-[#e7e7e7] bg-[#f6f6f6] px-3 text-[11px] text-[#6e6e6e] chrome-desktop:flex">
         <span className="inline-flex min-w-0 items-center gap-2">
           <span className="truncate" data-testid="status-document">
             {documentLabel} {dirty ? "•" : ""}
@@ -341,7 +361,7 @@ function AppShellInner({
               </>
             )}
           </span>
-          <span data-testid="app-version" className="tabular-nums text-[#98a2b3]">
+          <span data-testid="app-version" className="tabular-nums text-[#9a9a9a]">
             v{APP_VERSION}
           </span>
         </span>
