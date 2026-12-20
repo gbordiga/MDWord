@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseOmarchyWindowTheme } from "@mdword/shared";
 import { OMARCHY_THEME_BOOT_SCRIPT } from "./omarchyThemeBoot";
@@ -25,5 +27,19 @@ describe("Omarchy theme boot", () => {
         onAccent: "#111111"
       })?.mode
     ).toBe("dark");
+  });
+
+  it("retints variant utilities whose class names the plain remaps miss", () => {
+    const css = readFileSync(path.resolve(__dirname, "../app/omarchy-theme.css"), "utf8");
+    expect(css).toContain(":not(pre) > .\\[\\:not\\(pre\\)\\>\\&\\]\\:bg-\\[\\#f2f2f2\\]");
+    expect(css).toContain('.data-\\[selected\\=true\\]\\:bg-\\[\\#ececec\\][data-selected="true"]');
+    expect(css).toContain('.aria-pressed\\:bg-\\[\\#ececec\\][aria-pressed="true"]');
+    expect(css).toContain(".file\\:bg-\\[\\#eeeeee\\]::file-selector-button");
+  });
+
+  it("keeps --md-on-accent on disabled accent buttons unless they switch to disabled:bg-[#dedede]", () => {
+    const css = readFileSync(path.resolve(__dirname, "../app/omarchy-theme.css"), "utf8");
+    expect(css).not.toContain(".bg-accent.text-white:disabled");
+    expect(css).toContain(".bg-accent.text-white.disabled\\:bg-\\[\\#dedede\\]:disabled");
   });
 });

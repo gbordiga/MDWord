@@ -11,6 +11,11 @@ html[data-omarchy-theme] .bg-\[\#2563eb\].text-white,
 html[data-omarchy-theme] .bg-\[\#2f6fed\].text-white {
   color: var(--md-on-accent);
 }
+html[data-omarchy-theme] .bg-accent.text-white.disabled\:bg-\[\#dedede\]:disabled,
+html[data-omarchy-theme] .bg-\[\#2563eb\].text-white.disabled\:bg-\[\#dedede\]:disabled,
+html[data-omarchy-theme] .bg-\[\#2f6fed\].text-white.disabled\:bg-\[\#dedede\]:disabled {
+  color: var(--md-ink);
+}
 
 html[data-omarchy-theme] .bg-\[\#2b2b2b\].text-white {
   color: var(--md-bg);
@@ -306,6 +311,33 @@ html[data-omarchy-theme] .after\:bg-\[\#e7e7e7\]::after {
 }
 html[data-omarchy-theme] .hover\:after\:bg-\[\#9a9a9a\]:hover::after {
   background-color: var(--md-muted);
+}
+
+/* Variant utilities keep their own class names, so the plain remaps above miss them. */
+html[data-omarchy-theme] :not(pre) > .\[\:not\(pre\)\>\&\]\:bg-\[\#f2f2f2\] {
+  background-color: var(--md-soft);
+  color: var(--md-ink);
+}
+html[data-omarchy-theme] .aria-pressed\:bg-\[\#ececec\][aria-pressed="true"] {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .aria-pressed\:text-\[\#2b2b2b\][aria-pressed="true"] {
+  color: var(--md-ink);
+}
+html[data-omarchy-theme] .data-\[selected\=true\]\:bg-\[\#ececec\][data-selected="true"] {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .file\:bg-\[\#eeeeee\]::file-selector-button {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .file\:text-\[\#2b2b2b\]::file-selector-button {
+  color: var(--md-ink);
+}
+html[data-omarchy-theme] :is(:where(.group):is([open], :popover-open, :open) .group-open\:border-\[\#e7e7e7\]) {
+  border-color: var(--md-line);
+}
+html[data-omarchy-theme] .shadow-\[0_0_0_2px_\#ececec\] {
+  --tw-shadow-color: var(--md-soft);
 }
 
 /* The writing page stays paper, including utilities that sit on the sheet. */
