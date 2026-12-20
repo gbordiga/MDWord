@@ -25,6 +25,8 @@ describe("ui scale", () => {
   });
 
   it("keeps the title-bar overlay as tall as the scaled title bar", () => {
+    expect(titleBarOverlayHeight(0.5)).toBe(20);
+    expect(titleBarOverlayHeight(0.7)).toBe(28);
     expect(titleBarOverlayHeight(1)).toBe(40);
     expect(titleBarOverlayHeight(1.2)).toBe(48);
   });

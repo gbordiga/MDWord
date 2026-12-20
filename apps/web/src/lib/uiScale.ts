@@ -64,7 +64,7 @@ export function composedUiScale(scale: number, chromeScale = chromeTextScale()):
 }
 
 export function titleBarOverlayHeight(scale: number): number {
-  return Math.min(64, Math.max(32, Math.round(TITLEBAR_HEIGHT * scale)));
+  return Math.min(64, Math.max(20, Math.round(TITLEBAR_HEIGHT * scale)));
 }
 
 export function desktopMinimumWidth(scale: number, captionWidth = 0, titlebarLeft = 0): number {
