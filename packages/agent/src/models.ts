@@ -92,6 +92,12 @@ export function parseModelList(json: unknown, now = Date.now()): ModelInfo[] {
   return out;
 }
 
+/** OpenRouter display name without the "Vendor: " prefix. Falls back to the id. */
+export function modelDisplayName(name: string | undefined, id: string): string {
+  const raw = name && name !== id ? name : id;
+  return raw.replace(/^[^:]+:\s*/, "") || id;
+}
+
 /** The id without a variant suffix such as `:free` or `:batch`. Plain string search: no regex backtracking. */
 function withoutVariant(id: string): string {
   const colon = id.indexOf(":");

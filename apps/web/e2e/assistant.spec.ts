@@ -67,7 +67,13 @@ async function withKey(page: Page, accepted = true) {
       localStorage.setItem("mdword.assistant.openrouterKey", key as string);
       localStorage.setItem(
         "mdword.assistant.settings",
-        JSON.stringify({ modelId: "qwen/qwen3.8-flash", spendCapUsd: 3, privacyOnly: true, noticeAccepted: ok })
+        JSON.stringify({
+          modelId: "qwen/qwen3.8-flash",
+          spendCapUsd: 3,
+          privacyOnly: true,
+          zdrOnly: true,
+          noticeAccepted: ok
+        })
       );
     },
     [KEY, accepted]
