@@ -9,7 +9,7 @@ async function openEditor(page: Page) {
 async function chromeMetrics(page: Page) {
   return page.evaluate(() => {
     const ribbon = document.querySelector("[data-testid='desktop-ribbon']") as HTMLElement | null;
-    const icon = document.querySelector("[data-testid='topbar-new'] svg") as SVGElement | null;
+    const icon = document.querySelector("[data-testid='topbar-undo'] svg") as SVGElement | null;
     const documentText = document.querySelector(".ProseMirror h1, .ProseMirror p") as HTMLElement | null;
     const assistant = document.querySelector("[data-testid='topbar-assistant']") as HTMLElement | null;
     const properties = document.querySelector("[data-testid='frontmatter-inline']") as HTMLElement | null;
