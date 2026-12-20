@@ -26,7 +26,7 @@ import {
   writeMarkdownAssociation
 } from "./fileAssociation";
 import { registerAssistantIpc } from "./assistant";
-import { printCanceled, shouldOpenSystemPrintDialog } from "./printJob";
+import { printCanceled, usesSystemPrintDialog } from "./printJob";
 import { linuxPasswordStore } from "./assistantCore";
 import { prepareOmarchyDesktopIcon } from "./omarchyIcons";
 import { readOmarchyWindowTheme, watchOmarchyWindowTheme } from "./omarchyTheme";
@@ -104,36 +104,30 @@ function getPrintWindow(): BrowserWindow {
   return printWindow;
 }
 
-function printOnce(
+function printWhenDialogStarts(
   win: BrowserWindow,
-  options: Electron.WebContentsPrintOptions
-): Promise<{ success: boolean; reason: string }> {
-  return new Promise((resolve) => {
+  options: Electron.WebContentsPrintOptions,
+  onDone: () => void
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    // The print callback runs when the job finishes or is cancelled. Resolve
+    // once the dialog has had time to open, so the editor is not blocked.
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    }, 750);
     win.webContents.print(options, (success, failureReason) => {
-      resolve({ success, reason: failureReason ?? "" });
+      onDone();
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      const reason = failureReason ?? "";
+      if (success || printCanceled(reason)) resolve();
+      else reject(new Error(reason || "Print failed"));
     });
   });
-}
-
-async function printWithDialog(
-  win: BrowserWindow,
-  pageSize: { width: number; height: number } | undefined
-): Promise<void> {
-  const options: Electron.WebContentsPrintOptions = {
-    silent: false,
-    printBackground: true,
-    ...(pageSize ? { pageSize } : {})
-  };
-  let result = await printOnce(win, options);
-  // Linux can refuse the configured job before the dialog when no printer is
-  // installed. The document already carries its page size in @page, so the
-  // system dialog can still print or save a PDF.
-  if (!result.success && shouldOpenSystemPrintDialog(process.platform, result.reason)) {
-    result = await printOnce(win, {});
-  }
-  if (!result.success && !printCanceled(result.reason)) {
-    throw new Error(result.reason || "Print failed");
-  }
 }
 
 async function loadPrintDocument(win: BrowserWindow): Promise<void> {
@@ -993,6 +987,10 @@ function registerIpc(): void {
       parsed.pageWidthMicrons && parsed.pageHeightMicrons
         ? { width: parsed.pageWidthMicrons, height: parsed.pageHeightMicrons }
         : undefined;
+    const options: Electron.WebContentsPrintOptions = usesSystemPrintDialog(process.platform)
+      ? {}
+      : { silent: false, printBackground: true, ...(pageSize ? { pageSize } : {}) };
+    let dialogStarted = false;
     try {
       const win = getPrintWindow();
       await loadPrintDocument(win);
@@ -1002,13 +1000,12 @@ function registerIpc(): void {
       );
       // Keep the print document available until the dialog closes. Clearing it
       // earlier makes a reload during printing return "No print document".
-      if (process.platform === "linux") win.showInactive();
-      await printWithDialog(win, pageSize);
+      await printWhenDialogStarts(win, options, () => {
+        pendingPrintHtml = null;
+      });
+      dialogStarted = true;
     } finally {
-      if (printWindow && !printWindow.isDestroyed() && process.platform === "linux") {
-        printWindow.hide();
-      }
-      pendingPrintHtml = null;
+      if (!dialogStarted) pendingPrintHtml = null;
     }
   });
 
