@@ -32,8 +32,9 @@ export function RibbonScroller({
     update();
     const observer = new ResizeObserver(update);
     observer.observe(node);
-    if (node.firstElementChild) observer.observe(node.firstElementChild);
+    for (const child of node.children) observer.observe(child);
     node.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
     const onWheel = (event: WheelEvent) => {
       if (node.scrollWidth <= node.clientWidth) return;
       if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
@@ -41,13 +42,19 @@ export function RibbonScroller({
       node.scrollLeft += event.deltaY;
     };
     node.addEventListener("wheel", onWheel, { passive: false });
-    const mutations = new MutationObserver(update);
+    const mutations = new MutationObserver(() => {
+      observer.disconnect();
+      observer.observe(node);
+      for (const child of node.children) observer.observe(child);
+      update();
+    });
     mutations.observe(node, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
       mutations.disconnect();
       node.removeEventListener("scroll", update);
       node.removeEventListener("wheel", onWheel);
+      window.removeEventListener("resize", update);
     };
   }, [update]);
 
@@ -58,12 +65,12 @@ export function RibbonScroller({
   };
 
   return (
-    <div className="relative min-w-0" data-testid={testId}>
+    <div className="relative min-w-0 w-full overflow-x-hidden" data-testid={testId}>
       {overflow.left ? (
         <button
           type="button"
           aria-label="Scroll ribbon left"
-          className="absolute inset-y-0 left-0 z-10 flex w-7 items-center justify-center bg-gradient-to-r from-[#f6f6f6] via-[#f6f6f6] to-transparent text-[#404040]"
+          className="ribbon-scroll-btn ribbon-scroll-left absolute inset-y-0 left-0 z-10 flex w-7 items-center justify-center"
           onClick={() => scrollBy(-1)}
         >
           <ChevronLeft size={16} />
@@ -79,7 +86,7 @@ export function RibbonScroller({
         <button
           type="button"
           aria-label="Scroll ribbon right"
-          className="absolute inset-y-0 right-0 z-10 flex w-7 items-center justify-center bg-gradient-to-l from-[#f6f6f6] via-[#f6f6f6] to-transparent text-[#404040]"
+          className="ribbon-scroll-btn ribbon-scroll-right absolute inset-y-0 right-0 z-10 flex w-7 items-center justify-center"
           onClick={() => scrollBy(1)}
         >
           <ChevronRight size={16} />

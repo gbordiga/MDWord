@@ -165,7 +165,7 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
   }, [inCallout, inImage, inTable, ribbon, setRibbon]);
 
   return (
-    <div className="md-ui-scale hidden border-b border-[#e7e7e7] bg-[#f6f6f6] chrome-desktop:block" data-testid="desktop-ribbon">
+    <div className="md-ui-scale hidden min-w-0 w-full overflow-x-hidden border-b border-[#e7e7e7] bg-[#f6f6f6] chrome-desktop:block" data-testid="desktop-ribbon">
       <RibbonScroller className="gap-1 px-2 pt-1" testId="ribbon-tabs">
         {[...MAIN_TABS, ...CONTEXT_TABS].map((tab) => {
           const contextual = CONTEXTUAL.has(tab.id);

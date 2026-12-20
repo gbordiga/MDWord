@@ -37,6 +37,20 @@
   zoom: var(--ui-scale);
 }
 
+/* Ribbon overflow carets follow the window chrome, including Omarchy palettes. */
+.ribbon-scroll-btn {
+  color: var(--md-ink);
+}
+.ribbon-scroll-btn:hover {
+  background-color: color-mix(in srgb, var(--md-ink) 8%, transparent);
+}
+.ribbon-scroll-left {
+  background-image: linear-gradient(to right, var(--md-chrome) 0%, var(--md-chrome) 55%, transparent 100%);
+}
+.ribbon-scroll-right {
+  background-image: linear-gradient(to left, var(--md-chrome) 0%, var(--md-chrome) 55%, transparent 100%);
+}
+
 html[data-omarchy-chrome] body,
 html[data-omarchy-chrome] .md-boot,
 html[data-omarchy-chrome] .md-ui-scale {

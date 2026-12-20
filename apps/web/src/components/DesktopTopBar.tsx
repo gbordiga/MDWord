@@ -61,7 +61,7 @@ export function DesktopTopBar() {
   return (
     <header
       data-testid="desktop-top-bar"
-      className="md-titlebar md-ui-scale hidden w-full shrink-0 border-b border-[#e7e7e7] bg-[#f6f6f6] chrome-desktop:flex"
+      className="md-titlebar md-ui-scale hidden min-w-0 w-full shrink-0 border-b border-[#e7e7e7] bg-[#f6f6f6] chrome-desktop:flex"
     >
       <div className="md-titlebar-drag">
         <span className="shrink-0 text-[13px] font-semibold tracking-tight text-[#2b2b2b]">MDWord</span>

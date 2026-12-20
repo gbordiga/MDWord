@@ -38,10 +38,10 @@ describe("ui scale", () => {
   });
 
   it("widens the minimum window with the interface scale and caption buttons", () => {
-    expect(desktopMinimumWidth(0.5)).toBe(250);
-    expect(desktopMinimumWidth(0.8)).toBe(400);
-    expect(desktopMinimumWidth(1)).toBe(500);
-    expect(desktopMinimumWidth(1.5)).toBe(750);
-    expect(desktopMinimumWidth(1, 138, 0)).toBe(638);
+    expect(desktopMinimumWidth(0.5)).toBe(160);
+    expect(desktopMinimumWidth(0.8)).toBe(256);
+    expect(desktopMinimumWidth(1)).toBe(320);
+    expect(desktopMinimumWidth(1.5)).toBe(480);
+    expect(desktopMinimumWidth(1, 138, 0)).toBe(458);
   });
 });
