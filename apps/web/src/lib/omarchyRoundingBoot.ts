@@ -1,0 +1,2 @@
+/** Runs before paint so chrome corners do not flash MDWord's own radii. */
+export const OMARCHY_ROUNDING_BOOT_SCRIPT = `(function(){try{var host=window.mdword&&window.mdword.app;var radius=host&&host.omarchyRounding;if(typeof radius!=="number"||radius%1!==0||radius<0||radius>64)return;var root=document.documentElement;root.setAttribute("data-hyprland-rounding",String(radius));root.style.setProperty("--md-radius",radius+"px");root.style.setProperty("--md-radius-small",Math.min(4,radius)+"px");}catch(e){}})();`;

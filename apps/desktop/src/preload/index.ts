@@ -46,6 +46,13 @@ const api = {
       ipcRenderer.on("app.omarchyChromeChanged", listener);
       return () => ipcRenderer.removeListener("app.omarchyChromeChanged", listener);
     },
+    omarchyRounding: ipcRenderer.sendSync("app.omarchyRounding"),
+    getOmarchyRounding: () => ipcRenderer.invoke("app.getOmarchyRounding"),
+    onOmarchyRounding: (handler: (radius: unknown) => void) => {
+      const listener = (_event: unknown, radius: unknown) => handler(radius);
+      ipcRenderer.on("app.omarchyRoundingChanged", listener);
+      return () => ipcRenderer.removeListener("app.omarchyRoundingChanged", listener);
+    },
     setPreferences: (prefs: unknown) => ipcRenderer.invoke("app.setPreferences", prefs),
     listRecovery: async () => [],
     writeRecovery: (id: string, content: string, meta: Record<string, unknown>) =>
