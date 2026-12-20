@@ -781,7 +781,7 @@ function registerIpc(): void {
   ipcMain.handle("app.setMinimumWidth", (event, width: unknown) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     if (!win || win !== mainWindow) return;
-    const parsed = z.number().int().min(420).max(1600).parse(width);
+    const parsed = z.number().int().min(400).max(1600).parse(width);
     const [, minHeight] = win.getMinimumSize();
     win.setMinimumSize(parsed, minHeight || 600);
   });
