@@ -3,6 +3,7 @@ import {
   SecureStorageUnavailable,
   authUrl,
   createPkce,
+  linuxPasswordStore,
   loopbackCallbackUrl,
   forwardableHeaders,
   historyFileName,
@@ -97,6 +98,17 @@ describe("sign in and history helpers", () => {
     expect(url.origin).toBe("https://openrouter.ai");
     expect(url.searchParams.get("callback_url")).toBe("http://127.0.0.1:5555/callback");
     expect(url.searchParams.get("code_challenge_method")).toBe("S256");
+  });
+
+  it("uses the Secret Service on Hyprland and KWallet on Plasma", () => {
+    expect(linuxPasswordStore({ XDG_CURRENT_DESKTOP: "Hyprland" })).toBe("gnome-libsecret");
+    expect(linuxPasswordStore({ XDG_CURRENT_DESKTOP: "GNOME" })).toBe("gnome-libsecret");
+    expect(linuxPasswordStore({ XDG_CURRENT_DESKTOP: "KDE", KDE_SESSION_VERSION: "6" })).toBe("kwallet6");
+    expect(linuxPasswordStore({ XDG_CURRENT_DESKTOP: "KDE", KDE_SESSION_VERSION: "5" })).toBe("kwallet5");
+    expect(linuxPasswordStore({ DESKTOP_SESSION: "plasma", KDE_SESSION_VERSION: "5" })).toBe("kwallet5");
+    expect(linuxPasswordStore({ XDG_CURRENT_DESKTOP: "KDE", KDE_SESSION_VERSION: "4" })).toBe("kwallet");
+    expect(linuxPasswordStore({ XDG_CURRENT_DESKTOP: "KDE" })).toBe("kwallet6");
+    expect(linuxPasswordStore({ DESKTOP_SESSION: "plasma" })).toBe("kwallet6");
   });
 
   it("maps a workspace key to a fixed-length file name, so paths cannot escape", () => {
