@@ -278,21 +278,28 @@ export function ChangeBars({
     if (!root || !scroll) return;
 
     const lineTotal = sourceLineCount(model.source);
-    const aligned =
-      surface === "document" && editor && projection && editor.state.doc.childCount !== projection.origins.length
-        ? alignVisualBlocks(
-            editorVisualBlocks(editor),
-            (projection.ast.children ?? []).map((node) => ({ emptyParagraph: isEmptyAstParagraph(node) }))
-          )
+    const projectedBlocks =
+      surface === "document" && projection
+        ? (projection.ast.children ?? []).map((node) => ({ emptyParagraph: isEmptyAstParagraph(node) }))
         : null;
+    let alignedDoc: Editor["state"]["doc"] | null = null;
+    let aligned: number[] | null = null;
     const mapMarkdown = (start: number, end: number): number[] => {
       if (!projection) return [];
       const projected = visualIndexesForBlocks(projection.origins, start, end);
-      if (!aligned) return projected;
-      return [...new Set(projected.map((index) => aligned[index] ?? index))];
+      const map = aligned;
+      if (!map) return projected;
+      return [...new Set(projected.map((index) => map[index] ?? index))];
     };
 
     const measure = () => {
+      if (surface === "document" && editor && projection && projectedBlocks && alignedDoc !== editor.state.doc) {
+        alignedDoc = editor.state.doc;
+        aligned =
+          alignedDoc.childCount !== projection.origins.length
+            ? alignVisualBlocks(editorVisualBlocks(editor), projectedBlocks)
+            : null;
+      }
       const rootBox = root.getBoundingClientRect();
       const sourceScroll = surface === "source" ? getSourceView()?.scrollDOM : null;
       const scroller = sourceScroll ?? scroll;
