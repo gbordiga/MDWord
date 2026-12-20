@@ -6,6 +6,8 @@ export const UI_SCALE_STEP = 0.1;
 export const DEFAULT_UI_SCALE = 1;
 export const UI_SCALE_STORAGE_KEY = "mdword-ui-scale";
 export const TITLEBAR_HEIGHT = 40;
+/** Narrowest desktop window that still shows the title-bar actions and a document tab. */
+export const DESKTOP_MIN_WIDTH = 500;
 
 export type UiScaleAction = "in" | "out" | "reset";
 
@@ -53,6 +55,27 @@ export function titleBarOverlayHeight(scale: number): number {
   return Math.round(TITLEBAR_HEIGHT * clampUiScale(scale));
 }
 
+export function desktopMinimumWidth(scale: number, captionWidth = 0, titlebarLeft = 0): number {
+  const chrome = Math.round(DESKTOP_MIN_WIDTH * clampUiScale(scale));
+  return chrome + Math.max(0, Math.round(captionWidth)) + Math.max(0, Math.round(titlebarLeft));
+}
+
+function readCssPx(name: string): number {
+  if (typeof document === "undefined") return 0;
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name);
+  const value = Number.parseFloat(raw);
+  return Number.isFinite(value) ? value : 0;
+}
+
+/** Keep the desktop window wide enough for the scaled title bar and any caption buttons. */
+export function syncDesktopMinimumWidth(): void {
+  const setMinimumWidth = getHost().app.setMinimumWidth;
+  if (!setMinimumWidth || typeof document === "undefined") return;
+  const scale = parseUiScale(document.documentElement.dataset.uiScale ?? null);
+  const width = desktopMinimumWidth(scale, readCssPx("--titlebar-caption-width"), readCssPx("--titlebar-area-left"));
+  void setMinimumWidth(width).catch(() => undefined);
+}
+
 export function applyUiScale(scale: number): number {
   const next = clampUiScale(scale);
   if (typeof document !== "undefined") {
@@ -68,5 +91,6 @@ export function applyUiScale(scale: number): number {
   }
   const overlay = getHost().app.setTitleBarOverlayHeight;
   if (overlay) void overlay(titleBarOverlayHeight(next)).catch(() => undefined);
+  syncDesktopMinimumWidth();
   return next;
 }

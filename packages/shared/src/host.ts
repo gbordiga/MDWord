@@ -180,6 +180,8 @@ export interface HostApi {
     };
     /** Desktop: keep overlay caption buttons as tall as the scaled title bar. */
     setTitleBarOverlayHeight?(height: number): Promise<void>;
+    /** Desktop: keep the window wide enough for the scaled title bar. */
+    setMinimumWidth?(width: number): Promise<void>;
     /** Desktop: the Omarchy palette for the window chrome, when the session has one. */
     omarchyTheme?: import("./omarchyTheme").OmarchyWindowTheme | null;
     getOmarchyTheme?(): Promise<import("./omarchyTheme").OmarchyWindowTheme | null>;

@@ -6,7 +6,7 @@ test("keeps the desktop chrome when the window is narrowed", async ({ page }) =>
   await expect(page.getByTestId("desktop-top-bar")).toBeVisible();
   await expect(page.getByTestId("ribbon-style")).toBeVisible();
 
-  await page.setViewportSize({ width: 900, height: 700 });
+  await page.setViewportSize({ width: 500, height: 700 });
 
   await expect(page.locator("html")).toHaveAttribute("data-chrome", "desktop");
   await expect(page.getByTestId("desktop-top-bar")).toBeVisible();
@@ -14,6 +14,20 @@ test("keeps the desktop chrome when the window is narrowed", async ({ page }) =>
   await expect(page.getByTestId("mobile-tab-bar")).toBeHidden();
   await expect(page.getByTestId("mobile-top-bar")).toBeHidden();
   await expect(page.getByTestId("page-rulers")).toBeVisible();
+  await expect(page.getByTestId("topbar-sidebar")).toBeVisible();
+  await expect(page.getByTestId("topbar-assistant")).toBeVisible();
+  const titlebar = await page.evaluate(() => {
+    const bar = document.querySelector("[data-testid='desktop-top-bar']");
+    const assistant = bar?.querySelector("[data-testid='topbar-assistant']")?.getBoundingClientRect();
+    const tabs = bar?.querySelector("[data-testid='document-tab-bar']")?.getBoundingClientRect();
+    return {
+      assistantRight: assistant?.right ?? 0,
+      tabWidth: tabs?.width ?? 0,
+      inner: window.innerWidth
+    };
+  });
+  expect(titlebar.assistantRight).toBeLessThanOrEqual(titlebar.inner);
+  expect(titlebar.tabWidth).toBeGreaterThan(40);
 
   const layout = await page.evaluate(() => {
     const inner = document.querySelector(".page-inner") as HTMLElement | null;
