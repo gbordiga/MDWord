@@ -72,7 +72,7 @@ export function settleUpdateCheck(input: {
  */
 export function pacmanOwnsFile(exitCode: number | null, stdout: string): boolean {
   if (exitCode !== 0) return false;
-  return stdout.split(/\r?\n/).some((line) => line.includes(" is owned by "));
+  return stdout.trim().length > 0;
 }
 
 /** True when `latest-linux.yml` names the pacman installer the updater downloads. */

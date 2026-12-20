@@ -47,7 +47,8 @@ function runningInstallOwnedByPacman(): boolean {
   }
   const result = spawnSync("pacman", ["-Qo", target], {
     encoding: "utf8",
-    timeout: 3000
+    timeout: 3000,
+    env: { ...process.env, LC_ALL: "C" }
   });
   pacmanOwned = pacmanOwnsFile(result.status, result.stdout ?? "");
   if (pacmanOwned) logUpdate("updater skipped: pacman owns this install");

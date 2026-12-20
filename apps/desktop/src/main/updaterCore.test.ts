@@ -91,11 +91,13 @@ describe("settleUpdateCheck", () => {
 describe("pacmanOwnsFile", () => {
   it("accepts a successful ownership query", () => {
     expect(pacmanOwnsFile(0, "/opt/MDWord/MDWord is owned by mdword 0.8.9-1\n")).toBe(true);
+    expect(pacmanOwnsFile(0, "/opt/MDWord/MDWord è di proprietà di mdword 0.8.9-1\n")).toBe(true);
   });
 
   it("rejects a path that no package owns", () => {
     expect(pacmanOwnsFile(1, "")).toBe(false);
     expect(pacmanOwnsFile(0, "")).toBe(false);
+    expect(pacmanOwnsFile(0, "   \n")).toBe(false);
     expect(pacmanOwnsFile(null, "/opt/MDWord/MDWord is owned by mdword 0.8.9-1\n")).toBe(false);
   });
 });
