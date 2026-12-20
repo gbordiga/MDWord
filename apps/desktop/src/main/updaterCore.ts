@@ -66,6 +66,15 @@ export function settleUpdateCheck(input: {
   return { state: "available", version: input.result.version };
 }
 
+/**
+ * True when `pacman -Qo` reports an owner for the running executable.
+ * A non-zero exit means no package owns that path, or pacman is unavailable.
+ */
+export function pacmanOwnsFile(exitCode: number | null, stdout: string): boolean {
+  if (exitCode !== 0) return false;
+  return stdout.trim().length > 0;
+}
+
 /** True when `latest-linux.yml` names the pacman installer the updater downloads. */
 export function linuxMetadataListsPacman(metadata: string, version: string): boolean {
   const file = `MDWord-${version}.pacman`;

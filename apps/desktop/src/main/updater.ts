@@ -1,11 +1,13 @@
 import { app, BrowserWindow } from "electron";
-import { existsSync, mkdirSync, appendFileSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, appendFileSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { autoUpdater } from "electron-updater";
 import { updateErrorReason, type UpdateStatus } from "@mdword/shared";
 import {
   linuxPackageKind,
   linuxUpdateBlockReason,
+  pacmanOwnsFile,
   settleUpdateCheck,
   type UpdateCheckResult
 } from "./updaterCore";
@@ -31,9 +33,31 @@ export function currentUpdateStatus(): UpdateStatus {
   return status;
 }
 
+let pacmanOwned: boolean | null = null;
+
+/** A pacman-owned executable is updated by the package manager, not GitHub. */
+function runningInstallOwnedByPacman(): boolean {
+  if (process.platform !== "linux") return false;
+  if (pacmanOwned !== null) return pacmanOwned;
+  let target = process.execPath;
+  try {
+    target = realpathSync(process.execPath);
+  } catch {
+    target = process.execPath;
+  }
+  const result = spawnSync("pacman", ["-Qo", target], {
+    encoding: "utf8",
+    timeout: 3000,
+    env: { ...process.env, LC_ALL: "C" }
+  });
+  pacmanOwned = pacmanOwnsFile(result.status, result.stdout ?? "");
+  if (pacmanOwned) logUpdate("updater skipped: pacman owns this install");
+  return pacmanOwned;
+}
+
 /** Packaged desktop builds can ask GitHub whether a newer release exists. */
 function supported(): boolean {
-  return app.isPackaged;
+  return app.isPackaged && !runningInstallOwnedByPacman();
 }
 
 function currentLinuxPackage() {
