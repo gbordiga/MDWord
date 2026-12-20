@@ -37,6 +37,12 @@ describe("Omarchy theme boot", () => {
     expect(css).toContain(".file\\:bg-\\[\\#eeeeee\\]::file-selector-button");
   });
 
+  it("keeps inactive Image, Table, and Callout tabs dimmer than the other ribbon tabs", () => {
+    const css = readFileSync(path.resolve(__dirname, "../app/omarchy-theme.css"), "utf8");
+    expect(css).toContain('[data-testid="ribbon-tabs"] button:disabled');
+    expect(css).toContain("opacity: 0.5");
+  });
+
   it("keeps --md-on-accent on disabled accent buttons unless they switch to disabled:bg-[#dedede]", () => {
     const css = readFileSync(path.resolve(__dirname, "../app/omarchy-theme.css"), "utf8");
     expect(css).not.toContain(".bg-accent.text-white:disabled");
