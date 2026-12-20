@@ -207,6 +207,19 @@ describe("Omarchy themed icons", () => {
     }
   });
 
+  it("draws the packaged icon with the Papercraft hash", async () => {
+    const packaged = await readFile(path.join(__dirname, "../../resources/icon.svg"), "utf8");
+    const papercraft = await readFile(
+      path.join(__dirname, "../../resources/omarchy-icons/papercraft/MDWord.svg.tpl"),
+      "utf8"
+    );
+    const polygons = [...papercraft.matchAll(/points="([^"]+)"/g)].map((match) => match[1]);
+    expect(polygons.length).toBeGreaterThan(0);
+    for (const points of polygons) expect(packaged).toContain(`points="${points}"`);
+    expect(packaged).toContain('transform="translate(0 8)"');
+    expect(packaged).not.toContain('rx="74"');
+  });
+
   it("leaves other desktops to the packaged icon install", async () => {
     const home = await tempHome();
     try {
