@@ -1,8 +1,13 @@
-/** Chrome font and text size read from an Omarchy session. */
+/** Chrome font, source font, and text size read from an Omarchy session. */
 export interface OmarchyChromeStyle {
+  /** Proportional interface family for the window chrome. */
   fontFamily: string;
+  /** Monospace family for Source. Null when fontconfig has no match. */
+  sourceFontFamily: string | null;
   baseSize: number;
 }
+
+export const OMARCHY_CHROME_FALLBACK_FONT = "Adwaita Sans";
 
 export const OMARCHY_CHROME_BASE_SIZE = 12;
 export const OMARCHY_CHROME_MIN_SIZE = 9;
@@ -16,13 +21,53 @@ export function isOmarchyChromeFontFamily(value: unknown): value is string {
 
 export function parseOmarchyChromeStyle(value: unknown): OmarchyChromeStyle | null {
   if (!value || typeof value !== "object") return null;
-  const record = value as { fontFamily?: unknown; baseSize?: unknown };
+  const record = value as { fontFamily?: unknown; sourceFontFamily?: unknown; baseSize?: unknown };
   if (!isOmarchyChromeFontFamily(record.fontFamily)) return null;
+  let sourceFontFamily: string | null = null;
+  if (record.sourceFontFamily != null) {
+    if (!isOmarchyChromeFontFamily(record.sourceFontFamily)) return null;
+    sourceFontFamily = record.sourceFontFamily;
+  }
   const baseSize = typeof record.baseSize === "number" ? record.baseSize : Number(record.baseSize);
   if (!Number.isInteger(baseSize) || baseSize < OMARCHY_CHROME_MIN_SIZE || baseSize > OMARCHY_CHROME_MAX_SIZE) {
     return null;
   }
-  return { fontFamily: record.fontFamily, baseSize };
+  return { fontFamily: record.fontFamily, sourceFontFamily, baseSize };
+}
+
+const GTK_FONT_STYLE = new Set([
+  "normal",
+  "regular",
+  "oblique",
+  "italic",
+  "bold",
+  "ultralight",
+  "light",
+  "medium",
+  "semibold",
+  "demibold",
+  "extrabold",
+  "ultrabold",
+  "black",
+  "thin",
+  "heavy",
+  "condensed",
+  "expanded"
+]);
+
+/** Family name from a GTK `font-name` value such as `'Adwaita Sans 11'`. */
+export function parseGtkFontFamily(value: string): string | null {
+  let text = value.trim();
+  if (text.length >= 2) {
+    const quote = text[0];
+    if ((quote === "'" || quote === '"') && text.endsWith(quote)) text = text.slice(1, -1).trim();
+  }
+  const parts = text.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return null;
+  if (/^\d+(?:\.\d+)?$/.test(parts[parts.length - 1]!)) parts.pop();
+  while (parts.length > 1 && GTK_FONT_STYLE.has(parts[parts.length - 1]!.toLowerCase())) parts.pop();
+  const family = parts.join(" ");
+  return isOmarchyChromeFontFamily(family) ? family : null;
 }
 
 /** `omarchy display text size` uses 12px as the desktop default. */

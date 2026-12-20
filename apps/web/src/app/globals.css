@@ -63,7 +63,7 @@ html[data-omarchy-chrome] .page-inner {
 }
 
 html[data-omarchy-chrome] {
-  --md-source-font: var(--md-chrome-font);
+  --md-source-font: var(--md-omarchy-source-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
 }
 
 /* Hyprland rounds the window; chrome controls follow that radius. */
