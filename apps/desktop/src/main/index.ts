@@ -29,6 +29,7 @@ import { registerAssistantIpc } from "./assistant";
 import {
   PRINT_PREVIEW_CLOSE_URL,
   PRINT_PREVIEW_PRINT_URL,
+  createPrintJobCoordinator,
   printCanceled,
   printPreviewAction,
   usesSystemPrintDialog
@@ -51,7 +52,7 @@ const isDev = !app.isPackaged;
 let pendingPrintHtml: string | null = null;
 let printWindow: BrowserWindow | null = null;
 let allowPrintWindowClose = false;
-let finishPrintPreview: ((action: "print" | "close" | "cancel") => void) | null = null;
+const printJobs = createPrintJobCoordinator();
 
 const PRINT_PREVIEW_SCRIPT = `(() => {
   if (document.getElementById("mdword-print-preview-bar")) return true;
@@ -148,26 +149,16 @@ function getPrintWindow(): BrowserWindow {
     const action = printPreviewAction(url);
     if (action) {
       event.preventDefault();
-      finishPrintPreview?.(action);
+      printJobs.finishPreview(action);
       return;
     }
     if (!url.startsWith("mdword://app/__print.html")) event.preventDefault();
   });
   printWindow.on("closed", () => {
-    finishPrintPreview?.("cancel");
+    printJobs.finishPreview("cancel");
     printWindow = null;
   });
   return printWindow;
-}
-
-function waitForPrintPreview(win: BrowserWindow): Promise<"print" | "cancel"> {
-  return new Promise((resolve) => {
-    finishPrintPreview = (action) => {
-      finishPrintPreview = null;
-      resolve(action === "print" ? "print" : "cancel");
-    };
-    if (win.isDestroyed()) finishPrintPreview("cancel");
-  });
 }
 
 function placePrintPreview(win: BrowserWindow): void {
@@ -1026,25 +1017,27 @@ function registerIpc(): void {
       })
       .parse(payload);
     const defaultPath = pdfDefaultPath(parsed.suggestedName, parsed.sourcePath ?? undefined);
-    pendingPrintHtml = parsed.html;
-    try {
-      const win = getPrintWindow();
-      // Generate the PDF while the user picks a path — the save dialog was the
-      // main perceived delay because it previously opened only after printToPDF.
-      const pdfPromise = renderPrintPdf(win);
-      const saveOptions = {
-        filters: [{ name: "PDF", extensions: ["pdf"] }],
-        defaultPath
-      };
-      const save = mainWindow
-        ? await dialog.showSaveDialog(mainWindow, saveOptions)
-        : await dialog.showSaveDialog(saveOptions);
-      const pdf = await pdfPromise;
-      if (!save.canceled && save.filePath) await fs.writeFile(save.filePath, pdf);
-      return pdf;
-    } finally {
-      pendingPrintHtml = null;
-    }
+    return printJobs.run(async () => {
+      pendingPrintHtml = parsed.html;
+      try {
+        const win = getPrintWindow();
+        // Generate the PDF while the user picks a path — the save dialog was the
+        // main perceived delay because it previously opened only after printToPDF.
+        const pdfPromise = renderPrintPdf(win);
+        const saveOptions = {
+          filters: [{ name: "PDF", extensions: ["pdf"] }],
+          defaultPath
+        };
+        const save = mainWindow
+          ? await dialog.showSaveDialog(mainWindow, saveOptions)
+          : await dialog.showSaveDialog(saveOptions);
+        const pdf = await pdfPromise;
+        if (!save.canceled && save.filePath) await fs.writeFile(save.filePath, pdf);
+        return pdf;
+      } finally {
+        pendingPrintHtml = null;
+      }
+    });
   });
 
   ipcMain.handle("export.docx", async (_e, payload: unknown) => {
@@ -1079,7 +1072,6 @@ function registerIpc(): void {
         pageHeightMicrons: z.number().optional()
       })
       .parse(payload);
-    pendingPrintHtml = parsed.html;
     const pageSize =
       parsed.pageWidthMicrons && parsed.pageHeightMicrons
         ? { width: parsed.pageWidthMicrons, height: parsed.pageHeightMicrons }
@@ -1087,43 +1079,48 @@ function registerIpc(): void {
     const options: Electron.WebContentsPrintOptions = usesSystemPrintDialog(process.platform)
       ? {}
       : { silent: false, printBackground: true, ...(pageSize ? { pageSize } : {}) };
-    let win: BrowserWindow | null = null;
-    let showedPrintWindow = false;
-    const preventClose = (event: Electron.Event) => {
-      if (!allowPrintWindowClose) event.preventDefault();
-    };
-    try {
-      win = getPrintWindow();
-      await loadPrintDocument(win);
-      const title = sanitizeExportFileName(parsed.suggestedName?.replace(/\.pdf$/i, "") || "document");
-      await win.webContents.executeJavaScript(
-        `document.title = ${JSON.stringify(title)}`
-      );
-      if (process.platform === "linux") {
-        placePrintPreview(win);
-        await win.webContents.executeJavaScript(PRINT_PREVIEW_SCRIPT);
-        win.show();
-        win.focus();
-        showedPrintWindow = true;
-        const choice = await waitForPrintPreview(win);
-        if (choice !== "print" || win.isDestroyed()) return;
+    return printJobs.run(async ({ isSuperseded }) => {
+      pendingPrintHtml = parsed.html;
+      let win: BrowserWindow | null = null;
+      let showedPrintWindow = false;
+      const preventClose = (event: Electron.Event) => {
+        if (!allowPrintWindowClose) event.preventDefault();
+      };
+      try {
+        win = getPrintWindow();
+        await loadPrintDocument(win);
+        const title = sanitizeExportFileName(parsed.suggestedName?.replace(/\.pdf$/i, "") || "document");
         await win.webContents.executeJavaScript(
-          `document.getElementById("mdword-print-preview-bar")?.remove(); document.body.style.paddingTop = "";`
+          `document.title = ${JSON.stringify(title)}`
         );
-        allowPrintWindowClose = false;
-        win.on("close", preventClose);
+        if (process.platform === "linux") {
+          if (isSuperseded()) return;
+          placePrintPreview(win);
+          await win.webContents.executeJavaScript(PRINT_PREVIEW_SCRIPT);
+          if (isSuperseded()) return;
+          win.show();
+          win.focus();
+          showedPrintWindow = true;
+          const choice = await printJobs.waitForPreview(win.isDestroyed());
+          if (choice !== "print" || win.isDestroyed()) return;
+          await win.webContents.executeJavaScript(
+            `document.getElementById("mdword-print-preview-bar")?.remove(); document.body.style.paddingTop = "";`
+          );
+          allowPrintWindowClose = false;
+          win.on("close", preventClose);
+        }
+        // Keep the print document available until the dialog closes. Clearing it
+        // earlier makes a reload during printing return "No print document".
+        await printWithDialog(win, options);
+      } finally {
+        if (win && !win.isDestroyed()) {
+          win.off("close", preventClose);
+          if (showedPrintWindow) win.hide();
+          if (!mainWindow) win.close();
+        }
+        pendingPrintHtml = null;
       }
-      // Keep the print document available until the dialog closes. Clearing it
-      // earlier makes a reload during printing return "No print document".
-      await printWithDialog(win, options);
-    } finally {
-      if (win && !win.isDestroyed()) {
-        win.off("close", preventClose);
-        if (showedPrintWindow) win.hide();
-        if (!mainWindow) win.close();
-      }
-      pendingPrintHtml = null;
-    }
+    });
   });
 
   ipcMain.handle("shell.openExternal", async (_e, url: unknown) => {
