@@ -198,7 +198,7 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
           );
         })}
       </RibbonScroller>
-      <RibbonScroller className="gap-1 bg-[#f6f6f6] px-2 py-1.5" testId="ribbon-tools">
+      <RibbonScroller key={ribbon} className="gap-1 bg-[#f6f6f6] px-2 py-1.5" testId="ribbon-tools">
         {ribbon === "file" && (
           <>
             <Btn title="New" shortcut="new" onClick={() => confirmIfDirty(() => actions.newDocument())} disabled={fileBusy}>
