@@ -395,11 +395,13 @@ function VisualEditorCanvas({
     const page = pageRef.current;
     if (!scroll || !page) return;
     const update = () => {
-      const sr = scroll.getBoundingClientRect();
+      const root = changeRootRef.current;
+      if (!root) return;
+      const rr = root.getBoundingClientRect();
       const pr = page.getBoundingClientRect();
       setRulerBox({
-        x: pr.left - sr.left,
-        y: pr.top - sr.top,
+        x: pr.left - rr.left,
+        y: pr.top - rr.top,
         w: pr.width,
         h: pr.height
       });
@@ -413,6 +415,8 @@ function VisualEditorCanvas({
     ro.observe(page);
     const layout = layoutRef.current;
     if (layout) ro.observe(layout);
+    const root = changeRootRef.current;
+    if (root) ro.observe(root);
     return () => {
       scroll.removeEventListener("scroll", update);
       window.removeEventListener("resize", rafUpdate);
@@ -435,7 +439,7 @@ function VisualEditorCanvas({
       <div
         ref={scrollRef}
         data-testid="page-scroll"
-        className="page-scroll absolute inset-0 overflow-auto overscroll-contain px-2 py-3 [scroll-padding-top:12px] chrome-desktop:pb-8 chrome-desktop:pr-4 chrome-desktop:pl-[38px] chrome-desktop:pt-[46px] chrome-desktop:[scroll-padding-left:36px] chrome-desktop:[scroll-padding-top:44px]"
+        className="page-scroll absolute inset-0 overflow-auto overscroll-contain px-2 py-3 [scroll-padding-top:12px] chrome-desktop:pb-8 chrome-desktop:pr-4 chrome-desktop:pl-4 chrome-desktop:pt-6 chrome-desktop:[scroll-padding-left:14px] chrome-desktop:[scroll-padding-top:22px]"
       >
       <div ref={layoutRef}>
       <FrontmatterInline width={metrics.widthPx * scale} />
