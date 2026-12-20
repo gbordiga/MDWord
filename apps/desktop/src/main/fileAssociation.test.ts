@@ -1,12 +1,14 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   bundleIsDefault,
   defaultAppsSettingsPlan,
+  desktopExecBinary,
   desktopFileIsDefault,
   installLinuxAppIcons,
+  isGeneratedMdwordDesktop,
   isAssociatedProgId,
   linuxDesktopEntry,
   linuxMimePackageXml,
@@ -18,7 +20,8 @@ import {
   markdownOpenCommand,
   MARKDOWN_ASSOCIATION_PROG_ID,
   parseRegSz,
-  quoteDesktopExec
+  quoteDesktopExec,
+  syncLinuxDesktopEntry
 } from "./fileAssociation";
 
 describe("markdown file association helpers", () => {
@@ -81,6 +84,7 @@ describe("markdown file association helpers", () => {
     expect(linuxSettingsCommands({ XDG_CURRENT_DESKTOP: "KDE" })[0]?.command).toBe("kcmshell6");
     expect(linuxSettingsCommands({ XDG_CURRENT_DESKTOP: "XFCE" })[0]?.command).toBe("xfce4-mime-settings");
     expect(linuxSettingsCommands({ XDG_CURRENT_DESKTOP: "GNOME" })[0]?.args).toEqual(["default-apps"]);
+    expect(linuxSettingsCommands({ XDG_CURRENT_DESKTOP: "Hyprland" })).toEqual([]);
     const plan = defaultAppsSettingsPlan("linux", { XDG_CURRENT_DESKTOP: "ubuntu:GNOME" });
     expect(plan?.kind).toBe("commands");
   });
@@ -96,8 +100,13 @@ describe("markdown file association helpers", () => {
     const entry = linuxDesktopEntry("/opt/MDWord/mdword", "/opt/MDWord/icon.png");
     expect(entry).toContain("Exec=/opt/MDWord/mdword %f");
     expect(entry).toContain("MimeType=text/markdown;text/x-markdown;");
+    expect(entry).toContain("Categories=Office;WordProcessor;");
     expect(entry).toContain("StartupWMClass=mdword");
     expect(entry).toContain("Icon=/opt/MDWord/icon.png");
+    expect(desktopExecBinary(entry)).toBe("/opt/MDWord/mdword");
+    expect(desktopExecBinary('Exec="/opt/MD Word/MDWord" %F\n')).toBe("/opt/MD Word/MDWord");
+    expect(isGeneratedMdwordDesktop(entry)).toBe(true);
+    expect(isGeneratedMdwordDesktop(entry.replace("Name=MDWord", "Name=Notes"))).toBe(false);
     expect(linuxDesktopEntry("/opt/MDWord/mdword", LINUX_ICON_NAME)).toContain("Icon=MDWord");
     expect(linuxDesktopEntry("/opt/MDWord/mdword", LINUX_ICON_NAME)).not.toContain(".ico");
     expect(entry).not.toContain(".md");
@@ -118,6 +127,58 @@ describe("markdown file association helpers", () => {
       await expect(readFile(path.join(dataHome, "icons", "hicolor", "index.theme"), "utf8")).rejects.toThrow();
     } finally {
       await rm(dataHome, { recursive: true, force: true });
+    }
+  });
+
+  it("leaves the packaged desktop entry in place and drops an earlier user copy", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "mdword-desktop-"));
+    const dataHome = path.join(root, "share");
+    const exe = path.join(root, "MDWord");
+    const systemDesktop = path.join(root, "mdword.desktop");
+    const userDesktop = path.join(dataHome, "applications", "mdword.desktop");
+    try {
+      await writeFile(exe, "");
+      await writeFile(systemDesktop, linuxDesktopEntry(exe, "MDWord"));
+      await mkdir(path.dirname(userDesktop), { recursive: true });
+      await writeFile(userDesktop, linuxDesktopEntry(exe, "MDWord"));
+      await expect(
+        syncLinuxDesktopEntry({ exePath: exe, dataHome, systemDesktopFiles: [systemDesktop] })
+      ).resolves.toBe("system");
+      await expect(readFile(userDesktop, "utf8")).rejects.toThrow();
+
+      await writeFile(userDesktop, linuxDesktopEntry(exe, "MDWord").replace("Name=MDWord", "Name=My MDWord"));
+      await expect(
+        syncLinuxDesktopEntry({ exePath: exe, dataHome, systemDesktopFiles: [systemDesktop] })
+      ).resolves.toBe("system");
+      await expect(readFile(userDesktop, "utf8")).resolves.toContain("Name=My MDWord");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("writes a user desktop entry when no system entry launches this binary", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "mdword-desktop-"));
+    const dataHome = path.join(root, "share");
+    const exe = path.join(root, "MDWord");
+    const other = path.join(root, "other");
+    const systemDesktop = path.join(root, "mdword.desktop");
+    try {
+      await writeFile(exe, "");
+      await writeFile(other, "");
+      await writeFile(systemDesktop, linuxDesktopEntry(other, "MDWord"));
+      await expect(
+        syncLinuxDesktopEntry({
+          exePath: exe,
+          iconPath: "MDWord",
+          dataHome,
+          systemDesktopFiles: [systemDesktop]
+        })
+      ).resolves.toBe("user");
+      const written = await readFile(path.join(dataHome, "applications", "mdword.desktop"), "utf8");
+      expect(written).toContain(`Exec=${exe} %f`);
+      expect(written).toContain("StartupWMClass=mdword");
+    } finally {
+      await rm(root, { recursive: true, force: true });
     }
   });
 
