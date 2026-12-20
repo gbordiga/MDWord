@@ -38,7 +38,7 @@ test("numbered lists, quotes and links are visible as formatted blocks", async (
   const link = prose.locator('a.md-link, a[href="https://example.com"]');
   await expect(link).toBeVisible();
   const color = await link.evaluate((el) => getComputedStyle(el).color);
-  expect(color).toMatch(/rgb\(29,\s*78,\s*216\)/);
+  expect(color).toMatch(/rgb\(37,\s*99,\s*235\)/);
   const decoration = await link.evaluate((el) => getComputedStyle(el).textDecorationLine);
   expect(decoration).toContain("underline");
 });
