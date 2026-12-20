@@ -104,25 +104,12 @@ function getPrintWindow(): BrowserWindow {
   return printWindow;
 }
 
-function printWhenDialogStarts(
+function printWithDialog(
   win: BrowserWindow,
-  options: Electron.WebContentsPrintOptions,
-  onDone: () => void
+  options: Electron.WebContentsPrintOptions
 ): Promise<void> {
   return new Promise((resolve, reject) => {
-    let settled = false;
-    // The print callback runs when the job finishes or is cancelled. Resolve
-    // once the dialog has had time to open, so the editor is not blocked.
-    const timer = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      resolve();
-    }, 750);
     win.webContents.print(options, (success, failureReason) => {
-      onDone();
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
       const reason = failureReason ?? "";
       if (success || printCanceled(reason)) resolve();
       else reject(new Error(reason || "Print failed"));
@@ -990,22 +977,27 @@ function registerIpc(): void {
     const options: Electron.WebContentsPrintOptions = usesSystemPrintDialog(process.platform)
       ? {}
       : { silent: false, printBackground: true, ...(pageSize ? { pageSize } : {}) };
-    let dialogStarted = false;
+    let win: BrowserWindow | null = null;
+    let showedPrintWindow = false;
     try {
-      const win = getPrintWindow();
+      win = getPrintWindow();
       await loadPrintDocument(win);
       const title = sanitizeExportFileName(parsed.suggestedName?.replace(/\.pdf$/i, "") || "document");
       await win.webContents.executeJavaScript(
         `document.title = ${JSON.stringify(title)}`
       );
+      if (process.platform === "linux") {
+        win.showInactive();
+        showedPrintWindow = true;
+      }
       // Keep the print document available until the dialog closes. Clearing it
       // earlier makes a reload during printing return "No print document".
-      await printWhenDialogStarts(win, options, () => {
-        pendingPrintHtml = null;
-      });
-      dialogStarted = true;
+      await printWithDialog(win, options);
     } finally {
-      if (!dialogStarted) pendingPrintHtml = null;
+      if (showedPrintWindow && win && !win.isDestroyed()) {
+        win.hide();
+      }
+      pendingPrintHtml = null;
     }
   });
 
