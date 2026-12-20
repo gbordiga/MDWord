@@ -73,8 +73,8 @@ function MenuItem({
       disabled={disabled}
       aria-checked={checked}
       className={cn(
-        "flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] disabled:cursor-not-allowed disabled:text-[#98a2b3] disabled:hover:bg-transparent",
-        danger ? "text-[#b42318] hover:bg-[#fef3f2]" : "text-[#1c1f24] hover:bg-[#f2f4f7]"
+        "flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] disabled:cursor-not-allowed disabled:text-[#9a9a9a] disabled:hover:bg-transparent",
+        danger ? "text-[#b42318] hover:bg-[#fef3f2]" : "text-[#2b2b2b] hover:bg-[#f2f2f2]"
       )}
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
@@ -84,24 +84,24 @@ function MenuItem({
         aria-hidden
         className={cn(
           "shrink-0",
-          disabled ? "text-[#98a2b3]" : danger ? "text-[#b42318]" : checked ? "text-accent" : "text-[#667085]"
+          disabled ? "text-[#9a9a9a]" : danger ? "text-[#b42318]" : checked ? "text-accent" : "text-[#6e6e6e]"
         )}
       />
       <span className="min-w-0 flex-1">{label}</span>
       {checked ? (
-        <span aria-hidden className="text-[11px] text-[#667085]">
+        <span aria-hidden className="text-[11px] text-[#6e6e6e]">
           ✓
         </span>
       ) : null}
       {shortcut ? (
-        <kbd className="shrink-0 text-[11px] font-normal text-[#667085]">{shortcut}</kbd>
+        <kbd className="shrink-0 text-[11px] font-normal text-[#6e6e6e]">{shortcut}</kbd>
       ) : null}
     </button>
   );
 }
 
 function Sep() {
-  return <div className="my-1 border-t border-[#e4e7ec]" />;
+  return <div className="my-1 border-t border-[#e7e7e7]" />;
 }
 
 export function EditorContextMenu() {
@@ -318,7 +318,7 @@ export function EditorContextMenu() {
       role="menu"
       data-testid="editor-context-menu"
       data-kind={kind}
-      className="fixed z-[70] min-w-56 rounded-lg border border-[#e4e7ec] bg-white py-1 shadow-[0_8px_24px_rgb(16_24_40_/_18%)]"
+      className="md-ui-scale fixed z-[70] min-w-56 rounded-lg border border-[#e7e7e7] bg-white py-1 shadow-[0_8px_24px_rgb(16_24_40_/_18%)]"
       style={{ left: contextMenu.x, top: contextMenu.y }}
     >
       {items}

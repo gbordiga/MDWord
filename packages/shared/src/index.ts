@@ -9,6 +9,7 @@ export * from "./constants";
 export * from "./wikilink";
 export * from "./title";
 export * from "./lineDiff";
+export * from "./changeHunks";
 export * from "./workspaceList";
 export * from "./recentFiles";
 export * from "./updates";

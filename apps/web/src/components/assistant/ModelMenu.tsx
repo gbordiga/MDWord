@@ -92,7 +92,7 @@ export function ModelMenu({ disabled = false }: { disabled?: boolean }) {
       title={id}
       className={cn(
         "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px]",
-        selected ? "bg-[#f2f4f7] text-[#1c1f24]" : "text-[#344054] hover:bg-[#f9fafb]"
+        selected ? "bg-[#f2f2f2] text-[#2b2b2b]" : "text-[#404040] hover:bg-[#f7f7f7]"
       )}
       onClick={() => {
         pick();
@@ -117,7 +117,7 @@ export function ModelMenu({ disabled = false }: { disabled?: boolean }) {
   };
 
   const heading = (label: string) => (
-    <div className="px-2 pb-0.5 pt-2 text-[10px] font-medium uppercase tracking-wide text-[#98a2b3]">{label}</div>
+    <div className="px-2 pb-0.5 pt-2 text-[10px] font-medium uppercase tracking-wide text-[#9a9a9a]">{label}</div>
   );
 
   const textRows = (() => {
@@ -140,8 +140,8 @@ export function ModelMenu({ disabled = false }: { disabled?: boolean }) {
         disabled={disabled}
         title={t("panel.model.title")}
         className={cn(
-          "flex h-7 max-w-full items-center gap-1 rounded-full px-2 text-[11px] text-[#475467] hover:bg-[#f2f4f7] disabled:opacity-40",
-          open && "bg-[#f2f4f7]"
+          "flex h-7 max-w-full items-center gap-1 rounded-full px-2 text-[11px] text-[#5c5c5c] hover:bg-[#f2f2f2] disabled:opacity-40",
+          open && "bg-[#f2f2f2]"
         )}
         onClick={() => setOpen((v) => !v)}
       >
@@ -153,7 +153,7 @@ export function ModelMenu({ disabled = false }: { disabled?: boolean }) {
           role="dialog"
           aria-label={t("panel.model.title")}
           data-testid="assistant-model-menu"
-          className="absolute bottom-9 left-0 z-20 w-[min(19rem,calc(100vw-2rem))] rounded-xl border border-[#e4e7ec] bg-white p-1.5 shadow-lg"
+          className="absolute bottom-9 left-0 z-20 w-[min(19rem,calc(100vw-2rem))] rounded-xl border border-[#e7e7e7] bg-white p-1.5 shadow-lg"
           onKeyDown={(e) => {
             if (e.key === "Escape") {
               e.stopPropagation();
@@ -161,7 +161,7 @@ export function ModelMenu({ disabled = false }: { disabled?: boolean }) {
             }
           }}
         >
-          <div role="tablist" className="flex gap-0.5 rounded-lg bg-[#f2f4f7] p-0.5">
+          <div role="tablist" className="flex gap-0.5 rounded-lg bg-[#f2f2f2] p-0.5">
             {(["text", "image"] as const).map((k) => (
               <button
                 key={k}
@@ -171,7 +171,7 @@ export function ModelMenu({ disabled = false }: { disabled?: boolean }) {
                 data-testid={`assistant-model-tab-${k}`}
                 className={cn(
                   "flex-1 rounded-md px-2 py-1 text-[11px] font-medium",
-                  kind === k ? "bg-white text-[#1c1f24] shadow-sm" : "text-[#667085] hover:text-[#344054]"
+                  kind === k ? "bg-white text-[#2b2b2b] shadow-sm" : "text-[#6e6e6e] hover:text-[#404040]"
                 )}
                 onClick={() => {
                   setKind(k);
@@ -183,13 +183,13 @@ export function ModelMenu({ disabled = false }: { disabled?: boolean }) {
             ))}
           </div>
           <div className="relative mt-1.5">
-            <Search size={12} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[#98a2b3]" aria-hidden />
+            <Search size={12} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[#9a9a9a]" aria-hidden />
             <input
               autoFocus
               type="search"
               aria-label={t("settings.model.search")}
               placeholder={t("settings.model.search")}
-              className="w-full rounded-md bg-[#f9fafb] py-1.5 pl-6 pr-2 text-[12px] text-[#1c1f24] placeholder:text-[#98a2b3] focus:outline-none focus:ring-1 focus:ring-accent"
+              className="w-full rounded-md bg-[#f7f7f7] py-1.5 pl-6 pr-2 text-[12px] text-[#2b2b2b] placeholder:text-[#9a9a9a] focus:outline-none focus:ring-1 focus:ring-accent"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -215,14 +215,14 @@ export function ModelMenu({ disabled = false }: { disabled?: boolean }) {
                 {imageRows.map((m) => imageRow(m))}
               </div>
             )}
-            {empty ? <p className="px-2 py-3 text-[11px] text-[#667085]">{t("settings.model.empty")}</p> : null}
+            {empty ? <p className="px-2 py-3 text-[11px] text-[#6e6e6e]">{t("settings.model.empty")}</p> : null}
           </div>
           {kind === "text" ? (
-            <div className="mt-1.5 border-t border-[#f2f4f7] pt-1.5">
-              <div className="px-1 pb-1 text-[10px] font-medium uppercase tracking-wide text-[#98a2b3]">
+            <div className="mt-1.5 border-t border-[#f2f2f2] pt-1.5">
+              <div className="px-1 pb-1 text-[10px] font-medium uppercase tracking-wide text-[#9a9a9a]">
                 {t("settings.reasoning")}
               </div>
-              <div role="radiogroup" aria-label={t("settings.reasoning")} className="flex gap-0.5 rounded-lg bg-[#f2f4f7] p-0.5">
+              <div role="radiogroup" aria-label={t("settings.reasoning")} className="flex gap-0.5 rounded-lg bg-[#f2f2f2] p-0.5">
                 {REASONING_ORDER.filter((choice) => reasoningChoices(suggestedCurrent).includes(choice)).map((choice) => {
                   const selected = effectiveReasoning(effort, suggestedCurrent) === choice;
                   return (
@@ -234,7 +234,7 @@ export function ModelMenu({ disabled = false }: { disabled?: boolean }) {
                       data-testid={`assistant-reasoning-${choice}`}
                       className={cn(
                         "flex-1 truncate rounded-md px-1 py-1 text-[11px]",
-                        selected ? "bg-white font-medium text-[#1c1f24] shadow-sm" : "text-[#667085] hover:text-[#344054]"
+                        selected ? "bg-white font-medium text-[#2b2b2b] shadow-sm" : "text-[#6e6e6e] hover:text-[#404040]"
                       )}
                       onClick={() => updateSettings({ reasoningEffort: parseReasoningEffort(choice) })}
                     >

@@ -88,7 +88,7 @@ function FileTypeIcon({
   if (["yml", "yaml", "html", "css", "js", "ts", "mjs", "cjs"].includes(ext)) {
     return <FileCode size={16} className={cn(cls, "text-violet-700")} aria-hidden />;
   }
-  return <File size={16} className={cn(cls, "text-[#667085]")} aria-hidden />;
+  return <File size={16} className={cn(cls, "text-[#6e6e6e]")} aria-hidden />;
 }
 
 function TreeRow({
@@ -141,8 +141,8 @@ function TreeRow({
   const rowClass = cn(
     "flex w-full min-h-7 items-center gap-1.5 rounded-md py-0.5 pr-1.5 text-left touch-manipulation",
     selected
-      ? "bg-[#e8eefc] font-medium text-accent"
-      : "text-[#1c1f24] hover:bg-[#f2f4f7]"
+      ? "bg-[#ececec] font-medium text-accent"
+      : "text-[#2b2b2b] hover:bg-[#f2f2f2]"
   );
 
   return (
@@ -171,9 +171,9 @@ function TreeRow({
         >
           {node.isDirectory ? (
             open ? (
-              <ChevronDown size={14} className="shrink-0 text-[#667085]" aria-hidden />
+              <ChevronDown size={14} className="shrink-0 text-[#6e6e6e]" aria-hidden />
             ) : (
-              <ChevronRight size={14} className="shrink-0 text-[#667085]" aria-hidden />
+              <ChevronRight size={14} className="shrink-0 text-[#6e6e6e]" aria-hidden />
             )
           ) : (
             <span className="inline-block w-3.5 shrink-0" />
@@ -188,7 +188,7 @@ function TreeRow({
           data-kind="file"
           title={`${node.name} cannot be opened in MDWord`}
           style={{ paddingLeft }}
-          className={cn(rowClass, "cursor-default text-[#667085]")}
+          className={cn(rowClass, "cursor-default text-[#6e6e6e]")}
           onContextMenu={(event) => onContextMenu(event, target)}
         >
           <span className="inline-block w-3.5 shrink-0" />
@@ -234,7 +234,7 @@ function ToolbarButton({
       aria-label={title}
       data-testid={testId}
       onClick={onClick}
-      className="inline-flex h-11 w-11 items-center justify-center rounded-md text-[#344054] hover:bg-[#f2f4f7] hover:text-[#1c1f24] lg:h-8 lg:w-8"
+      className="inline-flex h-11 w-11 items-center justify-center rounded-md text-[#404040] hover:bg-[#f2f2f2] hover:text-[#2b2b2b] chrome-desktop:h-8 chrome-desktop:w-8"
     >
       {children}
     </button>
@@ -299,10 +299,10 @@ function FileContextMenu({
       data-testid={`workspace-menu-${action}`}
       disabled={disabled}
       className={cn(
-        "flex w-full items-center px-3 py-2 text-left text-[13px] disabled:cursor-not-allowed disabled:text-[#98a2b3] disabled:hover:bg-transparent",
+        "flex w-full items-center px-3 py-2 text-left text-[13px] disabled:cursor-not-allowed disabled:text-[#9a9a9a] disabled:hover:bg-transparent",
         action === "delete"
           ? "text-[#b42318] hover:bg-[#fef3f2]"
-          : "text-[#1c1f24] hover:bg-[#f2f4f7]"
+          : "text-[#2b2b2b] hover:bg-[#f2f2f2]"
       )}
       onClick={() => {
         if (disabled) return;
@@ -318,16 +318,16 @@ function FileContextMenu({
       ref={ref}
       role="menu"
       data-testid="workspace-context-menu"
-      className="fixed z-[70] min-w-44 rounded-lg border border-[#e4e7ec] bg-white py-1 shadow-[0_8px_24px_rgb(16_24_40_/_18%)]"
+      className="md-ui-scale fixed z-[70] min-w-44 rounded-lg border border-[#e7e7e7] bg-white py-1 shadow-[0_8px_24px_rgb(16_24_40_/_18%)]"
       style={{ left: x, top: y }}
     >
       {item("file", "New file")}
       {item("folder", "New folder")}
-      <div className="my-1 border-t border-[#e4e7ec]" />
+      <div className="my-1 border-t border-[#e7e7e7]" />
       {item("rename", "Rename", Boolean(target.isRoot))}
       {item("copy", "Copy", Boolean(target.isRoot))}
       {item("paste", "Paste", !canPaste)}
-      <div className="my-1 border-t border-[#e4e7ec]" />
+      <div className="my-1 border-t border-[#e7e7e7]" />
       {item("delete", "Delete", Boolean(target.isRoot))}
     </div>,
     document.body
@@ -509,11 +509,11 @@ export function FileTree({
       data-testid="workspace-files"
       onContextMenu={(event) => openMenu(event, rootTarget)}
     >
-      <div className="sticky top-0 z-10 -mx-2 mb-1 border-b border-[#eef2f6] bg-white px-2 pb-1.5">
+      <div className="sticky top-0 z-10 -mx-2 mb-1 border-b border-[#eeeeee] bg-white px-2 pb-1.5">
         <div className="flex items-center gap-0.5">
           <div
             data-testid="workspace-root"
-            className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-1 text-[12px] font-medium tracking-tight text-[#344054]"
+            className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-1 text-[12px] font-medium tracking-tight text-[#404040]"
             title={root}
             onContextMenu={(event) => openMenu(event, rootTarget)}
           >
@@ -544,7 +544,7 @@ export function FileTree({
         </div>
       </div>
       {tree.length === 0 ? (
-        <p className="p-2 text-[#667085]">This project is empty.</p>
+        <p className="p-2 text-[#6e6e6e]">This project is empty.</p>
       ) : (
         <ul role="tree" aria-label={`Files in ${workspaceFolderName(root)}`}>
           {tree.map((node) => (
@@ -625,7 +625,7 @@ export function FileTree({
           </DialogButton>
         }
       >
-        <p className="text-[13px] text-[#344054]">{error}</p>
+        <p className="text-[13px] text-[#404040]">{error}</p>
       </Dialog>
       <Dialog
         open={Boolean(pendingDelete)}
@@ -643,7 +643,7 @@ export function FileTree({
           </>
         }
       >
-        <p className="text-[13px] text-[#344054]">
+        <p className="text-[13px] text-[#404040]">
           {pendingDelete?.isDirectory
             ? `Delete “${pendingDelete.name}” and everything inside it?`
             : `Delete “${pendingDelete?.name}”?`}

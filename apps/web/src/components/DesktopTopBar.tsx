@@ -38,8 +38,8 @@ function QuickBtn({
       aria-pressed={pressed}
       data-testid={testId}
       disabled={disabled || busy}
-      className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-[#344054] hover:bg-[#f2f4f7] disabled:cursor-not-allowed disabled:opacity-40 ${
-        pressed ? "bg-[#e8eefc] text-accent" : ""
+      className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-[#404040] hover:bg-[#f2f2f2] disabled:cursor-not-allowed disabled:opacity-40 ${
+        pressed ? "bg-[#ececec] text-[#2b2b2b]" : ""
       }`}
       onClick={onClick}
     >
@@ -64,11 +64,11 @@ export function DesktopTopBar() {
   return (
     <header
       data-testid="desktop-top-bar"
-      className="md-titlebar hidden w-full shrink-0 border-b border-[#e4e7ec] bg-white lg:flex"
+      className="md-titlebar md-ui-scale hidden w-full shrink-0 border-b border-[#e7e7e7] bg-[#f6f6f6] chrome-desktop:flex"
     >
       <div className="md-titlebar-drag">
-        <span className="shrink-0 text-[13px] font-semibold tracking-tight text-[#1c1f24]">MDWord</span>
-        <span className="h-4 w-px shrink-0 bg-[#e4e7ec]" aria-hidden />
+        <span className="shrink-0 text-[13px] font-semibold tracking-tight text-[#2b2b2b]">MDWord</span>
+        <span className="h-4 w-px shrink-0 bg-[#e7e7e7]" aria-hidden />
         <div className="flex shrink-0 items-center gap-0.5" data-testid="topbar-quick">
           <QuickBtn title="New" shortcut="new" testId="topbar-new" disabled={fileBusy} onClick={() => confirmIfDirty(() => useApp.getState().newDocument())}>
             <FilePlus size={14} />
@@ -84,14 +84,14 @@ export function DesktopTopBar() {
           >
             <Save size={14} />
           </QuickBtn>
-          <span className="mx-0.5 h-4 w-px shrink-0 bg-[#e4e7ec]" aria-hidden />
+          <span className="mx-0.5 h-4 w-px shrink-0 bg-[#e7e7e7]" aria-hidden />
           <QuickBtn title="Undo" shortcut="undo" testId="topbar-undo" disabled={!canUndo} onClick={() => useApp.getState().undoDocument()}>
             <Undo2 size={14} />
           </QuickBtn>
           <QuickBtn title="Redo" shortcut="redo" testId="topbar-redo" disabled={!canRedo} onClick={() => useApp.getState().redoDocument()}>
             <Redo2 size={14} />
           </QuickBtn>
-          <span className="mx-0.5 h-4 w-px shrink-0 bg-[#e4e7ec]" aria-hidden />
+          <span className="mx-0.5 h-4 w-px shrink-0 bg-[#e7e7e7]" aria-hidden />
           <QuickBtn title="Find" shortcut="find" testId="topbar-find" onClick={() => useApp.getState().setFind(true)}>
             <Search size={14} />
           </QuickBtn>
@@ -104,7 +104,7 @@ export function DesktopTopBar() {
           aria-label="Toggle sidebar"
           aria-pressed={leftOpen}
           className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium ${
-            leftOpen ? "bg-[#e8eefc] text-accent" : "text-[#344054] hover:bg-[#f2f4f7]"
+            leftOpen ? "bg-[#ececec] text-[#2b2b2b]" : "text-[#404040] hover:bg-[#eeeeee]"
           }`}
           onClick={() => useApp.getState().toggleLeft()}
         >
@@ -120,7 +120,7 @@ export function DesktopTopBar() {
             aria-label="Toggle assistant"
             aria-pressed={rightOpen}
             className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium ${
-              rightOpen ? "bg-[#e8eefc] text-accent" : "text-[#344054] hover:bg-[#f2f4f7]"
+              rightOpen ? "bg-[#ececec] text-[#2b2b2b]" : "text-[#404040] hover:bg-[#eeeeee]"
             }`}
             onClick={() => useApp.getState().showRightPanel("assistant")}
           >

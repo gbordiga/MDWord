@@ -6,6 +6,7 @@ import sharp from "sharp";
 const resources = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../resources");
 const webPublic = path.resolve(resources, "../../web/public");
 const icoSizes = [16, 24, 32, 48, 64, 128, 256];
+const linuxSizes = [16, 24, 32, 48, 64, 128, 256, 512, 1024];
 
 async function writePngAndIco(svgPath, pngPath, icoPath) {
   if (!fs.existsSync(svgPath)) {
@@ -21,11 +22,22 @@ async function writePngAndIco(svgPath, pngPath, icoPath) {
   console.log("wrote", pngPath, "and", icoPath);
 }
 
+async function writeLinuxIcons(svgPath, outDir) {
+  fs.mkdirSync(outDir, { recursive: true });
+  for (const size of linuxSizes) {
+    await sharp(svgPath).resize(size, size).png().toFile(path.join(outDir, `${size}x${size}.png`));
+  }
+  console.log("wrote", outDir);
+}
+
 await writePngAndIco(
   path.join(resources, "icon.svg"),
   path.join(resources, "icon.png"),
   path.join(resources, "icon.ico")
 );
+await sharp(path.join(resources, "icon.svg")).resize(1024, 1024).png().toFile(path.join(resources, "icon.png"));
+await writeLinuxIcons(path.join(resources, "icon.svg"), path.join(resources, "icons"));
+await sharp(path.join(resources, "icon.svg")).resize(512, 512).png().toFile(path.resolve(resources, "../build/icon.png"));
 await writePngAndIco(
   path.join(resources, "file-icon.svg"),
   path.join(resources, "file-icon.png"),

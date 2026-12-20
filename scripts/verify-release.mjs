@@ -18,8 +18,7 @@ const version = tag.replace(/^v/, "");
 const requiredFiles = [
   { label: "Windows installer", name: `MDWord-Setup-${version}.exe` },
   { label: "Windows blockmap", name: `MDWord-Setup-${version}.exe.blockmap` },
-  { label: "Linux AppImage", name: `MDWord-${version}.AppImage` },
-  { label: "Linux deb", name: `MDWord-${version}.deb` },
+  { label: "Linux pacman", name: `MDWord-${version}.pacman` },
   { label: "Windows update metadata", name: "latest.yml", expectVersion: true },
   { label: "Linux update metadata", name: "latest-linux.yml", expectVersion: true }
 ];
@@ -53,6 +52,13 @@ for (const { label, name, expectVersion } of requiredFiles) {
   if (published !== version) {
     failed = true;
     console.error(`STALE  ${label}: ${name} points at ${published ?? "an unknown version"}, expected ${version}`);
+    continue;
+  }
+  // A pacman install downloads the file named here. AppImage- or deb-only
+  // metadata lets the version check succeed and then fails the download.
+  if (name === "latest-linux.yml" && !(text ?? "").includes(`MDWord-${version}.pacman`)) {
+    failed = true;
+    console.error(`STALE  ${label}: ${name} does not list MDWord-${version}.pacman`);
     continue;
   }
   console.log(`ok    ${label}: ${name} -> ${published}`);

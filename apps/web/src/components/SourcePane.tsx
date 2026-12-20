@@ -6,9 +6,11 @@ import { useApp } from "@/lib/store";
 import { registerSourceView } from "@/lib/sourceView";
 import { getTabViewPosition, setTabViewPosition } from "@/lib/tabScroll";
 import { Spinner } from "./Spinner";
+import { ChangeBars } from "./ChangeBars";
 
 export function SourcePane() {
   const parentRef = useRef<HTMLDivElement | null>(null);
+  const changeRootRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<ReturnType<typeof createSourceEditor> | null>(null);
   const fromSourceRef = useRef(false);
   const model = useApp((s) => s.model);
@@ -94,7 +96,7 @@ export function SourcePane() {
   }, [syncGeneration]);
 
   return (
-    <div className="relative h-full min-h-0 min-w-0 bg-white">
+    <div ref={changeRootRef} className="relative h-full min-h-0 min-w-0 bg-white">
       {!ready ? (
         <div
           className="absolute inset-0 z-10 flex items-center justify-center"
@@ -105,6 +107,7 @@ export function SourcePane() {
         </div>
       ) : null}
       <div ref={parentRef} className="h-full min-h-0 min-w-0" data-testid="source-editor" />
+      <ChangeBars surface="source" rootRef={changeRootRef} scrollRef={parentRef} revision={ready ? 1 : 0} />
     </div>
   );
 }

@@ -35,9 +35,10 @@ Opens files in any text editor or on GitHub. Needs the document to remain intell
 5. Save as `report.md`; reopen in a text editor; the Markdown is clean.
 6. Reopen in MDWord; the visual document matches.
 7. Edit in Source or Split mode; return to Document mode; changes appear.
-8. Open a folder as a workspace; create wikilinks; search; see backlinks.
-9. Export PDF and HTML with pages, margins, headers/footers, and numbering.
-10. Survive a crash via local recovery; never silently overwrite an external edit.
+8. See unsaved edits as margin bars in Document and Source, inspect one change, and revert that change. The Markdown file stays unchanged.
+9. Open a folder as a workspace; create wikilinks; search; see backlinks.
+10. Export PDF and HTML with pages, margins, headers/footers, and numbering.
+11. Survive a crash via local recovery; never silently overwrite an external edit.
 
 ## Non-goals
 
@@ -46,7 +47,7 @@ MDWord will not implement:
 - floating text boxes, absolute positioning, z-index, WordArt, decorative shapes
 - character-by-character unconstrained formatting
 - real-time collaboration (post-MVP)
-- comments, track-changes, or a Git GUI in MVP
+- comments, stored revision history, or a Git GUI in MVP
 - DOCX as storage (export is interoperability only, post-MVP)
 - a plugin marketplace in MVP
 - telemetry of document content
@@ -71,7 +72,7 @@ Citations, equations UI, advanced cross-references, template gallery, DOCX expor
 
 ## Platforms
 
-- **Desktop:** Electron installers for Windows (NSIS `.exe`), macOS (`.dmg`), Linux (`.AppImage` and `.deb`).
+- **Desktop:** Electron installers for Windows (NSIS `.exe`), macOS (`.dmg`), Linux (`.pacman` for Arch / Omarchy).
 - **Web:** local-first Next.js app on Vercel. Documents never leave the device unless the user exports or saves them. The web app uses the File System Access API where available, with download/upload fallback.
 
 ## AI assistant (optional)

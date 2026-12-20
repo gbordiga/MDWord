@@ -93,11 +93,11 @@ export function LinkDialog({
         />
       </DialogField>
       {needsText ? (
-        <p className="text-[12px] text-[#667085]">
+        <p className="text-[12px] text-[#6e6e6e]">
           Select text in the document, or type the label here. A link cannot be applied to an empty selection.
         </p>
       ) : (
-        <p className="text-[12px] text-[#667085]">The selected text will keep its wording and become a link.</p>
+        <p className="text-[12px] text-[#6e6e6e]">The selected text will keep its wording and become a link.</p>
       )}
     </Dialog>
   );

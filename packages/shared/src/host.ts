@@ -178,6 +178,8 @@ export interface HostApi {
       install(): Promise<void>;
       onStatus(handler: (status: UpdateStatus) => void): () => void;
     };
+    /** Desktop: keep overlay caption buttons as tall as the scaled title bar. */
+    setTitleBarOverlayHeight?(height: number): Promise<void>;
     /** Desktop: whether MDWord is the default Markdown handler. */
     getMarkdownAssociation?(): Promise<{
       supported: boolean;

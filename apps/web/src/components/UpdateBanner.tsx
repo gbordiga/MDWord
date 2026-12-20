@@ -7,8 +7,8 @@ import { updateNotice } from "@/lib/updateNotice";
 import { Spinner } from "./Spinner";
 
 const TONE_CLASS: Record<string, string> = {
-  progress: "border-[#e4e7ec] bg-[#f8fafc] text-[#344054]",
-  ready: "border-[#bfd3fe] bg-[#eef4ff] text-[#1c1f24]",
+  progress: "border-[#e7e7e7] bg-[#f5f5f5] text-[#404040]",
+  ready: "border-[#bfd3fe] bg-[#eef4ff] text-[#2b2b2b]",
   error: "border-[#fecaca] bg-[#fef3f2] text-[#b42318]"
 };
 
@@ -39,7 +39,7 @@ export function UpdateBanner() {
       role="status"
       data-testid="update-banner"
       data-update-state={status?.state}
-      className={`flex shrink-0 items-center gap-2 border-b px-3 py-1.5 text-[13px] leading-5 ${TONE_CLASS[notice.tone]}`}
+      className={`md-ui-scale flex shrink-0 items-center gap-2 border-b px-3 py-1.5 text-[13px] leading-5 ${TONE_CLASS[notice.tone]}`}
     >
       {notice.tone === "progress" && status?.state !== "none" ? (
         <Spinner size={14} />

@@ -5,6 +5,7 @@ import {
   Bold,
   Code,
   FileCheck2,
+  FileDiff,
   FilePlus,
   FileText,
   Files,
@@ -81,8 +82,8 @@ function IconBtn({
       aria-pressed={pressed}
       data-testid={testId}
       onClick={onClick}
-      className={`inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-2 text-[#1c1f24] touch-manipulation ${
-        pressed ? "bg-[#e8eefc] text-accent" : "hover:bg-[#eef2f6] active:bg-[#e8eefc]"
+      className={`inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-2 text-[#2b2b2b] touch-manipulation ${
+        pressed ? "bg-[#ececec] text-accent" : "hover:bg-[#eeeeee] active:bg-[#ececec]"
       }`}
     >
       {children}
@@ -102,14 +103,14 @@ export function MobileTopBar() {
   return (
     <header
       data-testid="mobile-top-bar"
-      className="flex shrink-0 items-center gap-1 border-b border-[#e4e7ec] bg-white pl-[max(4px,env(safe-area-inset-left))] pr-[max(4px,env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] lg:hidden"
+      className="md-ui-scale flex shrink-0 items-center gap-1 border-b border-[#e7e7e7] bg-[#f6f6f6] pl-[max(4px,env(safe-area-inset-left))] pr-[max(4px,env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] chrome-desktop:hidden"
     >
       <IconBtn title="Workspace" onClick={() => setMobileSheet("workspace")}>
         <Menu size={22} />
       </IconBtn>
       <div className="min-w-0 flex-1 py-1">
         <DocumentTabBar compact />
-        <div className="truncate px-1 text-[11px] text-[#667085]" data-testid="mobile-save-status">
+        <div className="truncate px-1 text-[11px] text-[#6e6e6e]" data-testid="mobile-save-status">
           {saveHint}
         </div>
       </div>
@@ -133,7 +134,7 @@ export function MobileFormatBar({ editor }: { editor: Editor | null }) {
     return (
       <div
         data-testid="mobile-image-bar"
-        className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-[#e4e7ec] bg-[#eef2f6] px-2 py-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden [&_button]:h-11 [&_input]:h-11 [&_input]:text-[16px]"
+        className="md-ui-scale flex shrink-0 items-center gap-1 overflow-x-auto border-b border-[#e7e7e7] bg-[#eeeeee] px-2 py-1 [scrollbar-width:none] chrome-desktop:hidden [&::-webkit-scrollbar]:hidden [&_button]:h-11 [&_input]:h-11 [&_input]:text-[16px]"
       >
         <ImageRibbonTools editor={editor} enabled />
       </div>
@@ -144,7 +145,7 @@ export function MobileFormatBar({ editor }: { editor: Editor | null }) {
     return (
       <div
         data-testid="mobile-callout-bar"
-        className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-[#e4e7ec] bg-[#eef2f6] px-2 py-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden [&_select]:h-11 [&_select]:text-[16px]"
+        className="md-ui-scale flex shrink-0 items-center gap-1 overflow-x-auto border-b border-[#e7e7e7] bg-[#eeeeee] px-2 py-1 [scrollbar-width:none] chrome-desktop:hidden [&::-webkit-scrollbar]:hidden [&_select]:h-11 [&_select]:text-[16px]"
       >
         <CalloutRibbonTools editor={editor} enabled />
       </div>
@@ -154,12 +155,12 @@ export function MobileFormatBar({ editor }: { editor: Editor | null }) {
   return (
     <div
       data-testid="mobile-format-bar"
-      className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-[#e4e7ec] bg-[#f8fafc] px-2 py-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
+      className="md-ui-scale flex shrink-0 items-center gap-1 overflow-x-auto border-b border-[#e7e7e7] bg-[#f5f5f5] px-2 py-1 [scrollbar-width:none] chrome-desktop:hidden [&::-webkit-scrollbar]:hidden"
     >
       <select
         aria-label="Style"
         data-testid="mobile-style"
-        className="h-11 min-w-[7.5rem] rounded-lg border border-[#e4e7ec] bg-white px-2 text-[16px]"
+        className="h-11 min-w-[7.5rem] rounded-lg border border-[#e7e7e7] bg-white px-2 text-[16px]"
         value={currentBlockStyle(editor)}
         onChange={(e) => editor && applyBlockStyle(editor, e.target.value)}
       >
@@ -251,7 +252,7 @@ function Tab({
       type="button"
       onClick={onClick}
       className={`flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 touch-manipulation ${
-        active ? "text-accent" : "text-[#667085]"
+        active ? "text-accent" : "text-[#6e6e6e]"
       }`}
     >
       {children}
@@ -272,7 +273,7 @@ export function MobileTabBar({ keyboardOpen }: { keyboardOpen: boolean }) {
     <nav
       data-testid="mobile-tab-bar"
       aria-label="Primary"
-      className="mt-auto flex shrink-0 border-t border-[#e4e7ec] bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="md-ui-scale mt-auto flex shrink-0 border-t border-[#e7e7e7] bg-[#f6f6f6] pb-[env(safe-area-inset-bottom)] chrome-desktop:hidden"
     >
       <Tab
         label="Document"
@@ -319,9 +320,9 @@ function InsertItem({
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-14 items-center gap-3 rounded-xl px-3 text-left text-[15px] text-[#1c1f24] hover:bg-[#f2f4f7] active:bg-[#e8eefc] touch-manipulation"
+      className="flex min-h-14 items-center gap-3 rounded-xl px-3 text-left text-[15px] text-[#2b2b2b] hover:bg-[#f2f2f2] active:bg-[#ececec] touch-manipulation"
     >
-      <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#f2f4f7] text-[#344054]">
+      <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#f2f2f2] text-[#404040]">
         {children}
       </span>
       {label}
@@ -334,7 +335,7 @@ function MoreItem({ label, onClick, children }: { label: string; onClick: () => 
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-12 w-full items-center gap-3 px-4 text-left text-[15px] text-[#1c1f24] hover:bg-[#f2f4f7] touch-manipulation"
+      className="flex min-h-12 w-full items-center gap-3 px-4 text-left text-[15px] text-[#2b2b2b] hover:bg-[#f2f2f2] touch-manipulation"
     >
       {children}
       {label}
@@ -431,7 +432,7 @@ export function MobileSheets({ editor }: { editor: Editor | null }) {
           <MoreItem label="Open project" onClick={() => run(() => void actions.openFolder())}>
             <FolderTree size={18} />
           </MoreItem>
-          <div className="my-1 h-px bg-[#e4e7ec]" />
+          <div className="my-1 h-px bg-[#e7e7e7]" />
           <MoreItem label="Document view" onClick={() => run(() => actions.setView("document"))}>
             <FileText size={18} />
           </MoreItem>
@@ -451,24 +452,30 @@ export function MobileSheets({ editor }: { editor: Editor | null }) {
           <MoreItem label="Find in document" onClick={() => run(() => actions.setFind(true))}>
             <Search size={18} />
           </MoreItem>
-          <div className="my-1 h-px bg-[#e4e7ec]" />
+          <MoreItem
+            label={actions.showChangeBars ? "Hide changes" : "Show changes"}
+            onClick={() => run(() => actions.setShowChangeBars(!actions.showChangeBars))}
+          >
+            <FileDiff size={18} />
+          </MoreItem>
+          <div className="my-1 h-px bg-[#e7e7e7]" />
           <div className="flex items-center justify-between px-4 py-2">
             <span className="text-[15px]">Zoom</span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#f2f4f7]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#f2f2f2]"
                 aria-label="Zoom out"
                 onClick={() => actions.setZoom(actions.zoom - 0.1)}
               >
                 −
               </button>
-              <span className="w-12 text-center text-[13px] text-[#667085]">
+              <span className="w-12 text-center text-[13px] text-[#6e6e6e]">
                 {Math.round(actions.zoom * 100)}%
               </span>
               <button
                 type="button"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#f2f4f7]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#f2f2f2]"
                 aria-label="Zoom in"
                 onClick={() => actions.setZoom(actions.zoom + 0.1)}
               >
@@ -476,7 +483,7 @@ export function MobileSheets({ editor }: { editor: Editor | null }) {
               </button>
             </div>
           </div>
-          <div className="my-1 h-px bg-[#e4e7ec]" />
+          <div className="my-1 h-px bg-[#e7e7e7]" />
           <MoreItem label="Print" onClick={() => run(() => void actions.printDocument())} />
           <MoreItem label="Export PDF" onClick={() => run(() => void actions.exportPdf())} />
           <MoreItem label="Export DOCX" onClick={() => run(() => void actions.exportDocx())} />

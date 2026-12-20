@@ -44,21 +44,21 @@ function PropertySection({
   return (
     <details
       data-testid={testIds ? `prop-section-${id}` : undefined}
-      className="group border-b border-[#e4e7ec] last:border-b-0"
+      className="group border-b border-[#e7e7e7] last:border-b-0"
       open={defaultOpen}
     >
-      <summary className="flex cursor-pointer list-none items-center gap-2 border-b border-transparent bg-[#f2f4f7] px-3 py-2 transition-colors hover:bg-[#eaecf0] group-open:border-[#e4e7ec] [&::-webkit-details-marker]:hidden">
-        <Icon size={14} aria-hidden className="shrink-0 text-[#667085]" />
-        <span className="text-[12px] font-semibold text-[#1c1f24]">{title}</span>
+      <summary className="flex cursor-pointer list-none items-center gap-2 border-b border-transparent bg-[#f2f2f2] px-3 py-2 transition-colors hover:bg-[#ebebeb] group-open:border-[#e7e7e7] [&::-webkit-details-marker]:hidden">
+        <Icon size={14} aria-hidden className="shrink-0 text-[#6e6e6e]" />
+        <span className="text-[12px] font-semibold text-[#2b2b2b]">{title}</span>
         {tip ? <InfoHint text={tip} /> : null}
         <span className="ml-auto flex min-w-0 items-center gap-1.5">
           {hint ? (
-            <span className="min-w-0 truncate text-[11px] font-normal text-[#667085] group-open:hidden">{hint}</span>
+            <span className="min-w-0 truncate text-[11px] font-normal text-[#6e6e6e] group-open:hidden">{hint}</span>
           ) : null}
           <ChevronDown
             size={14}
             aria-hidden
-            className="shrink-0 text-[#98a2b3] transition-transform duration-150 group-open:rotate-180"
+            className="shrink-0 text-[#9a9a9a] transition-transform duration-150 group-open:rotate-180"
           />
         </span>
       </summary>
@@ -69,7 +69,7 @@ function PropertySection({
 
 function GroupLabel({ children }: { children: ReactNode }) {
   return (
-    <p className="border-b border-[#e4e7ec] bg-white px-3 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-wider text-[#98a2b3]">
+    <p className="border-b border-[#e7e7e7] bg-white px-3 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-wider text-[#9a9a9a]">
       {children}
     </p>
   );
@@ -128,7 +128,7 @@ export function DocumentProperties({
                   d.severity === "error"
                     ? "rounded-md bg-[#fef3f2] px-2 py-1.5 text-[12px] text-[#b42318]"
                     : d.severity === "info"
-                      ? "rounded-md bg-[#f2f4f7] px-2 py-1.5 text-[12px] text-[#344054]"
+                      ? "rounded-md bg-[#f2f2f2] px-2 py-1.5 text-[12px] text-[#404040]"
                       : "rounded-md bg-[#fffbeb] px-2 py-1.5 text-[12px] text-[#92400e]"
                 }
               >
@@ -174,7 +174,7 @@ export function DocumentProperties({
             />
           </Field>
         </div>
-        <div className="grid grid-cols-2 gap-2 rounded-lg bg-[#f9fafb] px-2.5 py-0.5">
+        <div className="grid grid-cols-2 gap-2 rounded-lg bg-[#f7f7f7] px-2.5 py-0.5">
           <Check
             label="Show title"
             hint="Show the title at the top of the document."
@@ -261,7 +261,7 @@ export function DocumentProperties({
             </select>
           </Field>
           <Field label="Orientation">
-            <div role="radiogroup" aria-label="Orientation" className="flex rounded-lg border border-[#d0d5dd] bg-white p-0.5">
+            <div role="radiogroup" aria-label="Orientation" className="flex rounded-lg border border-[#dedede] bg-white p-0.5">
               {(["portrait", "landscape"] as const).map((value) => (
                 <button
                   key={value}
@@ -271,8 +271,8 @@ export function DocumentProperties({
                   aria-label={value === "portrait" ? "Portrait" : "Landscape"}
                   title={value === "portrait" ? "Portrait" : "Landscape"}
                   data-testid={testIds ? `prop-orientation-${value}` : undefined}
-                  className={`flex h-8 flex-1 items-center justify-center rounded-md transition-colors lg:h-7 ${
-                    orientation === value ? "bg-accent text-white" : "text-[#667085] hover:bg-[#f2f4f7]"
+                  className={`flex h-8 flex-1 items-center justify-center rounded-md transition-colors chrome-desktop:h-7 ${
+                    orientation === value ? "bg-accent text-white" : "text-[#6e6e6e] hover:bg-[#f2f2f2]"
                   }`}
                   onClick={() => patchMdoc({ ...mdoc, page: { ...mdoc.page, orientation: value } })}
                 >
@@ -324,7 +324,7 @@ export function DocumentProperties({
         />
       </PropertySection>
       <PropertySection id="running" title="Header and footer" icon={PanelTop} tip="Shown on each page and in PDF. Tokens: {{page}}, {{pages}}, {{title}}, {{date}}." hint={headerPreview || "Page numbers and title"} testIds={testIds}>
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#667085]">Header</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6e6e6e]">Header</p>
         <div className="grid grid-cols-3 gap-1.5">
           {RUNNING_FIELDS.filter((f) => f.group === "header").map(({ group, field, label }) => (
             <Field key={`${group}-${field}`} label={label}>
@@ -346,7 +346,7 @@ export function DocumentProperties({
             </Field>
           ))}
         </div>
-        <p className="border-t border-[#eaecf0] pt-3 text-[11px] font-semibold uppercase tracking-wide text-[#667085]">Footer</p>
+        <p className="border-t border-[#ebebeb] pt-3 text-[11px] font-semibold uppercase tracking-wide text-[#6e6e6e]">Footer</p>
         <div className="grid grid-cols-3 gap-1.5">
           {RUNNING_FIELDS.filter((f) => f.group === "footer").map(({ group, field, label }) => (
             <Field key={`${group}-${field}`} label={label}>

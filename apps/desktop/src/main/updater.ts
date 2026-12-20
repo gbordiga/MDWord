@@ -3,12 +3,21 @@ import { existsSync, mkdirSync, appendFileSync, readFileSync, statSync, writeFil
 import path from "node:path";
 import { autoUpdater } from "electron-updater";
 import { updateErrorReason, type UpdateStatus } from "@mdword/shared";
+import {
+  linuxPackageKind,
+  linuxUpdateBlockReason,
+  settleUpdateCheck,
+  type UpdateCheckResult
+} from "./updaterCore";
 
 export const UPDATE_CHANNEL = "app.updateStatus";
+
+const CHECK_TIMEOUT_MS = 20_000;
 
 let status: UpdateStatus = { state: "idle" };
 let availableVersion = "";
 let manualCheck = false;
+let installRequested = false;
 let started = false;
 
 function broadcast(next: UpdateStatus): void {
@@ -22,9 +31,22 @@ export function currentUpdateStatus(): UpdateStatus {
   return status;
 }
 
-/** Desktop only: AppImage, NSIS and signed macOS builds can replace themselves. */
+/** Packaged desktop builds can ask GitHub whether a newer release exists. */
 function supported(): boolean {
   return app.isPackaged;
+}
+
+function currentLinuxPackage() {
+  let packageType: string | null = null;
+  try {
+    packageType = readFileSync(path.join(process.resourcesPath, "package-type"), "utf8");
+  } catch {
+    packageType = null;
+  }
+  return linuxPackageKind({
+    appImagePath: process.env.APPIMAGE ?? null,
+    packageType
+  });
 }
 
 const LOG_MAX_BYTES = 64 * 1024;
@@ -57,7 +79,7 @@ export function readUpdateLog(lines = 40): string[] {
   }
 }
 
-function fail(message: string, error: unknown): UpdateStatus {
+function fail(message: string, error: unknown, visible: boolean): UpdateStatus {
   const reason = updateErrorReason(error);
   const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
   logUpdate(`error ${reason || "unknown"} | ${detail}`);
@@ -65,9 +87,41 @@ function fail(message: string, error: unknown): UpdateStatus {
     state: "error",
     message: reason ? `${message} (${reason}).` : message
   };
-  if (manualCheck) broadcast(next);
+  if (visible) broadcast(next);
   else broadcast({ state: "idle" });
   return next;
+}
+
+function blockedLinuxCheck(manual: boolean): UpdateStatus | null {
+  if (process.platform !== "linux") return null;
+  const reason = linuxUpdateBlockReason(currentLinuxPackage());
+  if (!reason) return null;
+  logUpdate(`check blocked: ${reason}`);
+  const next: UpdateStatus = manual
+    ? { state: "error", message: `Could not check for updates (${reason}).` }
+    : { state: "idle" };
+  if (manual) broadcast(next);
+  else if (status.state === "checking") broadcast({ state: "idle" });
+  return next;
+}
+
+function normalizeCheckResult(result: unknown): UpdateCheckResult | null {
+  if (result == null || typeof result !== "object") return null;
+  const record = result as {
+    isUpdateAvailable?: unknown;
+    updateInfo?: { version?: unknown };
+    versionInfo?: { version?: unknown };
+  };
+  const version = record.updateInfo?.version ?? record.versionInfo?.version;
+  return {
+    isUpdateAvailable: record.isUpdateAvailable === true,
+    version: typeof version === "string" ? version : ""
+  };
+}
+
+function applySettled(next: UpdateStatus): UpdateStatus {
+  if (next !== status) broadcast(next);
+  return status;
 }
 
 /**
@@ -83,24 +137,43 @@ export async function checkForUpdates(manual = false): Promise<UpdateStatus> {
   }
   if (status.state === "downloading" || status.state === "downloaded") return status;
 
+  const blocked = blockedLinuxCheck(manual);
+  if (blocked) return blocked;
+
   // A flaky network or a transient GitHub error should not need a second click.
   for (let attempt = 1; attempt <= 2; attempt++) {
     logUpdate(`check start (attempt ${attempt}, ${manual ? "manual" : "startup"})`);
     try {
-      await Promise.race([
-        autoUpdater.checkForUpdates(),
-        new Promise((resolve) => setTimeout(resolve, 20_000))
+      const outcome = await Promise.race([
+        autoUpdater.checkForUpdates().then((result) => ({ timedOut: false as const, result })),
+        new Promise<{ timedOut: true }>((resolve) =>
+          setTimeout(() => resolve({ timedOut: true }), CHECK_TIMEOUT_MS)
+        )
       ]);
-      // The check can end without update-not-available (or the event can be lost).
-      // Leave the File button spinner only while a check is actually running.
-      if (status.state === "checking") broadcast(manual ? { state: "none" } : { state: "idle" });
+      if (outcome.timedOut) {
+        logUpdate(`check timed out (attempt ${attempt})`);
+        if (attempt === 2) {
+          return applySettled(
+            settleUpdateCheck({ manual, timedOut: true, result: undefined, status })
+          );
+        }
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        continue;
+      }
+      const next = settleUpdateCheck({
+        manual,
+        timedOut: false,
+        result: normalizeCheckResult(outcome.result),
+        status
+      });
+      applySettled(next);
       logUpdate(`check finished: ${status.state}`);
       return status;
     } catch (error) {
       logUpdate(`check failed (attempt ${attempt})`);
       if (attempt === 2) {
         console.error("Could not check for updates", error);
-        return fail("Could not check for updates", error);
+        return fail("Could not check for updates", error, manual);
       }
       await new Promise((resolve) => setTimeout(resolve, 2500));
     }
@@ -111,6 +184,7 @@ export async function checkForUpdates(manual = false): Promise<UpdateStatus> {
 /** Quit, install the downloaded update and relaunch. */
 export function installUpdate(): void {
   if (status.state !== "downloaded") return;
+  installRequested = true;
   logUpdate(`installing ${availableVersion}`);
   autoUpdater.quitAndInstall(false, true);
 }
@@ -134,7 +208,8 @@ export function registerAutoUpdater(): void {
     // electron-updater dumps blockmaps here; keep the log readable.
     debug: () => undefined
   };
-  logUpdate(`updater ready: version ${app.getVersion()} on ${process.platform}`);
+  const linuxPackage = process.platform === "linux" ? currentLinuxPackage() : "n/a";
+  logUpdate(`updater ready: version ${app.getVersion()} on ${process.platform} (${linuxPackage})`);
 
   autoUpdater.on("checking-for-update", () => broadcast({ state: "checking" }));
   autoUpdater.on("update-available", (info) => {
@@ -160,10 +235,19 @@ export function registerAutoUpdater(): void {
     broadcast({ state: "downloaded", version: info.version });
   });
   autoUpdater.on("error", (error) => {
-    // A background failure (offline, no release yet) must not interrupt writing,
-    // so the banner only appears for a check the user asked for.
+    // A background check that fails before any update is announced stays quiet.
+    // A download or install the user can already see must report the failure.
     console.error("Update error", error);
-    if (manualCheck) fail("Could not check for updates", error);
+    if (installRequested || status.state === "downloaded") {
+      installRequested = false;
+      fail("Could not install the update", error, true);
+      return;
+    }
+    if (status.state === "available" || status.state === "downloading") {
+      fail("Could not download the update", error, true);
+      return;
+    }
+    if (manualCheck) fail("Could not check for updates", error, true);
     else {
       logUpdate("background error not shown in the UI");
       if (status.state === "checking") broadcast({ state: "idle" });

@@ -20,6 +20,7 @@ Instructions for coding agents working in this repository. Humans use `CONTRIBUT
 - Interface copy is English. The app shell is `<html lang="en">`. A document’s language comes from frontmatter (`language` or `lingua`) and is used for print HTML.
 - Do not log document bodies.
 - Do not push to `main`. Open a pull request from a branch.
+- Keep each pull request monothematic: one bug, one feature, or one refactor. Tests, fixtures, and docs required by that change stay in the same PR. An unrelated fix found along the way gets its own branch and pull request.
 - Do not add analytics, a backend, or a required cloud account.
 
 ## Verify

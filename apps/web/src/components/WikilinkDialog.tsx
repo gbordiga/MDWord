@@ -109,12 +109,12 @@ export function WikilinkDialog({
         />
       </DialogField>
       {options.length > 0 ? (
-        <ul className="max-h-40 overflow-auto rounded-md border border-[#e4e7ec]" data-testid="wikilink-results">
+        <ul className="max-h-40 overflow-auto rounded-md border border-[#e7e7e7]" data-testid="wikilink-results">
           {options.map((item) => (
             <li key={item.path}>
               <button
                 type="button"
-                className="flex min-h-11 w-full items-center px-3 text-left text-[14px] hover:bg-[#f2f4f7]"
+                className="flex min-h-11 w-full items-center px-3 text-left text-[14px] hover:bg-[#f2f2f2]"
                 onClick={() => insert(item.title)}
               >
                 {item.title}
@@ -123,7 +123,7 @@ export function WikilinkDialog({
           ))}
         </ul>
       ) : (
-        <p className="text-[12px] text-[#667085]">
+        <p className="text-[12px] text-[#6e6e6e]">
           Open a project to pick a page, or type a target name to insert <code>[[target]]</code>.
         </p>
       )}

@@ -73,16 +73,16 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby={`${testId}-title`}
         data-testid={testId}
-        className="relative z-10 flex max-h-[min(90dvh,var(--app-height,100dvh))] w-full flex-col rounded-t-2xl bg-white shadow-[0_16px_48px_rgb(16_24_40_/_24%)] outline-none sm:max-w-md sm:rounded-xl"
+        className="md-ui-scale relative z-10 flex max-h-[min(90dvh,var(--app-height,100dvh))] w-full flex-col rounded-t-2xl bg-white shadow-[0_16px_48px_rgb(16_24_40_/_24%)] outline-none sm:max-w-md sm:rounded-xl"
       >
-        <header className="flex items-center justify-between gap-2 border-b border-[#e4e7ec] px-3 py-1">
-          <h2 id={`${testId}-title`} className="px-1 text-[16px] font-semibold text-[#1c1f24]">
+        <header className="flex items-center justify-between gap-2 border-b border-[#e7e7e7] px-3 py-1">
+          <h2 id={`${testId}-title`} className="px-1 text-[16px] font-semibold text-[#2b2b2b]">
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[#344054] hover:bg-[#f2f4f7]"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[#404040] hover:bg-[#f2f2f2]"
             aria-label="Close"
           >
             <X size={20} />
@@ -90,7 +90,7 @@ export function Dialog({
         </header>
         <div className="min-h-0 flex-1 overflow-auto px-4 py-3">{children}</div>
         {footer ? (
-          <footer className="flex flex-wrap justify-end gap-2 border-t border-[#e4e7ec] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <footer className="flex flex-wrap justify-end gap-2 border-t border-[#e7e7e7] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {footer}
           </footer>
         ) : null}
@@ -108,7 +108,7 @@ export function DialogField({
   children: ReactNode;
 }) {
   return (
-    <label className="mb-3 block text-[13px] font-medium text-[#344054]">
+    <label className="mb-3 block text-[13px] font-medium text-[#404040]">
       {label}
       <div className="mt-1">{children}</div>
     </label>
@@ -116,7 +116,7 @@ export function DialogField({
 }
 
 export const dialogInputClass =
-  "w-full rounded-md border border-[#e4e7ec] px-3 py-2 text-[16px] outline-hidden focus:border-accent lg:text-[13px]";
+  "w-full rounded-md border border-[#e7e7e7] px-3 py-2 text-[16px] outline-hidden focus:border-accent chrome-desktop:text-[13px]";
 
 export function DialogButton({
   children,
@@ -138,7 +138,7 @@ export function DialogButton({
       ? "bg-accent text-white hover:bg-[#1e40af]"
       : variant === "danger"
         ? "text-[#b42318] hover:bg-[#fef3f2]"
-        : "text-[#344054] hover:bg-[#f2f4f7]";
+        : "text-[#404040] hover:bg-[#f2f2f2]";
   return (
     <button
       type={type}

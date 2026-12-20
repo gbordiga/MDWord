@@ -86,9 +86,9 @@ function FileDiffCard({
   return (
     <section
       data-testid="changes-file-item"
-      className="overflow-hidden rounded-md border border-[#e4e7ec] bg-white"
+      className="overflow-hidden rounded-md border border-[#e7e7e7] bg-white"
     >
-      <div className="flex items-center gap-1 bg-[#f8fafc] px-1.5 py-1.5">
+      <div className="flex items-center gap-1 bg-[#f5f5f5] px-1.5 py-1.5">
         <button
           type="button"
           onClick={onToggle}
@@ -97,11 +97,11 @@ function FileDiffCard({
           title={entry.fullPath ?? entry.label}
         >
           {expanded ? (
-            <ChevronDown size={13} className="shrink-0 text-[#667085]" aria-hidden />
+            <ChevronDown size={13} className="shrink-0 text-[#6e6e6e]" aria-hidden />
           ) : (
-            <ChevronRight size={13} className="shrink-0 text-[#667085]" aria-hidden />
+            <ChevronRight size={13} className="shrink-0 text-[#6e6e6e]" aria-hidden />
           )}
-          <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#1c1f24]">
+          <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#2b2b2b]">
             {entry.label}
           </span>
         </button>
@@ -116,7 +116,7 @@ function FileDiffCard({
           aria-label={`Open ${entry.label}`}
           data-testid="changes-open-file"
           onClick={onOpen}
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[#667085] hover:bg-[#e4e7ec] hover:text-[#1c1f24]"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[#6e6e6e] hover:bg-[#e7e7e7] hover:text-[#2b2b2b]"
         >
           <ExternalLink size={12} aria-hidden />
         </button>
@@ -127,7 +127,7 @@ function FileDiffCard({
           data-testid="changes-save-file"
           disabled={saving}
           onClick={onSave}
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[#667085] hover:bg-[#e4e7ec] hover:text-[#1c1f24] disabled:opacity-40"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[#6e6e6e] hover:bg-[#e7e7e7] hover:text-[#2b2b2b] disabled:opacity-40"
         >
           <Save size={12} aria-hidden />
         </button>
@@ -135,17 +135,17 @@ function FileDiffCard({
       {expanded ? (
         <div
           data-testid="changes-file-diff"
-          className="max-h-72 overflow-auto border-t border-[#e4e7ec] font-mono text-[11px] leading-relaxed"
+          className="max-h-72 overflow-auto border-t border-[#e7e7e7] font-mono text-[11px] leading-relaxed"
         >
           {rows.length === 0 ? (
-            <p className="px-2 py-1.5 font-sans text-[11px] text-[#667085]">No textual line differences.</p>
+            <p className="px-2 py-1.5 font-sans text-[11px] text-[#6e6e6e]">No textual line differences.</p>
           ) : (
             rows.map((row, idx) => {
               if (row.kind === "gap") {
                 return (
                   <div
                     key={`gap-${idx}`}
-                    className="select-none bg-[#f8fafc] px-2 py-0.5 text-[10px] text-[#98a2b3]"
+                    className="select-none bg-[#f5f5f5] px-2 py-0.5 text-[10px] text-[#9a9a9a]"
                   >
                     … {row.hidden} unchanged {row.hidden === 1 ? "line" : "lines"}
                   </div>
@@ -158,7 +158,7 @@ function FileDiffCard({
                   ? "bg-[#ecfdf3] text-[#05603a]"
                   : kind === "remove"
                     ? "bg-[#fef3f2] text-[#912018]"
-                    : "text-[#475467]";
+                    : "text-[#5c5c5c]";
               return (
                 <div key={`line-${idx}`} className={`flex whitespace-pre-wrap break-words px-1.5 ${tone}`}>
                   <span className="w-3 shrink-0 select-none opacity-70">{prefix}</span>
@@ -209,8 +209,8 @@ export function ChangesPanel() {
         data-testid="changes-empty"
         className="flex h-full min-h-40 flex-col items-center justify-center gap-2 px-4 text-center"
       >
-        <FileDiff size={22} className="text-[#98a2b3]" aria-hidden />
-        <p className="text-[12px] leading-5 text-[#667085]">
+        <FileDiff size={22} className="text-[#9a9a9a]" aria-hidden />
+        <p className="text-[12px] leading-5 text-[#6e6e6e]">
           No unsaved changes. Edits across open project files appear here for review and bulk saving.
         </p>
       </div>
@@ -220,7 +220,7 @@ export function ChangesPanel() {
   return (
     <div data-testid="changes-panel" className="flex h-full min-h-0 flex-col gap-2">
       <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-white pb-1">
-        <span className="text-[12px] font-medium text-[#344054]">
+        <span className="text-[12px] font-medium text-[#404040]">
           {dirtyEntries.length} modified {dirtyEntries.length === 1 ? "file" : "files"}
         </span>
         <button

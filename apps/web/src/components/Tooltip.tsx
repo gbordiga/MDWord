@@ -57,7 +57,7 @@ export function Tooltip({ label, shortcut, keys, children }: { label: string; sh
               role="tooltip"
               data-testid="tooltip"
               style={{ left: pos.x, top: pos.y }}
-              className={`pointer-events-none fixed z-[100] flex items-center gap-2 rounded-lg bg-[#1c1f24] px-2.5 py-1.5 text-[12px] font-medium text-white shadow-lg ${label.length > 40 ? "w-max max-w-[16rem] whitespace-normal leading-snug" : "whitespace-nowrap"}`}
+              className={`md-ui-scale pointer-events-none fixed z-[100] flex items-center gap-2 rounded-lg bg-[#2b2b2b] px-2.5 py-1.5 text-[12px] font-medium text-white shadow-lg ${label.length > 40 ? "w-max max-w-[16rem] whitespace-normal leading-snug" : "whitespace-nowrap"}`}
             >
               {label}
               {chips.length ? (

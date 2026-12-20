@@ -1,4 +1,4 @@
-import { app, ipcMain, net, safeStorage, shell, type WebContents } from "electron";
+import { app, BrowserWindow, ipcMain, net, safeStorage, shell, type WebContents } from "electron";
 import fs from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
@@ -10,6 +10,7 @@ import {
   SecureStorageUnavailable,
   authUrl,
   createPkce,
+  loopbackCallbackUrl,
   forwardableHeaders,
   historyFileName,
   isOpenRouterUrl,
@@ -30,6 +31,7 @@ const box: SecretBox = {
 };
 
 const SIGN_IN_TIMEOUT_MS = 5 * 60 * 1000;
+const KEY_EXCHANGE_TIMEOUT_MS = 30 * 1000;
 
 function keyFile(): BlobFile {
   const file = path.join(app.getPath("userData"), "assistant", "openrouter.key");
@@ -56,8 +58,45 @@ function historyPath(workspaceKey: string): string {
 }
 
 const requests = new Map<string, AbortController>();
-let signInServer: http.Server | null = null;
+let signInServers: http.Server[] = [];
 let cancelSignIn: (() => void) | null = null;
+
+function closeServers(servers: http.Server[]): void {
+  for (const server of servers) {
+    server.close();
+    server.closeAllConnections?.();
+  }
+}
+
+function focusAppWindows(): void {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (win.isDestroyed()) continue;
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+  }
+}
+
+function listen(server: http.Server, port: number, host: string): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const onError = (error: Error) => {
+      server.off("listening", onListening);
+      reject(error);
+    };
+    const onListening = () => {
+      server.off("error", onError);
+      const address = server.address();
+      if (!address || typeof address === "string") {
+        reject(new Error("no port"));
+        return;
+      }
+      resolve(address.port);
+    };
+    server.once("error", onError);
+    server.once("listening", onListening);
+    server.listen(port, host);
+  });
+}
 
 const initSchema = z.object({
   method: z.enum(["GET", "POST"]).optional(),
@@ -124,29 +163,31 @@ async function signIn(): Promise<{ ok: boolean; cancelled?: boolean }> {
   return new Promise((resolve) => {
     let settled = false;
     const server = http.createServer();
+    const servers = [server];
     const finish = (result: { ok: boolean; cancelled?: boolean }) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      server.close();
-      server.closeAllConnections?.();
-      if (signInServer === server) signInServer = null;
+      closeServers(servers);
+      if (signInServers === servers) signInServers = [];
       cancelSignIn = null;
       resolve(result);
     };
     const timer = setTimeout(() => finish({ ok: false }), SIGN_IN_TIMEOUT_MS);
     cancelSignIn = () => finish({ ok: false, cancelled: true });
-    signInServer = server;
+    signInServers = servers;
 
-    server.on("request", (req, res) => {
-      const url = new URL(req.url ?? "/", "http://localhost");
+    const onRequest = (req: http.IncomingMessage, res: http.ServerResponse) => {
+      const url = new URL(req.url ?? "/", "http://127.0.0.1");
       if (url.pathname !== "/callback") {
         res.writeHead(404).end();
         return;
       }
+      focusAppWindows();
       const code = url.searchParams.get("code");
       if (!code) {
         res.writeHead(400, { "content-type": "text/html; charset=utf-8" }).end(successPage("Sign in failed", "No code was returned. You can close this tab."));
+        finish({ ok: false });
         return;
       }
       void (async () => {
@@ -155,7 +196,8 @@ async function signIn(): Promise<{ ok: boolean; cancelled?: boolean }> {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ code, code_verifier: verifier, code_challenge_method: "S256" }),
-            redirect: "error"
+            redirect: "error",
+            signal: AbortSignal.timeout(KEY_EXCHANGE_TIMEOUT_MS)
           });
           const body = (await response.json()) as { key?: unknown };
           if (!response.ok || typeof body.key !== "string" || !looksLikeKey(body.key)) throw new Error("exchange failed");
@@ -167,13 +209,22 @@ async function signIn(): Promise<{ ok: boolean; cancelled?: boolean }> {
           finish({ ok: false });
         }
       })();
-    });
+    };
+    server.on("request", onRequest);
     server.on("error", () => finish({ ok: false }));
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      if (!address || typeof address === "string") return finish({ ok: false });
-      void shell.openExternal(authUrl(challenge, `http://localhost:${address.port}/callback`)).catch(() => finish({ ok: false }));
-    });
+    void listen(server, 0, "127.0.0.1")
+      .then(async (port) => {
+        const ipv6 = http.createServer(onRequest);
+        try {
+          await listen(ipv6, port, "::1");
+          ipv6.on("error", () => finish({ ok: false }));
+          servers.push(ipv6);
+        } catch {
+          ipv6.close();
+        }
+        await shell.openExternal(authUrl(challenge, loopbackCallbackUrl(port)));
+      })
+      .catch(() => finish({ ok: false }));
   });
 }
 

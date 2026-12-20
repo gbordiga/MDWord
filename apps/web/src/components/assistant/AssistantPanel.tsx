@@ -36,7 +36,7 @@ import { ModelMenu } from "./ModelMenu";
 import { EditCard, EditStep } from "./EditCard";
 
 const iconButton =
-  "rounded-md p-1 text-[#667085] hover:bg-[#f2f4f7] hover:text-[#1c1f24] disabled:opacity-40";
+  "rounded-md p-1 text-[#6e6e6e] hover:bg-[#f2f2f2] hover:text-[#2b2b2b] disabled:opacity-40";
 
 function ToolLine({ item, inProgress = false }: { item: Extract<ThreadItem, { kind: "tool" }>; inProgress?: boolean }) {
   const spinning = item.status === "running" || inProgress;
@@ -45,7 +45,7 @@ function ToolLine({ item, inProgress = false }: { item: Extract<ThreadItem, { ki
       data-testid="assistant-tool"
       data-status={item.status}
       title={item.status === "error" ? item.detail : undefined}
-      className="flex items-center gap-1.5 text-[11px] text-[#667085]"
+      className="flex items-center gap-1.5 text-[11px] text-[#6e6e6e]"
     >
       {spinning ? (
         <Loader2 size={12} className="shrink-0 animate-spin" aria-hidden />
@@ -67,7 +67,7 @@ const markdownComponents = {
         <a
           href={href}
           data-testid="assistant-wikilink"
-          className="rounded bg-[#e8eefc] px-1 text-[#1d4ed8] underline"
+          className="rounded bg-[#ececec] px-1 text-[#2563eb] underline"
           onClick={(event) => {
             event.preventDefault();
             openWikiTarget(wiki);
@@ -116,14 +116,14 @@ const markdownComponents = {
   h3: ({ children }: { children?: React.ReactNode }) => <h4 className="mb-1 mt-2 text-[13px] font-semibold">{children}</h4>,
   h4: ({ children }: { children?: React.ReactNode }) => <h4 className="mb-1 mt-2 text-[13px] font-semibold">{children}</h4>,
   blockquote: ({ children }: { children?: React.ReactNode }) => (
-    <blockquote className="my-1.5 border-l-2 border-[#d0d5dd] pl-2 text-[#475467]">{children}</blockquote>
+    <blockquote className="my-1.5 border-l-2 border-[#dedede] pl-2 text-[#5c5c5c]">{children}</blockquote>
   ),
   pre: ({ children }: { children?: React.ReactNode }) => (
-    <pre className="my-1.5 overflow-auto rounded-md bg-[#f2f4f7] p-2 text-[12px]">{children}</pre>
+    <pre className="my-1.5 overflow-auto rounded-md bg-[#f2f2f2] p-2 text-[12px]">{children}</pre>
   ),
   // Block code lives inside <pre>, which styles it; only inline code gets its own chip.
   code: ({ className, children }: { className?: string; children?: React.ReactNode }) => (
-    <code className={cn(className ? "" : "[:not(pre)>&]:rounded [:not(pre)>&]:bg-[#f2f4f7] [:not(pre)>&]:px-1 [:not(pre)>&]:py-0.5", "font-mono text-[12px]")}>{children}</code>
+    <code className={cn(className ? "" : "[:not(pre)>&]:rounded [:not(pre)>&]:bg-[#f2f2f2] [:not(pre)>&]:px-1 [:not(pre)>&]:py-0.5", "font-mono text-[12px]")}>{children}</code>
   ),
   table: ({ children }: { children?: React.ReactNode }) => (
     <div className="my-1.5 overflow-auto">
@@ -131,9 +131,9 @@ const markdownComponents = {
     </div>
   ),
   th: ({ children }: { children?: React.ReactNode }) => (
-    <th className="border border-[#e4e7ec] bg-[#f9fafb] px-1.5 py-0.5 text-left font-semibold">{children}</th>
+    <th className="border border-[#e7e7e7] bg-[#f7f7f7] px-1.5 py-0.5 text-left font-semibold">{children}</th>
   ),
-  td: ({ children }: { children?: React.ReactNode }) => <td className="border border-[#e4e7ec] px-1.5 py-0.5">{children}</td>
+  td: ({ children }: { children?: React.ReactNode }) => <td className="border border-[#e7e7e7] px-1.5 py-0.5">{children}</td>
 };
 
 const remarkPlugins = [remarkGfm];
@@ -163,12 +163,12 @@ const WorkGroup = memo(function WorkGroup({ entries, active }: { entries: WorkEn
   const collapsible = entries.length > VISIBLE_STEPS;
   const visible = open || !collapsible ? entries : entries.slice(-VISIBLE_STEPS);
   return (
-    <div data-testid="assistant-work" data-status={running ? "running" : "done"} className="rounded-md border border-[#e4e7ec] bg-[#f9fafb]">
+    <div data-testid="assistant-work" data-status={running ? "running" : "done"} className="rounded-md border border-[#e7e7e7] bg-[#f7f7f7]">
       {collapsible ? (
         <button
           type="button"
           aria-expanded={open}
-          className="flex w-full items-center gap-1.5 border-b border-[#e4e7ec] px-2 py-1 text-left text-[11px] text-[#667085] hover:text-[#344054]"
+          className="flex w-full items-center gap-1.5 border-b border-[#e7e7e7] px-2 py-1 text-left text-[11px] text-[#6e6e6e] hover:text-[#404040]"
           onClick={() => setOpen((v) => !v)}
         >
           <span>{t("panel.work.steps", { count: entries.length })}</span>
@@ -189,12 +189,12 @@ function ThoughtStep({ item, inProgress = false }: { item: Extract<ThreadItem, {
   const heading = t(item.streaming ? "panel.thought.live" : "panel.thought");
   const label = preview ? `${heading}: ${preview}` : heading;
   return (
-    <div data-testid="assistant-thought" data-status={spinning ? "running" : "done"} className="text-[11px] text-[#667085]">
+    <div data-testid="assistant-thought" data-status={spinning ? "running" : "done"} className="text-[11px] text-[#6e6e6e]">
       {preview ? (
         <button
           type="button"
           aria-expanded={open}
-          className="flex w-full items-center gap-1.5 text-left hover:text-[#344054]"
+          className="flex w-full items-center gap-1.5 text-left hover:text-[#404040]"
           onClick={() => setOpen((v) => !v)}
         >
           {spinning ? (
@@ -216,7 +216,7 @@ function ThoughtStep({ item, inProgress = false }: { item: Extract<ThreadItem, {
         </div>
       )}
       {open && preview ? (
-        <div className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words border-l border-[#e4e7ec] pl-2.5 text-[12px] leading-relaxed">
+        <div className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words border-l border-[#e7e7e7] pl-2.5 text-[12px] leading-relaxed">
           {item.text}
         </div>
       ) : null}
@@ -237,7 +237,7 @@ function ThreadView({ blocks, active }: { blocks: ThreadBlock[]; active: boolean
           case "user":
             return (
               <div key={item.id} data-testid="assistant-user" className="flex justify-end">
-                <p className="max-w-[90%] whitespace-pre-wrap break-words rounded-lg bg-[#e8eefc] px-2.5 py-1.5 text-[13px] text-[#1c1f24]">
+                <p className="max-w-[90%] whitespace-pre-wrap break-words rounded-lg bg-[#ececec] px-2.5 py-1.5 text-[13px] text-[#2b2b2b]">
                   {item.text}
                 </p>
               </div>
@@ -247,7 +247,7 @@ function ThreadView({ blocks, active }: { blocks: ThreadBlock[]; active: boolean
               <div
                 key={item.id}
                 data-testid="assistant-message"
-                className="break-words text-[13px] leading-relaxed text-[#1c1f24]"
+                className="break-words text-[13px] leading-relaxed text-[#2b2b2b]"
               >
                 <Markdown text={item.text} />
               </div>
@@ -282,7 +282,7 @@ const SUGGESTIONS = [
   { label: "panel.suggest.structure", prompt: "panel.suggest.structure.prompt" }
 ] as const;
 
-const BADGE_CLASS = "rounded-md bg-[#e8eefc] shadow-[0_0_0_2px_#e8eefc] [box-decoration-break:clone]";
+const BADGE_CLASS = "rounded-md bg-[#ececec] shadow-[0_0_0_2px_#ececec] [box-decoration-break:clone]";
 
 function renderSegment(segment: MentionSegment, index: number) {
   return (
@@ -299,7 +299,7 @@ function MentionMark({ text, query }: { text: string; query: string }) {
   return (
     <>
       {text.slice(0, at)}
-      <mark className="bg-transparent font-semibold text-[#1d4ed8]">{text.slice(at, at + query.length)}</mark>
+      <mark className="bg-transparent font-semibold text-[#2563eb]">{text.slice(at, at + query.length)}</mark>
       {text.slice(at + query.length)}
     </>
   );
@@ -327,19 +327,19 @@ function MentionMenu({
     <div
       id="assistant-mentions"
       data-testid="assistant-mentions"
-      className="absolute bottom-full left-2 right-2 z-20 mb-2 overflow-hidden rounded-xl border border-[#e4e7ec] bg-white shadow-[0_12px_32px_rgba(16,24,40,0.12)]"
+      className="absolute bottom-full left-2 right-2 z-20 mb-2 overflow-hidden rounded-xl border border-[#e7e7e7] bg-white shadow-[0_12px_32px_rgba(16,24,40,0.12)]"
     >
-      <div className="flex items-center gap-2 border-b border-[#e4e7ec] px-3 py-2">
-        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#e8eefc] text-[12px] font-semibold text-[#1d4ed8]">@</span>
-        <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#344054]">{t("panel.mention.list")}</span>
+      <div className="flex items-center gap-2 border-b border-[#e7e7e7] px-3 py-2">
+        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#ececec] text-[12px] font-semibold text-[#2563eb]">@</span>
+        <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#404040]">{t("panel.mention.list")}</span>
         {query ? (
-          <span className="max-w-[40%] truncate rounded-md bg-[#f2f4f7] px-1.5 py-0.5 font-mono text-[11px] text-[#475467]">
+          <span className="max-w-[40%] truncate rounded-md bg-[#f2f2f2] px-1.5 py-0.5 font-mono text-[11px] text-[#5c5c5c]">
             {query}
           </span>
         ) : null}
       </div>
       {choices.length === 0 ? (
-        <p className="px-3 py-3 text-[12px] leading-5 text-[#667085]">
+        <p className="px-3 py-3 text-[12px] leading-5 text-[#6e6e6e]">
           {query ? t("panel.mention.empty", { query }) : t("panel.mention.empty.all")}
         </p>
       ) : (
@@ -357,7 +357,7 @@ function MentionMenu({
                   data-testid="assistant-mention"
                   className={cn(
                     "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left",
-                    selected ? "bg-[#e8eefc]" : "hover:bg-[#f8fafc]"
+                    selected ? "bg-[#ececec]" : "hover:bg-[#f5f5f5]"
                   )}
                   onMouseEnter={() => onHover(index)}
                   onMouseDown={(event) => {
@@ -368,16 +368,16 @@ function MentionMenu({
                   <span
                     className={cn(
                       "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
-                      selected ? "bg-white text-[#1d4ed8]" : "bg-[#f2f4f7] text-[#667085]"
+                      selected ? "bg-white text-[#2563eb]" : "bg-[#f2f2f2] text-[#6e6e6e]"
                     )}
                   >
                     {isFolderMention(file.rel) ? <Folder size={14} aria-hidden /> : <FileText size={14} aria-hidden />}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] text-[#1c1f24]">
+                    <span className="block truncate text-[13px] text-[#2b2b2b]">
                       <MentionMark text={file.title} query={query} />
                     </span>
-                    <span className="block truncate text-[11px] text-[#667085]">
+                    <span className="block truncate text-[11px] text-[#6e6e6e]">
                       <MentionMark text={file.rel} query={query} />
                     </span>
                   </span>
@@ -387,7 +387,7 @@ function MentionMenu({
           })}
         </ul>
       )}
-      <div className="border-t border-[#e4e7ec] px-3 py-1.5 text-[11px] text-[#98a2b3]">{t("panel.mention.hint")}</div>
+      <div className="border-t border-[#e7e7e7] px-3 py-1.5 text-[11px] text-[#9a9a9a]">{t("panel.mention.hint")}</div>
     </div>
   );
 }
@@ -414,14 +414,14 @@ function SlashMenu({
     <div
       id="assistant-slash"
       data-testid="assistant-slash"
-      className="absolute bottom-full left-2 right-2 z-20 mb-2 overflow-hidden rounded-xl border border-[#e4e7ec] bg-white shadow-[0_12px_32px_rgba(16,24,40,0.12)]"
+      className="absolute bottom-full left-2 right-2 z-20 mb-2 overflow-hidden rounded-xl border border-[#e7e7e7] bg-white shadow-[0_12px_32px_rgba(16,24,40,0.12)]"
     >
-      <div className="flex items-center gap-2 border-b border-[#e4e7ec] px-3 py-2">
-        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#e8eefc] text-[12px] font-semibold text-[#1d4ed8]">/</span>
-        <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#344054]">{t("panel.slash.list")}</span>
+      <div className="flex items-center gap-2 border-b border-[#e7e7e7] px-3 py-2">
+        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#ececec] text-[12px] font-semibold text-[#2563eb]">/</span>
+        <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#404040]">{t("panel.slash.list")}</span>
       </div>
       {choices.length === 0 ? (
-        <p className="px-3 py-3 text-[12px] leading-5 text-[#667085]">{t("panel.slash.empty", { query })}</p>
+        <p className="px-3 py-3 text-[12px] leading-5 text-[#6e6e6e]">{t("panel.slash.empty", { query })}</p>
       ) : (
       <ul role="listbox" aria-label={t("panel.slash.list")} className="max-h-64 overflow-auto p-1">
         {choices.map((choice, index) => {
@@ -437,7 +437,7 @@ function SlashMenu({
                 data-testid="assistant-slash-item"
                 className={cn(
                   "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left",
-                  selected ? "bg-[#e8eefc]" : "hover:bg-[#f8fafc]"
+                  selected ? "bg-[#ececec]" : "hover:bg-[#f5f5f5]"
                 )}
                 onMouseEnter={() => onHover(index)}
                 onMouseDown={(event) => {
@@ -448,23 +448,23 @@ function SlashMenu({
                 <span className="min-w-0 flex-1">
                   {choice.kind === "new-skill" || choice.kind === "new-rule" ? (
                     <>
-                      <span className="flex items-center gap-1 truncate text-[13px] text-[#1d4ed8]">
+                      <span className="flex items-center gap-1 truncate text-[13px] text-[#2563eb]">
                         <Plus size={13} aria-hidden />
                         {choice.kind === "new-skill" ? t("panel.slash.new.skill") : t("panel.slash.new.rule")}
                       </span>
-                      <span className="block truncate text-[11px] text-[#667085]">
+                      <span className="block truncate text-[11px] text-[#6e6e6e]">
                         {choice.kind === "new-skill" ? t("panel.slash.new.skill.hint") : t("panel.slash.new.rule.hint")}
                       </span>
                     </>
                   ) : (
                     <>
-                      <span className="block truncate text-[13px] text-[#1c1f24]">
+                      <span className="block truncate text-[13px] text-[#2b2b2b]">
                         {choice.name}
-                        <span className="ml-1.5 text-[11px] text-[#667085]">
+                        <span className="ml-1.5 text-[11px] text-[#6e6e6e]">
                           {choice.kind === "skill" ? t("panel.slash.skill") : t("panel.slash.rule")}
                         </span>
                       </span>
-                      <span className="block truncate text-[11px] text-[#667085]">{choice.description}</span>
+                      <span className="block truncate text-[11px] text-[#6e6e6e]">{choice.description}</span>
                     </>
                   )}
                 </span>
@@ -474,7 +474,7 @@ function SlashMenu({
         })}
       </ul>
       )}
-      <div className="border-t border-[#e4e7ec] px-3 py-1.5 text-[11px] text-[#98a2b3]">{t("panel.slash.hint")}</div>
+      <div className="border-t border-[#e7e7e7] px-3 py-1.5 text-[11px] text-[#9a9a9a]">{t("panel.slash.hint")}</div>
     </div>
   );
 }
@@ -508,7 +508,7 @@ function ShellModeControl() {
         title={t(mode === "off" ? "panel.shell.badge.title" : `panel.shell.badge.${mode}`)}
         className={cn(
           "flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
-          mode === "off" ? "text-[#667085] hover:bg-[#f2f4f7]" : mode === "manual" ? "bg-[#f2f4f7] text-[#344054]" : "bg-[#fffaeb] text-[#b54708]"
+          mode === "off" ? "text-[#6e6e6e] hover:bg-[#f2f2f2]" : mode === "manual" ? "bg-[#f2f2f2] text-[#404040]" : "bg-[#fffaeb] text-[#b54708]"
         )}
         onClick={() => {
           setOpen((v) => !v);
@@ -521,7 +521,7 @@ function ShellModeControl() {
         <div
           role="menu"
           data-testid="assistant-shell-menu"
-          className="absolute bottom-9 left-0 z-20 w-56 space-y-1 rounded-lg border border-[#e4e7ec] bg-white p-1.5 shadow-lg"
+          className="absolute bottom-9 left-0 z-20 w-56 space-y-1 rounded-lg border border-[#e7e7e7] bg-white p-1.5 shadow-lg"
         >
           {SHELL_CHOICES.map((choice) => (
             <button
@@ -532,8 +532,8 @@ function ShellModeControl() {
               data-testid={`assistant-shell-pick-${choice}`}
               disabled={choice !== "off" && noShell}
               className={cn(
-                "block w-full rounded-md px-2 py-1 text-left text-[12px] text-[#344054] hover:bg-[#f2f4f7] disabled:opacity-40",
-                mode === choice && "bg-[#f2f4f7] font-medium"
+                "block w-full rounded-md px-2 py-1 text-left text-[12px] text-[#404040] hover:bg-[#f2f2f2] disabled:opacity-40",
+                mode === choice && "bg-[#f2f2f2] font-medium"
               )}
               onClick={() => choose(choice)}
             >
@@ -546,7 +546,7 @@ function ShellModeControl() {
               <div className="flex gap-1.5">
                 <button
                   type="button"
-                  className="rounded-md bg-[#1c1f24] px-2 py-1 text-[11px] font-medium text-white"
+                  className="rounded-md bg-[#2b2b2b] px-2 py-1 text-[11px] font-medium text-white"
                   data-testid="assistant-shell-confirm"
                   onClick={() => {
                     setShellMode(asking);
@@ -556,7 +556,7 @@ function ShellModeControl() {
                 >
                   {t("settings.shell.warn.confirm")}
                 </button>
-                <button type="button" className="rounded-md px-2 py-1 text-[11px] text-[#344054]" onClick={() => setAsking(null)}>
+                <button type="button" className="rounded-md px-2 py-1 text-[11px] text-[#404040]" onClick={() => setAsking(null)}>
                   {t("settings.shell.warn.cancel")}
                 </button>
               </div>
@@ -582,7 +582,7 @@ function EditApprovalControl() {
       title={t(auto ? "panel.edits.auto" : "panel.edits.manual")}
       className={cn(
         "flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
-        auto ? "bg-[#ecfdf3] text-[#027a48]" : "text-[#667085] hover:bg-[#f2f4f7]"
+        auto ? "bg-[#ecfdf3] text-[#027a48]" : "text-[#6e6e6e] hover:bg-[#f2f2f2]"
       )}
       onClick={() => updateSettings({ editApproval: auto ? "manual" : "auto" })}
     >
@@ -746,24 +746,24 @@ function Composer({ disabled, reason }: { disabled: boolean; reason?: string }) 
   const canSend = !disabled && text.trim().length > 0;
 
   return (
-    <div className="shrink-0 border-t border-[#e4e7ec] bg-[#f8fafc] p-2">
+    <div className="shrink-0 border-t border-[#e7e7e7] bg-[#f5f5f5] p-2">
       <div
         className={cn(
           "rounded-xl border bg-white shadow-sm transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20",
-          disabled ? "border-[#e4e7ec] bg-[#f9fafb]" : "border-[#d0d5dd]"
+          disabled ? "border-[#e7e7e7] bg-[#f7f7f7]" : "border-[#dedede]"
         )}
       >
         {queue.length > 0 ? (
-          <ul aria-label={t("panel.queue.list")} data-testid="assistant-queue" className="space-y-1 border-b border-[#eaecf0] p-1.5">
+          <ul aria-label={t("panel.queue.list")} data-testid="assistant-queue" className="space-y-1 border-b border-[#ebebeb] p-1.5">
             {queue.map((q) => (
-              <li key={q.id} data-testid="assistant-queued" className="flex items-center gap-1.5 rounded-md bg-[#f2f4f7] py-1 pl-2 pr-1 text-[12px] text-[#344054]">
+              <li key={q.id} data-testid="assistant-queued" className="flex items-center gap-1.5 rounded-md bg-[#f2f2f2] py-1 pl-2 pr-1 text-[12px] text-[#404040]">
                 <span className="min-w-0 flex-1 truncate">{q.text}</span>
                 <button
                   type="button"
                   data-testid="assistant-steer"
                   aria-label={t("panel.queue.steer")}
                   title={t("panel.queue.steer")}
-                  className="rounded p-1 text-[#667085] hover:bg-white hover:text-accent"
+                  className="rounded p-1 text-[#6e6e6e] hover:bg-white hover:text-accent"
                   onClick={() => steer(q.id)}
                 >
                   <CornerDownRight size={13} aria-hidden />
@@ -772,7 +772,7 @@ function Composer({ disabled, reason }: { disabled: boolean; reason?: string }) 
                   type="button"
                   aria-label={t("panel.queue.remove")}
                   title={t("panel.queue.remove")}
-                  className="rounded p-1 text-[#667085] hover:bg-white hover:text-[#1c1f24]"
+                  className="rounded p-1 text-[#6e6e6e] hover:bg-white hover:text-[#2b2b2b]"
                   onClick={() => unqueue(q.id)}
                 >
                   <X size={13} aria-hidden />
@@ -785,7 +785,7 @@ function Composer({ disabled, reason }: { disabled: boolean; reason?: string }) 
           <div className="flex items-center gap-1.5 px-2.5 pt-2">
             {fileName ? (
               <span
-                className="flex min-w-0 items-center gap-1 rounded-md bg-[#f2f4f7] px-1.5 py-0.5 text-[11px] text-[#475467]"
+                className="flex min-w-0 items-center gap-1 rounded-md bg-[#f2f2f2] px-1.5 py-0.5 text-[11px] text-[#5c5c5c]"
                 data-testid="assistant-context"
               >
                 <FileText size={12} className="shrink-0" aria-hidden />
@@ -795,7 +795,7 @@ function Composer({ disabled, reason }: { disabled: boolean; reason?: string }) 
             {instructions.length > 0 ? (
               <span
                 data-testid="assistant-instructions"
-                className="flex min-w-0 shrink-0 items-center gap-1 truncate rounded-md bg-[#f2f4f7] px-1.5 py-0.5 text-[11px] text-[#475467]"
+                className="flex min-w-0 shrink-0 items-center gap-1 truncate rounded-md bg-[#f2f2f2] px-1.5 py-0.5 text-[11px] text-[#5c5c5c]"
                 title={t("panel.instructions.title", { paths: instructions.join(", ") })}
               >
                 <ScrollText size={12} className="shrink-0" aria-hidden />
@@ -824,7 +824,7 @@ function Composer({ disabled, reason }: { disabled: boolean; reason?: string }) 
               ref={backdropRef}
               aria-hidden
               data-testid="assistant-input-badges"
-              className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words px-3 py-2.5 text-[13px] leading-5 text-transparent max-lg:text-[16px]"
+              className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words px-3 py-2.5 text-[13px] leading-5 text-transparent chrome-mobile:text-[16px]"
             >
               {segments.map(renderSegment)}
               {/* A trailing newline would otherwise collapse and shift the badges. */}
@@ -849,7 +849,7 @@ function Composer({ disabled, reason }: { disabled: boolean; reason?: string }) 
             rows={1}
             disabled={disabled}
             placeholder={disabled && reason ? reason : t("panel.input.placeholder")}
-            className="relative block max-h-[168px] min-h-[2.75rem] w-full resize-none bg-transparent outline-none focus:outline-none focus-visible:outline-none px-3 py-2.5 text-[13px] leading-5 text-[#1c1f24] placeholder:text-[#98a2b3] focus:outline-none disabled:cursor-not-allowed max-lg:text-[16px]"
+            className="relative block max-h-[168px] min-h-[2.75rem] w-full resize-none bg-transparent outline-none focus:outline-none focus-visible:outline-none px-3 py-2.5 text-[13px] leading-5 text-[#2b2b2b] placeholder:text-[#9a9a9a] focus:outline-none disabled:cursor-not-allowed chrome-mobile:text-[16px]"
             value={text}
             onChange={(e) => {
               setText(e.target.value);
@@ -920,7 +920,7 @@ function Composer({ disabled, reason }: { disabled: boolean; reason?: string }) 
             disabled={disabled || !workspace}
             className={cn(
               "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold",
-              mentionOpen ? "bg-[#e8eefc] text-[#1d4ed8]" : "text-[#667085] hover:bg-[#f2f4f7]"
+              mentionOpen ? "bg-[#ececec] text-[#2563eb]" : "text-[#6e6e6e] hover:bg-[#f2f2f2]"
             )}
             onClick={() => {
               const el = inputRef.current;
@@ -946,7 +946,7 @@ function Composer({ disabled, reason }: { disabled: boolean; reason?: string }) 
             title={t(webSearch ? "panel.web.badge" : "panel.web.off")}
             className={cn(
               "flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors",
-              webSearch ? "bg-[#eef2ff] text-[#3538cd]" : "text-[#667085] hover:bg-[#f2f4f7]"
+              webSearch ? "bg-[#eef2ff] text-[#3538cd]" : "text-[#6e6e6e] hover:bg-[#f2f2f2]"
             )}
             onClick={() => updateSettings({ webSearch: !webSearch })}
           >
@@ -974,7 +974,7 @@ function Composer({ disabled, reason }: { disabled: boolean; reason?: string }) 
               data-testid="assistant-stop"
               aria-label={t("panel.stop")}
               title={t("panel.stop")}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1c1f24] text-white hover:opacity-85"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2b2b2b] text-white hover:opacity-85"
               onClick={() => stop()}
             >
               <Square size={11} fill="currentColor" />
@@ -986,7 +986,7 @@ function Composer({ disabled, reason }: { disabled: boolean; reason?: string }) 
               aria-label={t("panel.send")}
               title={t("panel.send")}
               disabled={!canSend}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-opacity hover:opacity-90 disabled:bg-[#d0d5dd]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-opacity hover:opacity-90 disabled:bg-[#dedede]"
               onClick={submit}
             >
               <ArrowUp size={16} />
@@ -1047,7 +1047,7 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
     <aside
       data-testid="assistant-panel"
       aria-label={t("panel.title")}
-      className={cn("flex h-full w-full min-w-0 flex-col border-l border-[#e4e7ec] bg-white text-[13px]", className)}
+      className={cn("md-ui-scale flex h-full w-full min-w-0 flex-col border-l border-[#e7e7e7] bg-[#f6f6f6] text-[13px]", className)}
     >
       {s.view === "settings" ? (
         <AssistantSettings />
@@ -1055,10 +1055,10 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
         <AssistantHistory />
       ) : (
         <>
-          <div className="flex shrink-0 items-center gap-1 border-b border-[#e4e7ec] px-3 py-2">
-            <h2 className="flex-1 text-[11px] font-semibold uppercase tracking-wide text-[#667085]">{t("panel.title")}</h2>
+          <div className="flex shrink-0 items-center gap-1 border-b border-[#e7e7e7] px-3 py-2">
+            <h2 className="flex-1 text-[11px] font-semibold uppercase tracking-wide text-[#6e6e6e]">{t("panel.title")}</h2>
             {hasKey ? (
-              <span className="text-[11px] text-[#667085]" data-testid="assistant-cost">
+              <span className="text-[11px] text-[#6e6e6e]" data-testid="assistant-cost">
                 {s.costUnknown && s.sessionCostUsd === 0 ? t("panel.cost.unknown") : t("panel.cost.session", { cost: formatUsd(s.sessionCostUsd) })}
               </span>
             ) : null}
@@ -1114,9 +1114,9 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
             className="min-h-0 flex-1 space-y-2.5 overflow-auto p-3"
           >
             {!hasKey ? (
-              <div className="space-y-2 rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-3" data-testid="assistant-nokey">
-                <h3 className="text-[13px] font-semibold text-[#1c1f24]">{t("panel.nokey.title")}</h3>
-                <p className="text-[12px] leading-snug text-[#667085]">{t("panel.nokey.body")}</p>
+              <div className="space-y-2 rounded-lg border border-[#e7e7e7] bg-[#f7f7f7] p-3" data-testid="assistant-nokey">
+                <h3 className="text-[13px] font-semibold text-[#2b2b2b]">{t("panel.nokey.title")}</h3>
+                <p className="text-[12px] leading-snug text-[#6e6e6e]">{t("panel.nokey.body")}</p>
                 <button
                   type="button"
                   className="rounded-md bg-accent px-2.5 py-1.5 text-[12px] font-medium text-white"
@@ -1140,15 +1140,15 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
               </div>
             ) : s.thread.length === 0 ? (
               <div className="space-y-1 pt-6 text-center">
-                <Sparkles size={20} className="mx-auto text-[#98a2b3]" aria-hidden />
-                <h3 className="text-[13px] font-semibold text-[#344054]">{t("panel.empty.title")}</h3>
-                <p className="text-[12px] leading-snug text-[#667085]">{t("panel.empty.body")}</p>
+                <Sparkles size={20} className="mx-auto text-[#9a9a9a]" aria-hidden />
+                <h3 className="text-[13px] font-semibold text-[#404040]">{t("panel.empty.title")}</h3>
+                <p className="text-[12px] leading-snug text-[#6e6e6e]">{t("panel.empty.body")}</p>
                 <div className="flex flex-col items-stretch gap-1.5 pt-3" data-testid="assistant-suggestions">
                   {SUGGESTIONS.map((x) => (
                     <button
                       key={x.label}
                       type="button"
-                      className="rounded-md border border-[#e4e7ec] px-2.5 py-1.5 text-left text-[12px] text-[#344054] hover:bg-[#f2f4f7]"
+                      className="rounded-md border border-[#e7e7e7] px-2.5 py-1.5 text-left text-[12px] text-[#404040] hover:bg-[#f2f2f2]"
                       onClick={() => s.setComposerText(t(x.prompt))}
                     >
                       {t(x.label)}
@@ -1159,7 +1159,7 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
             ) : null}
             <ThreadView blocks={blocks} active={active} />
             {showStandaloneThinking ? (
-              <div data-testid="assistant-thinking" className="flex items-center gap-1.5 text-[11px] text-[#667085]" role="status">
+              <div data-testid="assistant-thinking" className="flex items-center gap-1.5 text-[11px] text-[#6e6e6e]" role="status">
                 <Loader2 size={12} className="animate-spin" aria-hidden />
                 {t(webSearchOn ? "panel.thinking.web" : "panel.thinking")}…
               </div>
@@ -1173,7 +1173,7 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
                 data-testid="assistant-jump-latest"
                 aria-label={t("panel.jumpLatest")}
                 title={t("panel.jumpLatest")}
-                className="absolute -top-9 right-3 rounded-full border border-[#d0d5dd] bg-white p-1.5 text-[#344054] shadow hover:bg-[#f2f4f7]"
+                className="absolute -top-9 right-3 rounded-full border border-[#dedede] bg-white p-1.5 text-[#404040] shadow hover:bg-[#f2f2f2]"
                 onClick={() => {
                   attachedRef.current = true;
                   setAttached(true);

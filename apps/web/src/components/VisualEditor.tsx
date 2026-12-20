@@ -34,6 +34,7 @@ import { handleEditorLinkClick, preventBrowserLinkOpen } from "@/lib/openEditorL
 import { useEditorTick } from "@/hooks/useEditorTick";
 import { useEditorUi } from "@/lib/editorUi";
 import { getTabViewPosition, setTabViewPosition } from "@/lib/tabScroll";
+import { ChangeBars } from "./ChangeBars";
 
 function tiptapContentFromAst(ast: Parameters<typeof astToTiptap>[0]): TiptapNode {
   try {
@@ -46,11 +47,11 @@ function tiptapContentFromAst(ast: Parameters<typeof astToTiptap>[0]): TiptapNod
 function VisualEditorFallback({ error, onOpenSource }: { error?: Error | null; onOpenSource: () => void }) {
   return (
     <div
-      className="flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-3 bg-[#d8dee6] px-6 text-center"
+      className="flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-3 bg-[#e9e9e9] px-6 text-center"
       data-testid="visual-editor-error"
     >
-      <p className="text-[15px] font-medium text-[#1c1f24]">This document could not be shown in visual mode.</p>
-      {error?.message ? <p className="max-w-md text-[13px] text-[#667085]">{error.message}</p> : null}
+      <p className="text-[15px] font-medium text-[#2b2b2b]">This document could not be shown in visual mode.</p>
+      {error?.message ? <p className="max-w-md text-[13px] text-[#6e6e6e]">{error.message}</p> : null}
       <button
         type="button"
         className="rounded-md bg-[#2f6fed] px-3 py-2 text-[13px] text-white"
@@ -239,6 +240,7 @@ function VisualEditorCanvas({
   activeTabIdRef.current = activeTabId;
   const restoringScrollRef = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const changeRootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const scroll = scrollRef.current;
@@ -423,7 +425,7 @@ function VisualEditorCanvas({
   }
 
   return (
-    <div className="relative min-h-0 min-w-0 flex-1 bg-[#d8dee6]">
+    <div ref={changeRootRef} className="relative min-h-0 min-w-0 flex-1 bg-[#e9e9e9]">
       <PageRulers
         box={rulerBox}
         metrics={metrics}
@@ -433,7 +435,7 @@ function VisualEditorCanvas({
       <div
         ref={scrollRef}
         data-testid="page-scroll"
-        className="page-scroll absolute inset-0 overflow-auto overscroll-contain px-2 py-3 [scroll-padding-top:12px] lg:pb-8 lg:pr-4 lg:pl-[38px] lg:pt-[46px] lg:[scroll-padding-left:36px] lg:[scroll-padding-top:44px]"
+        className="page-scroll absolute inset-0 overflow-auto overscroll-contain px-2 py-3 [scroll-padding-top:12px] chrome-desktop:pb-8 chrome-desktop:pr-4 chrome-desktop:pl-[38px] chrome-desktop:pt-[46px] chrome-desktop:[scroll-padding-left:36px] chrome-desktop:[scroll-padding-top:44px]"
       >
       <div ref={layoutRef}>
       <FrontmatterInline width={metrics.widthPx * scale} />
@@ -484,7 +486,7 @@ function VisualEditorCanvas({
         >
           <div className="page-overlay pointer-events-none" aria-hidden data-testid="page-overlay">
             <div
-              className="absolute left-0 right-0 top-0 flex justify-between px-8 text-[10px] text-[#667085]"
+              className="absolute left-0 right-0 top-0 flex justify-between px-8 text-[10px] text-[#6e6e6e]"
               style={{ height: metrics.margins.top, alignItems: "center" }}
               data-testid="page-header"
             >
@@ -493,7 +495,7 @@ function VisualEditorCanvas({
               <span data-testid="page-header-right">{resolveRunningForPreview(header.right ?? "", vars)}</span>
             </div>
             <div
-              className="absolute left-0 right-0 bottom-0 flex justify-between px-8 text-[10px] text-[#667085]"
+              className="absolute left-0 right-0 bottom-0 flex justify-between px-8 text-[10px] text-[#6e6e6e]"
               style={{ height: metrics.margins.bottom, alignItems: "center" }}
               data-testid="page-footer"
             >
@@ -547,18 +549,19 @@ function VisualEditorCanvas({
       </div>
       {!editor ? (
         <div
-          className="absolute inset-0 z-10 flex items-center justify-center bg-[#d8dee6]/75"
+          className="absolute inset-0 z-10 flex items-center justify-center bg-[#e9e9e9]/75"
           data-testid="editor-loading"
           role="status"
           aria-live="polite"
         >
           <div className="flex flex-col items-center gap-3 rounded-xl bg-white px-6 py-5 shadow-page">
             <Spinner size={28} />
-            <p className="text-[13px] font-medium text-[#344054]">Loading document…</p>
+            <p className="text-[13px] font-medium text-[#404040]">Loading document…</p>
           </div>
         </div>
       ) : null}
       </div>
+      <ChangeBars surface="document" rootRef={changeRootRef} scrollRef={scrollRef} editor={editor} />
     </div>
   );
 }

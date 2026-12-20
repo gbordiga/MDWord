@@ -90,7 +90,7 @@ export function ImportImagesControl({
         <button
           type="button"
           data-testid="import-images"
-          className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] text-[#1c1f24] hover:bg-[#f2f4f7]"
+          className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] text-[#2b2b2b] hover:bg-[#f2f2f2]"
           onClick={() => void run()}
           disabled={busy}
         >
@@ -105,7 +105,7 @@ export function ImportImagesControl({
           data-testid="import-images"
           disabled={busy}
           onClick={() => void run()}
-          className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-[13px] text-[#1c1f24] hover:bg-[#eef2f6] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-[13px] text-[#2b2b2b] hover:bg-[#eeeeee] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {busy ? <Spinner size={14} /> : <ImageDown size={16} />}
           Import images
@@ -139,9 +139,9 @@ export function ImportImagesControl({
             )
           }
         >
-          <p className="text-[14px] leading-6 text-[#344054]">{summary(result)}</p>
+          <p className="text-[14px] leading-6 text-[#404040]">{summary(result)}</p>
           {result.imported.length ? (
-            <p className="mt-3 text-[14px] leading-6 text-[#344054]">
+            <p className="mt-3 text-[14px] leading-6 text-[#404040]">
               Delete the original image files from the workspace now that they are embedded?
             </p>
           ) : null}

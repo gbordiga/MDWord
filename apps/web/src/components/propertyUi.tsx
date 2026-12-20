@@ -9,9 +9,9 @@ import { Tooltip } from "./Tooltip";
  * section titles 12px semibold, labels 12px medium, inputs 13px (16px on touch), hints 11px.
  */
 export const fieldClass =
-  "block w-full rounded-lg border border-[#d0d5dd] bg-white px-3 py-2 text-[16px] text-[#1c1f24] outline-none transition-colors placeholder:text-[#98a2b3] focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-50 lg:px-2.5 lg:py-1.5 lg:text-[13px]";
+  "block w-full rounded-lg border border-[#dedede] bg-white px-3 py-2 text-[16px] text-[#2b2b2b] outline-none transition-colors placeholder:text-[#9a9a9a] focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-50 chrome-desktop:px-2.5 chrome-desktop:py-1.5 chrome-desktop:text-[13px]";
 
-export const labelClass = "block text-[12px] font-medium text-[#475467]";
+export const labelClass = "block text-[12px] font-medium text-[#5c5c5c]";
 
 /** Info icon with a modern tooltip: the place for descriptions that do not need screen space. */
 export function InfoHint({ text }: { text: string }) {
@@ -21,7 +21,7 @@ export function InfoHint({ text }: { text: string }) {
         role="img"
         tabIndex={0}
         aria-label={text}
-        className="inline-flex cursor-help rounded-full text-[#98a2b3] hover:text-[#475467] focus-visible:text-[#475467] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="inline-flex cursor-help rounded-full text-[#9a9a9a] hover:text-[#5c5c5c] focus-visible:text-[#5c5c5c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <Info size={13} aria-hidden />
       </span>
@@ -55,7 +55,7 @@ export function Check({
   testId?: string;
 }) {
   return (
-    <label className="flex min-h-9 cursor-pointer items-center gap-2 text-[12px] font-medium text-[#344054]">
+    <label className="flex min-h-9 cursor-pointer items-center gap-2 text-[12px] font-medium text-[#404040]">
       <input
         type="checkbox"
         data-testid={testId}

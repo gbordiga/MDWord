@@ -1,6 +1,6 @@
 # Releasing
 
-Product version is **0.8.3** (`package.json`, `apps/desktop`, `apps/web`, `apps/mobile`).
+Product version is **0.8.4** (`package.json`, `apps/desktop`, `apps/web`, `apps/mobile`).
 
 Store listings, code signing, and Apple/Google accounts stay on your machine — they are not in this repository.
 
@@ -28,9 +28,9 @@ electron-builder targets:
 
 - Windows: NSIS `.exe` (build on Windows for a production installer)
 - macOS: `.dmg` (build on macOS; notarize for distribution)
-- Linux: `.AppImage`, `.deb` (`pnpm dist -- --linux` from Linux)
+- Linux: `.pacman` for Arch / Omarchy (`pnpm dist -- --linux pacman` from Linux). Install with `sudo pacman -U ./MDWord-X.Y.Z.pacman`. Building it needs `bsdtar` (`libarchive-tools` on Ubuntu) and `zstd`. Local `pnpm dist -- --linux` can still emit AppImage and deb from `electron-builder.yml`.
 
-CI on `main` may produce Linux packages. Attach installers to a GitHub/Origin Release for the tag.
+CI on `main` produces the Linux `.pacman` package. The tag release attaches that installer.
 
 ## Mobile (Play / App Store)
 
@@ -48,7 +48,7 @@ Not required to build. For production distribution:
 
 - **Windows:** Authenticode (`CSC_LINK`, `CSC_KEY_PASSWORD`)
 - **macOS:** Developer ID + notarization (`APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`)
-- **Linux:** optional GPG for the AppImage/deb
+- **Linux:** optional GPG for the pacman package
 - **Android:** Play upload keystore
 - **iOS:** Apple Distribution certificate via Xcode
 
@@ -61,21 +61,26 @@ embeds `resources/app-update.yml` and the release directory gets `latest.yml` /
 
 - Pushing a `vX.Y.Z` tag runs `.github/workflows/release.yml`. It first fails if
   the tag does not match `package.json`, then builds with
-  `pnpm --filter @mdword/desktop dist:publish -- --linux|--win` and uploads the
+  `pnpm --filter @mdword/desktop dist:publish -- --linux pacman|--win` and uploads the
   installers **and** the update metadata to the GitHub Release using
   `secrets.GITHUB_TOKEN`.
 - The **`windows` job publishes the NSIS installer from `windows-latest`**:
   `MDWord-Setup-X.Y.Z.exe`, its `.blockmap` and `latest.yml`.
 - The final `verify-release` job runs `node scripts/verify-release.mjs <tag>` and
-  fails the release when any of these is missing, or when `latest.yml` /
-  `latest-linux.yml` do not point at the tag's version. Run the same script
+  fails the release when any of these is missing, when `latest.yml` /
+  `latest-linux.yml` do not point at the tag's version, or when
+  `latest-linux.yml` does not name `MDWord-X.Y.Z.pacman`. Run the same script
   locally after a release to check it yourself.
 - Installed apps check silently about 8 seconds after launch, download in the
   background and show a banner with **Restart to update**. The update also
   installs on the next normal quit (`autoInstallOnAppQuit`). **File → Updates**
   checks on demand; a failed manual check offers *Try again*.
-- Linux: only the **AppImage** can replace itself. A `.deb` install must be
-  upgraded with the package manager; the updater reports nothing it cannot do.
+- Linux: a packaged `.pacman` install checks GitHub Releases, downloads
+  `MDWord-X.Y.Z.pacman` and installs it with `pacman -U`. The desktop asks for
+  administrator approval. **File → Updates** then shows one of: up to date, a
+  download, or a failed request with the reason. `latest-linux.yml` must name
+  that `.pacman` file; metadata that lists only an AppImage or a `.deb` cannot
+  finish a Linux update.
 - Windows: unsigned NSIS builds can update, but SmartScreen warns on first
   install. Add Authenticode (`CSC_LINK`, `CSC_KEY_PASSWORD`) for a clean prompt.
 - macOS: Squirrel.Mac refuses unsigned updates. Build from a Mac with a
@@ -107,7 +112,7 @@ Details and electron-updater's own log are written to:
 
 - Windows: `%APPDATA%\mdword\logs\updater.log`
 - macOS: `~/Library/Application Support/mdword/logs/updater.log`
-- Linux: `~/.config/mdword/logs/updater.log`
+- Linux: `~/.config/MDWord/logs/updater.log`
 
 `Command palette -> Copy diagnostics` includes the tail of that file. A failed
 check is retried once after 2.5 s, so a transient network error does not need a
@@ -125,7 +130,8 @@ network, or being offline.
 5. Tag `vX.Y.Z` and push the tag — CI publishes the desktop installers and the
    update metadata to the GitHub Release
 6. Check the release: `latest.yml`, `latest-linux.yml` and the `.blockmap` files
-   must be attached, otherwise installed apps cannot update
+   must be attached, and `latest-linux.yml` must name `MDWord-X.Y.Z.pacman`,
+   otherwise installed apps cannot update
 7. Deploy web; attach the signed macOS build and (optionally) re-run the Windows
    build with a certificate
 8. Submit signed AAB / IPA from your machines

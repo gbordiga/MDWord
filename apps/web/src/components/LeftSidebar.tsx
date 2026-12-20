@@ -13,7 +13,7 @@ import { collectEditorOutline, jumpToHeadingPos } from "@/lib/toc";
 import { FileTree } from "./FileTree";
 import { PropertiesPanel } from "./PropertiesPanel";
 import { ChangesPanel } from "./ChangesPanel";
-import { useIsCompact } from "@/hooks/useMediaQuery";
+import { useIsMobileChrome } from "@/hooks/useMediaQuery";
 import type { LeftPanel } from "@/lib/leftPanel";
 
 function relativeWorkspacePath(path: string, root?: string | null): string {
@@ -100,8 +100,8 @@ function OutlinePanel({
   if (!headings.length) {
     return (
       <div className="flex h-full min-h-40 flex-col items-center justify-center gap-2 px-4 text-center">
-        <ListTree size={22} className="text-[#98a2b3]" aria-hidden />
-        <p className="text-[12px] leading-5 text-[#667085]">
+        <ListTree size={22} className="text-[#9a9a9a]" aria-hidden />
+        <p className="text-[12px] leading-5 text-[#6e6e6e]">
           Headings in this document show up here. Set a paragraph to Heading from the Home tab.
         </p>
       </div>
@@ -116,12 +116,12 @@ function OutlinePanel({
           onChange={(event) => setFilter(event.target.value)}
           aria-label="Filter headings"
           placeholder="Filter headings"
-          className="min-w-0 flex-1 rounded-md border border-[#e4e7ec] bg-[#f8fafc] px-2 py-1 text-[12px] outline-none focus:border-accent focus:bg-white"
+          className="min-w-0 flex-1 rounded-md border border-[#e7e7e7] bg-[#f5f5f5] px-2 py-1 text-[12px] outline-none focus:border-accent focus:bg-white"
         />
-        <span className="shrink-0 text-[11px] text-[#98a2b3]">{headings.length}</span>
+        <span className="shrink-0 text-[11px] text-[#9a9a9a]">{headings.length}</span>
       </div>
       {visible.length === 0 ? (
-        <p className="px-2 py-3 text-[12px] text-[#667085]">No headings match.</p>
+        <p className="px-2 py-3 text-[12px] text-[#6e6e6e]">No headings match.</p>
       ) : (
         <ul ref={listRef} className="min-h-0 flex-1 space-y-0.5 overflow-auto" data-testid="outline-list">
           {visible.map((heading, index) => {
@@ -134,14 +134,14 @@ function OutlinePanel({
                   data-current={current ? "true" : "false"}
                   title={heading.text || "Untitled"}
                   style={{ paddingLeft: 8 + (heading.depth - 1) * 12 }}
-                  className={`flex w-full items-baseline gap-2 rounded-md py-1.5 pr-2 text-left hover:bg-[#f2f4f7] ${
-                    current ? "bg-[#e8eefc] text-accent" : heading.depth <= 1 ? "text-[#1c1f24]" : "text-[#344054]"
+                  className={`flex w-full items-baseline gap-2 rounded-md py-1.5 pr-2 text-left hover:bg-[#f2f2f2] ${
+                    current ? "bg-[#ececec] text-[#2b2b2b]" : heading.depth <= 1 ? "text-[#2b2b2b]" : "text-[#404040]"
                   }`}
                   onClick={() => {
                     if (editor && heading.pos != null) jumpToHeadingPos(editor, heading.pos);
                   }}
                 >
-                  <span className={`w-7 shrink-0 text-[10px] tabular-nums ${current ? "text-accent" : "text-[#98a2b3]"}`}>
+                  <span className={`w-7 shrink-0 text-[10px] tabular-nums ${current ? "text-[#2b2b2b]" : "text-[#9a9a9a]"}`}>
                     {numbered ? heading.number : `H${heading.depth}`}
                   </span>
                   <span className={`min-w-0 flex-1 truncate ${heading.depth <= 1 ? "font-medium" : ""}`}>
@@ -160,7 +160,7 @@ function OutlinePanel({
 export function LeftSidebar({ className }: { className?: string }) {
   const storedLeft = useApp((s) => s.left);
   // Narrow screens show Properties in their own sheet, so it is not a tab there.
-  const compact = useIsCompact();
+  const compact = useIsMobileChrome();
   const left: LeftPanel = compact && storedLeft === "properties" ? "files" : storedLeft;
   const workspace = useApp((s) => s.workspace);
   const model = useApp((s) => s.model);
@@ -211,10 +211,10 @@ export function LeftSidebar({ className }: { className?: string }) {
   };
 
   return (
-    <aside className={cn("flex h-full w-full min-w-0 flex-col border-r border-[#e4e7ec] bg-[#f8fafc]", className)}>
-      <div className="flex items-center gap-1 border-b border-[#e4e7ec] bg-[#f8fafc] px-1.5 py-1.5">
+    <aside className={cn("md-ui-scale flex h-full w-full min-w-0 flex-col border-r border-[#e7e7e7] bg-[#f5f5f5]", className)}>
+      <div className="flex items-center gap-1 border-b border-[#e7e7e7] bg-[#f5f5f5] px-1.5 py-1.5">
         <div
-          className="flex min-w-0 flex-1 gap-0.5 rounded-lg bg-[#eef2f6] p-0.5"
+          className="flex min-w-0 flex-1 gap-0.5 rounded-lg bg-[#eeeeee] p-0.5"
           role="tablist"
           aria-label="Sidebar"
           onKeyDown={onTabKey}
@@ -239,11 +239,11 @@ export function LeftSidebar({ className }: { className?: string }) {
                 className={cn(
                   "inline-flex min-h-8 min-w-0 items-center justify-center gap-1.5 rounded-md px-2 text-[12px] touch-manipulation transition-[flex-grow,background-color,color] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                   active
-                    ? "flex-[3_1_0%] bg-white font-medium text-[#1c1f24] shadow-sm"
-                    : "flex-1 text-[#667085] hover:bg-white/60 hover:text-[#344054]"
+                    ? "flex-[3_1_0%] bg-white font-medium text-[#2b2b2b] shadow-sm"
+                    : "flex-1 text-[#6e6e6e] hover:bg-white/60 hover:text-[#404040]"
                 )}
               >
-                <Icon size={14} className={cn("shrink-0", active ? "text-accent" : "text-[#98a2b3]")} aria-hidden />
+                <Icon size={14} className={cn("shrink-0", active ? "text-[#2b2b2b]" : "text-[#9a9a9a]")} aria-hidden />
                 {active ? <span className="truncate">{tab.label}</span> : null}
                 {tab.id === "changes" && dirtyCount > 0 ? (
                   <span
@@ -262,7 +262,7 @@ export function LeftSidebar({ className }: { className?: string }) {
           aria-label="Close sidebar"
           title="Close sidebar"
           data-testid="close-left-sidebar"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#667085] hover:bg-[#eef2f6] hover:text-[#1c1f24]"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#6e6e6e] hover:bg-[#eeeeee] hover:text-[#2b2b2b]"
           onClick={() => useApp.getState().toggleLeft()}
         >
           <X size={15} />
@@ -276,7 +276,7 @@ export function LeftSidebar({ className }: { className?: string }) {
       >
         {busy?.kind === "folder" && !workspace?.files.length ? (
           <div
-            className="flex h-full min-h-32 flex-col items-center justify-center gap-2 text-[#667085]"
+            className="flex h-full min-h-32 flex-col items-center justify-center gap-2 text-[#6e6e6e]"
             data-testid="workspace-loading"
             role="status"
           >
@@ -293,14 +293,14 @@ export function LeftSidebar({ className }: { className?: string }) {
             />
           ) : (
             <div className="flex h-full min-h-40 flex-col items-center justify-center gap-3 px-3 text-center" data-testid="files-empty">
-              <FolderTree size={22} className="text-[#98a2b3]" aria-hidden />
-              <p className="text-[12px] leading-5 text-[#667085]">
+              <FolderTree size={22} className="text-[#9a9a9a]" aria-hidden />
+              <p className="text-[12px] leading-5 text-[#6e6e6e]">
                 Open a project to browse documents, follow wikilinks and keep several files open.
               </p>
               <button
                 type="button"
                 onClick={() => void useApp.getState().openFolder()}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#d0d5dd] bg-white px-2.5 text-[12px] font-medium text-[#344054] hover:bg-[#f2f4f7]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#dedede] bg-white px-2.5 text-[12px] font-medium text-[#404040] hover:bg-[#f2f2f2]"
               >
                 <FolderTree size={14} aria-hidden /> Choose project
               </button>
@@ -314,7 +314,7 @@ export function LeftSidebar({ className }: { className?: string }) {
           <div>
             <input
               data-testid="workspace-search"
-              className="mb-2 w-full rounded-md border border-[#e4e7ec] bg-[#f8fafc] px-2.5 py-2 text-[16px] outline-none focus:border-accent focus:bg-white lg:py-1.5 lg:text-[13px]"
+              className="mb-2 w-full rounded-md border border-[#e7e7e7] bg-[#f5f5f5] px-2.5 py-2 text-[16px] outline-none focus:border-accent focus:bg-white chrome-desktop:py-1.5 chrome-desktop:text-[13px]"
               aria-label="Search the open project"
               placeholder="Search this project…"
               value={q}
@@ -326,20 +326,20 @@ export function LeftSidebar({ className }: { className?: string }) {
                   <button
                     type="button"
                     data-testid="search-result"
-                    className="w-full rounded-md px-2 py-1.5 text-left hover:bg-[#f2f4f7]"
+                    className="w-full rounded-md px-2 py-1.5 text-left hover:bg-[#f2f2f2]"
                     onClick={() => openFile(hit.document.path, { preview: true })}
                     onDoubleClick={() => openFile(hit.document.path, { preview: false })}
                   >
-                    <div className="truncate font-medium text-[#1c1f24]">{hit.document.title}</div>
-                    <div data-testid="search-result-path" className="truncate text-[11px] text-[#667085]">
+                    <div className="truncate font-medium text-[#2b2b2b]">{hit.document.title}</div>
+                    <div data-testid="search-result-path" className="truncate text-[11px] text-[#6e6e6e]">
                       {relativeWorkspacePath(hit.document.path, workspace?.root)}
                     </div>
                     {hit.excerpt ? (
-                      <div data-testid="search-result-excerpt" className="mt-0.5 line-clamp-2 text-[12px] text-[#344054]">
+                      <div data-testid="search-result-excerpt" className="mt-0.5 line-clamp-2 text-[12px] text-[#404040]">
                         {hit.excerpt}
                       </div>
                     ) : null}
-                    <div data-testid="search-result-field" className="mt-0.5 text-[11px] text-[#98a2b3]">
+                    <div data-testid="search-result-field" className="mt-0.5 text-[11px] text-[#9a9a9a]">
                       {searchFieldLabel(hit.field)}
                     </div>
                   </button>
@@ -347,22 +347,22 @@ export function LeftSidebar({ className }: { className?: string }) {
               ))}
             </ul>
             {workspace && !q.trim() && (
-              <p data-testid="search-empty-hint" className="p-2 text-[#667085]">
+              <p data-testid="search-empty-hint" className="p-2 text-[#6e6e6e]">
                 Type to search the open project by title, path, text, or tags.
               </p>
             )}
             {workspace && q.trim() && results.length === 0 && (
-              <p className="p-2 text-[#667085]">No matching documents.</p>
+              <p className="p-2 text-[#6e6e6e]">No matching documents.</p>
             )}
             {!workspace && (
               <div className="flex flex-col items-center gap-3 px-2 py-6 text-center" data-testid="search-empty">
-                <p className="text-[12px] leading-5 text-[#667085]">
+                <p className="text-[12px] leading-5 text-[#6e6e6e]">
                   Open a project to search titles, paths, text and tags across your documents.
                 </p>
                 <button
                   type="button"
                   onClick={() => void useApp.getState().openFolder()}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#d0d5dd] bg-white px-2.5 text-[12px] font-medium text-[#344054] hover:bg-[#f2f4f7]"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#dedede] bg-white px-2.5 text-[12px] font-medium text-[#404040] hover:bg-[#f2f2f2]"
                 >
                   <FolderTree size={14} aria-hidden /> Choose project
                 </button>

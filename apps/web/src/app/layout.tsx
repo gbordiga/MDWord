@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 import "katex/dist/katex.min.css";
 import "./globals.css";
+import { CHROME_BOOT_SCRIPT } from "@/lib/chromeBoot";
+import { WINDOW_CONTROLS_BOOT_SCRIPT } from "@/lib/windowControlsBoot";
+import { UI_SCALE_BOOT_SCRIPT } from "@/lib/uiScaleBoot";
 
 export const metadata: Metadata = {
   title: "MDWord",
@@ -46,14 +49,19 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#1a1612",
+  themeColor: "#f6f6f6",
   interactiveWidget: "resizes-content"
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <head>{process.env.NODE_ENV === "production" ? <meta httpEquiv="Content-Security-Policy" content={CSP} /> : null}</head>
+    <html lang="en" data-chrome="desktop" suppressHydrationWarning>
+      <head>
+        {process.env.NODE_ENV === "production" ? <meta httpEquiv="Content-Security-Policy" content={CSP} /> : null}
+        <script dangerouslySetInnerHTML={{ __html: CHROME_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: WINDOW_CONTROLS_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: UI_SCALE_BOOT_SCRIPT }} />
+      </head>
       <body>
         <div id="mdword-boot" className="md-boot" data-testid="app-boot" role="status" aria-live="polite">
           <div className="md-boot-card">

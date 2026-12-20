@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { clampUiScale, nextUiScale, parseUiScale, titleBarOverlayHeight, uiScaleShortcut } from "./uiScale";
+
+describe("ui scale", () => {
+  it("steps the interface scale and stays within 80%–150%", () => {
+    expect(nextUiScale(1, 1)).toBe(1.1);
+    expect(nextUiScale(1, -1)).toBe(0.9);
+    expect(clampUiScale(0.2)).toBe(0.8);
+    expect(clampUiScale(3)).toBe(1.5);
+  });
+
+  it("reads a stored scale and falls back to 100%", () => {
+    expect(parseUiScale("1.2")).toBe(1.2);
+    expect(parseUiScale("nope")).toBe(1);
+    expect(parseUiScale(null)).toBe(1);
+  });
+
+  it("maps Ctrl plus, minus, and zero to interface scale actions", () => {
+    expect(uiScaleShortcut({ ctrlKey: true, metaKey: false, altKey: false, code: "Equal", key: "=" })).toBe("in");
+    expect(uiScaleShortcut({ ctrlKey: true, metaKey: false, altKey: false, code: "Equal", key: "+" })).toBe("in");
+    expect(uiScaleShortcut({ ctrlKey: true, metaKey: false, altKey: false, code: "Minus", key: "-" })).toBe("out");
+    expect(uiScaleShortcut({ ctrlKey: true, metaKey: false, altKey: false, code: "Digit0", key: "0" })).toBe("reset");
+    expect(uiScaleShortcut({ ctrlKey: false, metaKey: false, altKey: false, code: "Equal", key: "=" })).toBeNull();
+  });
+
+  it("keeps the title-bar overlay as tall as the scaled title bar", () => {
+    expect(titleBarOverlayHeight(1)).toBe(40);
+    expect(titleBarOverlayHeight(1.2)).toBe(48);
+  });
+});

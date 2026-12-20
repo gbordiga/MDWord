@@ -10,7 +10,7 @@ Where the shipped code differs from, or decides something the sections below lef
 
 - **Packages.** `packages/agent` holds the loop (`streamText` from the AI SDK with `stopWhen` conditions, not `useChat`), the tools, prompt, limits, message catalog, model list, and PKCE helpers. The host implements `AssistantEnv` (`apps/web/src/lib/assistant/env.ts`), so the package never touches files, the store, or the network. The AI SDK is v7 (`ai` 7.0.x); the loop calls the model directly from the client, so no transport class is needed (open item 3 closed).
 - **Panel placement.** The right sidebar holds only the assistant and is open at start (Properties moved to the left sidebar tabs); a top-bar button, a View ribbon button, the command palette, and `Ctrl/Cmd+J` switch to it. Settings live inside the panel (the app has no global settings dialog). Narrow screens do not show it.
-- **Desktop key never reaches the renderer.** The key is encrypted with `safeStorage` in the main process. The renderer's `fetch` is a bridge: `assistant.requestStart` sends method, an allowlisted set of headers, and a string body to the main process, which adds `Authorization`, calls `https://openrouter.ai` (no redirects), and streams the response back as events. Sign in also runs entirely in main (loopback callback on `127.0.0.1`). This replaces the plan in section 11 to hand the key to the renderer. On Linux without a real keyring the key is refused instead of stored in plain text.
+- **Desktop key never reaches the renderer.** The key is encrypted with `safeStorage` in the main process. The renderer's `fetch` is a bridge: `assistant.requestStart` sends method, an allowlisted set of headers, and a string body to the main process, which adds `Authorization`, calls `https://openrouter.ai` (no redirects), and streams the response back as events. Sign in also runs entirely in main (loopback callback on `127.0.0.1`, with `::1` as well when IPv6 loopback is available). This replaces the plan in section 11 to hand the key to the renderer. On Linux without a real keyring the key is refused instead of stored in plain text.
 - **Web.** The key is in `localStorage`; sign in redirects to the app URL and the `?code=` is consumed only when a PKCE verifier is pending. Whether `POST /api/v1/auth/keys` allows the web origin (CORS) is unverified without a live sign-in; if it fails, the panel offers the paste-a-key field (open item 5 stays open).
 - **Selection.** The context block carries the selected text (up to 1,500 characters) from the visual editor rather than line numbers, because a visual selection has no reliable source line range. Source-view selection is not passed yet.
 - **No folder open.** The open tabs act as the workspace, named by file name (`Untitled-1.md` for unsaved tabs), so the assistant works on the document in front of the user. `writeFile` creates a markdown file only when a folder is open; `editFile` still cannot create files.
@@ -23,7 +23,7 @@ Where the shipped code differs from, or decides something the sections below lef
 - **Diagnostics check.** Uses `DocumentModel.diagnostics` (`severity: "error" | "warning" | "info"`, optional `line`); an edit is refused only for error diagnostics that were not already present (open item 7 closed).
 - **Cost.** The session cost uses the `cost` OpenRouter reports in usage (`usage: { include: true }`), falling back to token counts times the live model price. The default cap is $3 per session and can be turned off.
 - **Model list.** `packages/agent/src/suggested-models.json` is the data; `scripts/check-model-list.mjs` checks it against the public API (default must be valid; the rest only warn). The picker drops suggested ids that are missing, expired, or lost tool support, using the live list once a key exists.
-- **Narrow screens (below 1024 px):** the layout keeps the mobile chrome, and the assistant is an "Assistant" tab in the bottom bar that opens a full-height sheet with the same panel (composer text is 16 px to avoid focus zoom). `Ctrl/Cmd+J` and the palette open the same sheet. It appears whenever the host has the assistant API.
+- **Mobile chrome:** phones and the native mobile shells use the compact layout. The assistant is an "Assistant" tab in the bottom bar that opens a full-height sheet with the same panel (composer text is 16 px to avoid focus zoom). `Ctrl/Cmd+J` and the palette open the same sheet. A narrowed desktop window keeps the desktop chrome and the side panel. The assistant appears whenever the host has the assistant API.
 - **Not built yet:** the Capacitor mobile shells (no secure key store there, so the host has no assistant API); the pseudo-locale for development; showing which suggested models the privacy toggle makes unavailable (the public endpoints API does not expose provider data policies, so this needs a real request: open item 9 stays open); the 20 to 30 request evaluation (needs a real key; run it before changing the default).
 - **Verified:** a production build serves the CSP above; in Chromium a request to openrouter.ai succeeds and a request to any other origin is refused.
 
@@ -64,7 +64,7 @@ The print CSP stays `connect-src 'none'`.
 | Platform | Key storage | Login callback | Notes |
 | --- | --- | --- | --- |
 | Web | `localStorage` | public app URL | Static host (Vercel). |
-| Desktop (Electron) | `safeStorage` in the main process | `http://localhost:<port>/callback` served by the main process | Renderer calls OpenRouter directly. |
+| Desktop (Electron) | `safeStorage` in the main process | `http://127.0.0.1:<port>/callback` served by the main process | Renderer calls OpenRouter directly. |
 | Mobile (Capacitor) | Keychain / Keystore plugin | headless flow (code shown on screen, user pastes it) | Least certain; ships after web and desktop. |
 
 Release order is web and desktop first, mobile last, so mobile uncertainty does not block the rest.
@@ -273,7 +273,7 @@ The code is single-use and expires after 10 minutes.
 | Platform | Callback |
 | --- | --- |
 | Web | stable public app URL |
-| Desktop | `http://localhost:<port>/callback`, served briefly by the main process |
+| Desktop | `http://127.0.0.1:<port>/callback`, served briefly by the main process on IPv4 and IPv6 loopback |
 | Mobile | omit `callback_url`; the page shows the code, the user pastes it (a challenge is required in this mode) |
 
 The paste-a-key field always remains, for users with an existing key or a precise cap.

@@ -71,7 +71,7 @@ export function ConfirmDialog({
         </>
       }
     >
-      <p className="text-[14px] leading-6 text-[#344054]">{confirm.message}</p>
+      <p className="text-[14px] leading-6 text-[#404040]">{confirm.message}</p>
     </Dialog>
   );
 }

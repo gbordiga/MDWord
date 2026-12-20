@@ -56,8 +56,8 @@ export function OpenFileMenu({
           disabled={disabled || busy}
           className={
             compact
-              ? "inline-flex h-7 shrink-0 items-center gap-0.5 rounded-md px-1.5 text-[12px] font-medium text-[#344054] hover:bg-[#f2f4f7] disabled:cursor-not-allowed disabled:opacity-40"
-              : "inline-flex h-8 items-center gap-1 rounded-md px-2 text-[13px] text-[#1c1f24] hover:bg-[#eef2f6] disabled:cursor-not-allowed disabled:opacity-50"
+              ? "inline-flex h-7 shrink-0 items-center gap-0.5 rounded-md px-1.5 text-[12px] font-medium text-[#404040] hover:bg-[#f2f2f2] disabled:cursor-not-allowed disabled:opacity-40"
+              : "inline-flex h-8 items-center gap-1 rounded-md px-2 text-[13px] text-[#2b2b2b] hover:bg-[#eeeeee] disabled:cursor-not-allowed disabled:opacity-50"
           }
           onClick={() => {
             const box = rootRef.current?.getBoundingClientRect();
@@ -77,13 +77,13 @@ export function OpenFileMenu({
               role="menu"
               data-testid="open-file-menu"
               style={{ top: menuBox.top, left: menuBox.left }}
-              className="fixed z-50 min-w-56 max-w-80 rounded-md border border-[#e4e7ec] bg-white py-1 shadow-lg"
+              className="md-ui-scale fixed z-50 min-w-56 max-w-80 rounded-md border border-[#e7e7e7] bg-white py-1 shadow-lg"
             >
               <button
                 type="button"
                 role="menuitem"
                 data-testid="open-new-file"
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] text-[#1c1f24] hover:bg-[#f2f4f7]"
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] text-[#2b2b2b] hover:bg-[#f2f2f2]"
                 onClick={() => {
                   setOpen(false);
                   void useApp.getState().openFile();
@@ -93,8 +93,8 @@ export function OpenFileMenu({
               </button>
               {recentFiles.length ? (
                 <>
-                  <div className="mx-2 my-1 h-px bg-[#e4e7ec]" />
-                  <div className="px-3 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wide text-[#98a2b3]">
+                  <div className="mx-2 my-1 h-px bg-[#e7e7e7]" />
+                  <div className="px-3 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wide text-[#9a9a9a]">
                     Recent
                   </div>
                 </>
@@ -102,27 +102,27 @@ export function OpenFileMenu({
               {recentFiles.slice(0, 8).map((filePath) => (
                 <div
                   key={filePath}
-                  className="group flex w-full items-center hover:bg-[#f2f4f7]"
+                  className="group flex w-full items-center hover:bg-[#f2f2f2]"
                 >
                   <button
                     type="button"
                     role="menuitem"
                     data-testid="recent-file"
                     title={filePath}
-                    className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-3 pr-1 text-left text-[13px] text-[#1c1f24]"
+                    className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-3 pr-1 text-left text-[13px] text-[#2b2b2b]"
                     onClick={() => {
                       setOpen(false);
                       void useApp.getState().openRecentFile(filePath);
                     }}
                   >
-                    <FileText size={14} className="shrink-0 text-[#667085]" />
+                    <FileText size={14} className="shrink-0 text-[#6e6e6e]" />
                     <span className="min-w-0 truncate">{fileName(filePath)}</span>
                   </button>
                   <button
                     type="button"
                     aria-label={`Remove ${fileName(filePath)} from recent files`}
                     data-testid="remove-recent-file"
-                    className="mr-1.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[#667085] opacity-0 transition-opacity hover:bg-[#e4e7ec] hover:text-[#1c1f24] focus-visible:opacity-100 group-hover:opacity-100"
+                    className="mr-1.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[#6e6e6e] opacity-0 transition-opacity hover:bg-[#e7e7e7] hover:text-[#2b2b2b] focus-visible:opacity-100 group-hover:opacity-100"
                     onClick={(event) => {
                       event.stopPropagation();
                       void useApp.getState().removeRecentFile(filePath);

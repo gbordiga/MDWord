@@ -57,7 +57,7 @@ export function MarginEditor({
       <div className="mt-3 grid grid-cols-[minmax(0,1fr)_2.5rem_minmax(0,1fr)] items-center gap-1.5" role="group" aria-label="Margins on the page">
         <div className="col-span-3 flex justify-center">{input("top", "!w-24")}</div>
         {input("left", "!px-1")}
-        <div aria-hidden className="mx-auto h-14 w-10 rounded-sm border border-[#d0d5dd] bg-[#f9fafb] shadow-sm">
+        <div aria-hidden className="mx-auto h-14 w-10 rounded-sm border border-[#dedede] bg-[#f7f7f7] shadow-sm">
           <div className="m-1.5 h-[calc(100%-0.75rem)] rounded-[1px] border border-dashed border-[#b2bcd0]" />
         </div>
         {input("right", "!px-1")}

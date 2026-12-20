@@ -44,7 +44,7 @@ export function CommandStep({ item, inProgress = false }: { item: CommandItem; i
   const failed = item.status === "failed" || (item.status === "done" && (item.exitCode !== 0 || item.timedOut));
   const spinning = item.status === "running" || inProgress;
   return (
-    <div data-testid="assistant-command-step" data-status={item.status} className="text-[11px] text-[#667085]">
+    <div data-testid="assistant-command-step" data-status={item.status} className="text-[11px] text-[#6e6e6e]">
       <div className="flex items-center gap-1.5">
         {spinning ? (
           <Loader2 size={12} className="shrink-0 animate-spin" aria-hidden />
@@ -70,7 +70,7 @@ export function CommandStep({ item, inProgress = false }: { item: CommandItem; i
             aria-label={t("command.output")}
             title={t("command.output")}
             data-testid="assistant-command-output-toggle"
-            className="-mr-1 shrink-0 rounded p-1 hover:bg-[#e4e7ec] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2563eb]"
+            className="-mr-1 shrink-0 rounded p-1 hover:bg-[#e7e7e7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2563eb]"
             onClick={() => setOutputOpen((open) => !open)}
           >
             <ChevronRight size={12} className={cn("transition-transform", outputOpen && "rotate-90")} aria-hidden />
@@ -101,21 +101,21 @@ export function CommandCard({ item }: { item: CommandItem }) {
       data-status={item.status}
       data-approval={item.approval}
       aria-label={t("command.card.title", { shell: item.shell })}
-      className="rounded-lg border border-[#d0d5dd] bg-white"
+      className="rounded-lg border border-[#dedede] bg-white"
     >
-      <header className="flex items-center gap-1.5 border-b border-[#e4e7ec] px-2.5 py-1.5">
-        <TerminalSquare size={14} className="shrink-0 text-[#667085]" aria-hidden />
-        <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#1c1f24]">
+      <header className="flex items-center gap-1.5 border-b border-[#e7e7e7] px-2.5 py-1.5">
+        <TerminalSquare size={14} className="shrink-0 text-[#6e6e6e]" aria-hidden />
+        <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#2b2b2b]">
           {t("command.card.title", { shell: item.shell })}
         </span>
-        <span className="shrink-0 text-[11px] text-[#667085]">
+        <span className="shrink-0 text-[11px] text-[#6e6e6e]">
           {t("command.folder", { folder: item.folder || t("command.root") })}
         </span>
       </header>
       <div className="space-y-2 px-2.5 py-2">
         <pre
           data-testid="assistant-command-text"
-          className="m-0 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded bg-[#f2f4f7] px-2 py-1.5 font-mono text-[12px] leading-snug text-[#1c1f24]"
+          className="m-0 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded bg-[#f2f2f2] px-2 py-1.5 font-mono text-[12px] leading-snug text-[#2b2b2b]"
         >
           {item.command}
         </pre>
@@ -125,24 +125,24 @@ export function CommandCard({ item }: { item: CommandItem }) {
           </p>
         ) : null}
         {item.changed && item.changed.length > 0 ? (
-          <p className="text-[11px] leading-snug text-[#344054]" data-testid="assistant-command-changed">
+          <p className="text-[11px] leading-snug text-[#404040]" data-testid="assistant-command-changed">
             {t("command.changed", { files: item.changed.join(", ") })}
           </p>
         ) : null}
         {item.status === "done" || item.output ? (
           <details className="text-[12px]">
-            <summary className="cursor-pointer text-[#667085]">{t("command.output")}</summary>
+            <summary className="cursor-pointer text-[#6e6e6e]">{t("command.output")}</summary>
             <pre
               data-testid="assistant-command-output"
-              className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded bg-[#f9fafb] px-2 py-1.5 font-mono text-[11px] leading-snug text-[#344054]"
+              className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded bg-[#f7f7f7] px-2 py-1.5 font-mono text-[11px] leading-snug text-[#404040]"
             >
               {item.output ? item.output : t("command.output.empty")}
             </pre>
-            <p className="mt-1 text-[11px] text-[#98a2b3]">{t("command.history")}</p>
+            <p className="mt-1 text-[11px] text-[#9a9a9a]">{t("command.history")}</p>
           </details>
         ) : null}
       </div>
-      <footer className="flex flex-wrap items-center gap-2 border-t border-[#e4e7ec] px-2.5 py-1.5">
+      <footer className="flex flex-wrap items-center gap-2 border-t border-[#e7e7e7] px-2.5 py-1.5">
         {pending ? (
           <>
             <button
@@ -157,7 +157,7 @@ export function CommandCard({ item }: { item: CommandItem }) {
             <button
               type="button"
               data-testid="assistant-command-deny"
-              className="inline-flex items-center gap-1 rounded-md border border-[#d0d5dd] px-2.5 py-1 text-[12px] font-medium text-[#344054] hover:bg-[#f2f4f7]"
+              className="inline-flex items-center gap-1 rounded-md border border-[#dedede] px-2.5 py-1 text-[12px] font-medium text-[#404040] hover:bg-[#f2f2f2]"
               onClick={() => resolve(item.id, "deny")}
             >
               <X size={13} aria-hidden />
@@ -169,23 +169,23 @@ export function CommandCard({ item }: { item: CommandItem }) {
             <button
               type="button"
               data-testid="assistant-command-stop"
-              className="inline-flex items-center gap-1 rounded-md border border-[#d0d5dd] px-2.5 py-1 text-[12px] font-medium text-[#344054] hover:bg-[#f2f4f7]"
+              className="inline-flex items-center gap-1 rounded-md border border-[#dedede] px-2.5 py-1 text-[12px] font-medium text-[#404040] hover:bg-[#f2f2f2]"
               onClick={() => stop()}
             >
               <Square size={12} aria-hidden />
               {t("command.stop")}
             </button>
-            <span className="text-[12px] text-[#667085]" role="status">
+            <span className="text-[12px] text-[#6e6e6e]" role="status">
               {summary(item)}
             </span>
           </>
         ) : (
-          <span className={`text-[12px] ${failed ? "text-[#b54708]" : "text-[#667085]"}`} role="status">
+          <span className={`text-[12px] ${failed ? "text-[#b54708]" : "text-[#6e6e6e]"}`} role="status">
             {summary(item)}
           </span>
         )}
         {item.status !== "pending" && item.status !== "denied" ? (
-          <span className="ml-auto text-[11px] text-[#98a2b3]">{t(`command.approval.${item.approval}`)}</span>
+          <span className="ml-auto text-[11px] text-[#9a9a9a]">{t(`command.approval.${item.approval}`)}</span>
         ) : null}
       </footer>
     </section>
