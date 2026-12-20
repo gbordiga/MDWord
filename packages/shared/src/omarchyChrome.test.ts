@@ -10,6 +10,7 @@ describe("Omarchy chrome style", () => {
     expect(parseOmarchyShellBaseSize("[font]\nbase-size = 16\n")).toBe(16);
     expect(parseOmarchyShellBaseSize("[bar]\nbase-size = 16\n[font]\nbase-size = 14 # roomier\n")).toBe(14);
     expect(parseOmarchyShellBaseSize("[font]\nbase-size = 4\n")).toBeNull();
+    expect(parseOmarchyShellBaseSize("[font]\n# base-size = 18\nbase-size = 15\n")).toBe(15);
     expect(parseOmarchyChromeStyle({ fontFamily: "JetBrainsMono Nerd Font", baseSize: 16 })).toEqual({
       fontFamily: "JetBrainsMono Nerd Font",
       baseSize: 16

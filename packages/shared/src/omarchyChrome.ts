@@ -30,11 +30,16 @@ export function omarchyChromeScale(baseSize: number): number {
   return Math.round((baseSize / OMARCHY_CHROME_BASE_SIZE) * 1000) / 1000;
 }
 
+function stripTomlComment(line: string): string {
+  const hash = line.indexOf("#");
+  return (hash === -1 ? line : line.slice(0, hash)).trim();
+}
+
 /** Read `[font] base-size` from an Omarchy `shell.toml`. */
 export function parseOmarchyShellBaseSize(source: string): number | null {
   let inFont = false;
   for (const raw of source.split(/\r?\n/)) {
-    const line = raw.replace(/#.*$/, "").trim();
+    const line = stripTomlComment(raw);
     if (!line) continue;
     if (line.startsWith("[")) {
       inFont = line === "[font]";
