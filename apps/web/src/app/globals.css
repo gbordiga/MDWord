@@ -1421,10 +1421,10 @@ html.mdword-ready .md-boot {
   overflow: hidden;
 }
 
-/* Floating notices sit above the status bar and the mobile tab bar. */
+/* Floating notices sit above workspace chrome and below sheets and dialogs. */
 .md-toast-stack {
   position: fixed;
-  z-index: 85;
+  z-index: 35;
   left: max(12px, env(safe-area-inset-left));
   right: max(12px, env(safe-area-inset-right));
   bottom: calc(
