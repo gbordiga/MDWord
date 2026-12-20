@@ -212,8 +212,12 @@ async function signIn(): Promise<{ ok: boolean; cancelled?: boolean }> {
           await writeStoredKey(box, keyFile(), body.key);
           res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(successPage("Signed in", "You can close this tab and return to MDWord."));
           finish({ ok: true });
-        } catch {
-          res.writeHead(500, { "content-type": "text/html; charset=utf-8" }).end(successPage("Sign in failed", "You can close this tab and paste a key in MDWord instead."));
+        } catch (error) {
+          const detail =
+            error instanceof SecureStorageUnavailable
+              ? "MDWord could not save the key in the system keyring. You can close this tab."
+              : "You can close this tab and paste a key in MDWord instead.";
+          res.writeHead(500, { "content-type": "text/html; charset=utf-8" }).end(successPage("Sign in failed", detail));
           finish({ ok: false });
         }
       })();
