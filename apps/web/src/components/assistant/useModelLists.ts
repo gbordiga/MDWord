@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { DEFAULT_IMAGE_MODEL_ID, latestModels, type ModelInfo } from "@mdword/agent";
+import { DEFAULT_IMAGE_MODEL_ID, type ModelInfo } from "@mdword/agent";
+import { assistantTextModels } from "@/lib/assistant/modelPickerList";
 import { useAssistant } from "@/lib/assistant/store";
 
 /** Stand-in row for a picture model whose details could not be loaded. */
@@ -33,7 +34,6 @@ export function useModelLists(enabled = true) {
   const modelsFailed = useAssistant((s) => s.modelsFailed);
   const imageModels = useAssistant((s) => s.imageModels);
   const imageModelsFailed = useAssistant((s) => s.imageModelsFailed);
-  const usableSuggested = useAssistant((s) => s.usableSuggested);
   const loadModels = useAssistant((s) => s.loadModels);
   const loadImageModels = useAssistant((s) => s.loadImageModels);
   const hasKey = useAssistant((s) => s.key?.hasKey ?? false);
@@ -49,19 +49,12 @@ export function useModelLists(enabled = true) {
     if (enabled && hasKey && imageModels == null && !imageModelsFailed) void loadImageModels();
   }, [enabled, hasKey, imageModels, imageModelsFailed, zdrOnly, loadImageModels]);
 
-  const suggestedIds = useMemo(() => new Set(usableSuggested.map((m) => m.id)), [usableSuggested]);
-  const others = useMemo(
-    () =>
-      latestModels(models ?? [], new Set([current]))
-        .filter((m) => m.supportsTools && !m.expired && !suggestedIds.has(m.id))
-        .sort((a, b) => a.id.localeCompare(b.id)),
-    [models, suggestedIds, current]
-  );
+  const textList = useMemo(() => assistantTextModels(models, current), [models, current]);
   const imageList = useMemo(() => {
     if (imageModels) return imageModels;
     // The list could not be loaded: keep the chosen model and the default usable.
     return [...new Set([currentImage, DEFAULT_IMAGE_MODEL_ID])].map(plainImageModel);
   }, [imageModels, currentImage]);
 
-  return { models, modelsFailed, suggested: usableSuggested, others, imageList, imageModelsFailed, current, currentImage };
+  return { models, modelsFailed, textList, imageList, imageModelsFailed, current, currentImage };
 }

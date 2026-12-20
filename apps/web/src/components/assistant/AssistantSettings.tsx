@@ -5,24 +5,23 @@ import {
   intelligenceLevel,
   effectiveReasoning,
   imagePriceLabel,
+  modelDisplayName,
   parseReasoningEffort,
   reasoningChoices,
   SUGGESTED_MODELS,
   priceLevel,
   t,
-  type ModelInfo,
-  type SuggestedModel,
-  type Tier
+  type ModelInfo
 } from "@mdword/agent";
 import { ArrowLeft, Check, ChevronDown, Info, Search } from "lucide-react";
 import { getHost } from "@/lib/host";
 import { shellModeOf, useAssistant } from "@/lib/assistant/store";
 import { useApp } from "@/lib/store";
 import type { ShellMode } from "@mdword/shared";
+import { ProviderIcon } from "./ProviderIcon";
 import { useModelLists } from "./useModelLists";
 
 const CAPS: (number | null)[] = [1, 3, 5, 10, 25, null];
-const TIERS: Tier[] = ["low", "balanced", "quality"];
 
 /** Info icon that shows a short description on hover or keyboard focus. */
 function InfoTip({ text }: { text: string }) {
@@ -249,17 +248,15 @@ const zeroPrice = { imageTokenPrice: 0 };
 function ModelPicker({
   current,
   models,
-  suggested,
-  others,
+  rows,
   onSelect,
   variant = "text"
 }: {
   current: string;
   models: ModelInfo[] | null;
-  suggested: SuggestedModel[];
-  others: ModelInfo[];
+  rows: ModelInfo[];
   onSelect: (id: string) => void;
-  /** `image` lists picture models, shows what a picture costs, and has no tiers or scores. */
+  /** `image` lists picture models, shows what a picture costs, and has no scores. */
   variant?: "text" | "image";
 }) {
   const image = variant === "image";
@@ -269,8 +266,7 @@ function ModelPicker({
   const needle = query.trim().toLowerCase();
   const matches = (id: string, name?: string) =>
     !needle || id.toLowerCase().includes(needle) || (name ?? "").toLowerCase().includes(needle);
-  const nameOf = (id: string) => byId.get(id)?.name?.replace(/^[^:]+:\s*/, "") ?? id;
-  const currentTier = suggested.find((m) => m.id === current)?.tier;
+  const nameOf = (id: string) => modelDisplayName(byId.get(id)?.name, id);
   const close = () => {
     setOpen(false);
     setQuery("");
@@ -279,7 +275,7 @@ function ModelPicker({
     onSelect(id);
     close();
   };
-  const row = (id: string, tier?: Tier, reason?: string) => {
+  const row = (id: string) => {
     const selected = id === current;
     return (
       <button
@@ -287,13 +283,14 @@ function ModelPicker({
         type="button"
         role="option"
         aria-selected={selected}
-        title={reason ? `${id}\n${reason}` : id}
+        title={id}
         className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] ${
           selected ? "bg-[#ececec] text-[#2b2b2b]" : "text-[#404040] hover:bg-[#f2f2f2]"
         }`}
         onClick={() => choose(id)}
       >
         <Check size={12} className={selected ? "shrink-0 text-accent" : "invisible shrink-0"} />
+        <ProviderIcon id={id} />
         <span className="min-w-0 flex-1 truncate">{nameOf(id)}</span>
         {image ? (
           <span className="shrink-0 text-[10px] text-[#6e6e6e]">{imagePriceLabel(byId.get(id) ?? zeroPrice)}</span>
@@ -303,11 +300,7 @@ function ModelPicker({
       </button>
     );
   };
-  const heading = (label: string) => (
-    <div className="px-2 pb-0.5 pt-2 text-[10px] font-semibold uppercase tracking-wide text-[#9a9a9a]">{label}</div>
-  );
-  const othersShown = others.filter((m) => matches(m.id, m.name));
-  const anyShown = suggested.some((m) => matches(m.id, byId.get(m.id)?.name)) || othersShown.length > 0;
+  const shown = rows.filter((m) => matches(m.id, m.name));
 
   return (
     <div
@@ -327,12 +320,13 @@ function ModelPicker({
         className="flex w-full items-center gap-2 px-2.5 py-2 text-left"
         onClick={() => setOpen((v) => !v)}
       >
+        <ProviderIcon id={current} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[12px] font-medium text-[#2b2b2b]">{nameOf(current)}</span>
           <span className="block truncate text-[10px] text-[#6e6e6e]">
             {(image
               ? [current.split("/")[0], imagePriceLabel(byId.get(current) ?? zeroPrice)]
-              : [currentTier ? t(`settings.tier.${currentTier}` as const) : null, shortPrice(byId.get(current))]
+              : [shortPrice(byId.get(current))]
             )
               .filter(Boolean)
               .join(" · ") || current}
@@ -372,22 +366,8 @@ function ModelPicker({
             aria-label={image ? t("settings.imageModel") : t("settings.model")}
             className="mt-0.5 max-h-60 overflow-auto"
           >
-            {TIERS.map((tier) => {
-              const rows = suggested.filter((m) => m.tier === tier && matches(m.id, byId.get(m.id)?.name));
-              return rows.length ? (
-                <div key={tier}>
-                  {heading(t(`settings.tier.${tier}` as const))}
-                  {rows.map((m) => row(m.id, tier, m.reason))}
-                </div>
-              ) : null;
-            })}
-            {othersShown.length ? (
-              <div>
-                {heading(image ? t("settings.imageModel.all") : t("settings.model.all"))}
-                {othersShown.map((m) => row(m.id))}
-              </div>
-            ) : null}
-            {!anyShown ? <p className="px-2 py-3 text-[11px] text-[#6e6e6e]">{t("settings.model.empty")}</p> : null}
+            {shown.map((m) => row(m.id))}
+            {shown.length === 0 ? <p className="px-2 py-3 text-[11px] text-[#6e6e6e]">{t("settings.model.empty")}</p> : null}
           </div>
         </div>
       ) : null}
@@ -488,7 +468,7 @@ export function AssistantSettings() {
   const [keyError, setKeyError] = useState<null | "invalid" | "storage">(null);
   const host = getHost().assistant;
 
-  const { current, currentImage, others, imageList: imageOthers } = useModelLists();
+  const { current, currentImage, textList, imageList } = useModelLists();
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="assistant-settings">
@@ -603,8 +583,7 @@ export function AssistantSettings() {
           <ModelPicker
             current={current}
             models={s.models}
-            suggested={s.usableSuggested}
-            others={others}
+            rows={textList}
             onSelect={(modelId) => s.updateSettings({ modelId })}
           />
           <label className="block space-y-1">
@@ -637,9 +616,8 @@ export function AssistantSettings() {
             <ModelPicker
               variant="image"
               current={currentImage}
-              models={imageOthers}
-              suggested={[]}
-              others={imageOthers}
+              models={imageList}
+              rows={imageList}
               onSelect={(imageModelId) => s.updateSettings({ imageModelId })}
             />
           </div>

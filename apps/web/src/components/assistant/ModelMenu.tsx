@@ -8,6 +8,7 @@ import {
   imagePriceLabel,
   imagePriceLevel,
   priceLevel,
+  modelDisplayName,
   parseReasoningEffort,
   reasoningChoices,
   SUGGESTED_MODELS,
@@ -20,16 +21,12 @@ import { useAssistant } from "@/lib/assistant/store";
 import { placeModelMenu, type ModelMenuBox } from "@/lib/assistant/modelMenuPlace";
 import { composedUiScale, parseUiScale } from "@/lib/uiScale";
 import { Meter } from "./AssistantSettings";
+import { ProviderIcon } from "./ProviderIcon";
 import { useModelLists } from "./useModelLists";
 
 type Kind = "text" | "image";
 
 const REASONING_ORDER = ["default", "none", "low", "medium", "high"] as const;
-
-/** Name without the "Vendor: " prefix OpenRouter puts in front. */
-function plainName(info: ModelInfo | undefined, id: string): string {
-  return info?.name?.replace(/^[^:]+:\s*/, "") ?? id;
-}
 
 /** Cost scale for a writing model: five bars, the exact price on hover. */
 function TextCost({ info }: { info: ModelInfo | undefined }) {
@@ -144,6 +141,7 @@ export function ModelMenu({ disabled = false }: { disabled?: boolean }) {
       }}
     >
       <Check size={12} className={selected ? "shrink-0 text-accent" : "invisible shrink-0"} aria-hidden />
+      <ProviderIcon id={id} />
       <span className="min-w-0 flex-1 truncate">{name}</span>
       {hint ? <span className="shrink-0">{hint}</span> : null}
     </button>
@@ -151,28 +149,20 @@ export function ModelMenu({ disabled = false }: { disabled?: boolean }) {
 
   const textRow = (id: string, info: ModelInfo | undefined) => {
     const cost = <TextCost info={info} />;
-    return row(id, plainName(info, id), cost, id === lists.current, () => updateSettings({ modelId: id }));
+    return row(id, modelDisplayName(info?.name, id), cost, id === lists.current, () => updateSettings({ modelId: id }));
   };
   const imageRow = (info: ModelInfo) => {
     const cost = <ImageCost info={imageById.get(info.id) ?? info} />;
-    return row(info.id, plainName(info, info.id), cost, info.id === lists.currentImage, () =>
+    return row(info.id, modelDisplayName(info.name, info.id), cost, info.id === lists.currentImage, () =>
       updateSettings({ imageModelId: info.id })
     );
   };
 
-  const heading = (label: string) => (
-    <div className="px-2 pb-0.5 pt-2 text-[10px] font-medium uppercase tracking-wide text-[#9a9a9a]">{label}</div>
-  );
-
-  const textRows = (() => {
-    const suggested = lists.suggested.filter((m) => hit(m.id, textById.get(m.id)?.name));
-    const others = lists.others.filter((m) => hit(m.id, m.name));
-    return { suggested, others };
-  })();
+  const textRows = lists.textList.filter((m) => hit(m.id, m.name));
   const imageRows = lists.imageList.filter((m) => hit(m.id, m.name));
-  const empty = kind === "text" ? textRows.suggested.length + textRows.others.length === 0 : imageRows.length === 0;
+  const empty = kind === "text" ? textRows.length === 0 : imageRows.length === 0;
 
-  const label = plainName(textById.get(lists.current), lists.current);
+  const label = modelDisplayName(textById.get(lists.current)?.name, lists.current);
 
   return (
     <div ref={root} className="relative min-w-0 max-w-[10rem] shrink">
@@ -248,26 +238,7 @@ export function ModelMenu({ disabled = false }: { disabled?: boolean }) {
                 />
               </div>
               <div role="listbox" aria-label={t(kind === "text" ? "settings.model" : "settings.imageModel")} className="mt-1 max-h-56 min-h-0 flex-1 overflow-auto">
-                {kind === "text" ? (
-                  <>
-                    {textRows.suggested.length ? (
-                      <div>
-                        {heading(t("panel.model.suggested"))}
-                        {textRows.suggested.map((m) => textRow(m.id, textById.get(m.id)))}
-                      </div>
-                    ) : null}
-                    {textRows.others.length ? (
-                      <div>
-                        {heading(t("settings.model.all"))}
-                        {textRows.others.map((m) => textRow(m.id, m))}
-                      </div>
-                    ) : null}
-                  </>
-                ) : (
-                  <div>
-                    {imageRows.map((m) => imageRow(m))}
-                  </div>
-                )}
+                {kind === "text" ? textRows.map((m) => textRow(m.id, m)) : imageRows.map((m) => imageRow(m))}
                 {empty ? <p className="px-2 py-3 text-[11px] text-[#6e6e6e]">{t("settings.model.empty")}</p> : null}
               </div>
               {kind === "text" ? (

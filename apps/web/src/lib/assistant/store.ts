@@ -96,8 +96,8 @@ const defaultSettings: AssistantSettings = {
   reasoningEffort: "default",
   imageModelId: DEFAULT_IMAGE_MODEL_ID,
   spendCapUsd: DEFAULT_CAP_USD,
-  privacyOnly: true,
-  zdrOnly: true,
+  privacyOnly: false,
+  zdrOnly: false,
   webSearch: true,
   editApproval: "manual",
   noticeAccepted: false,
@@ -135,8 +135,8 @@ function loadSettings(): AssistantSettings {
           : typeof parsed.spendCapUsd === "number" && parsed.spendCapUsd > 0
             ? parsed.spendCapUsd
             : defaultSettings.spendCapUsd,
-      privacyOnly: parsed.privacyOnly !== false,
-      zdrOnly: parsed.zdrOnly !== false,
+      privacyOnly: parsed.privacyOnly === true,
+      zdrOnly: parsed.zdrOnly === true,
       webSearch: parsed.webSearch !== false,
       editApproval: parsed.editApproval === "auto" ? "auto" : "manual",
       noticeAccepted: parsed.noticeAccepted === true,

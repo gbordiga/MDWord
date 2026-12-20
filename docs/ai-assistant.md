@@ -22,7 +22,7 @@ Where the shipped code differs from, or decides something the sections below lef
 - **History.** Only the thread is saved (messages, tool lines, edit cards with outcomes). The model history is rebuilt from user and assistant text on load, so file text read by tools is never stored. Pending cards become "discarded" on reload.
 - **Diagnostics check.** Uses `DocumentModel.diagnostics` (`severity: "error" | "warning" | "info"`, optional `line`); an edit is refused only for error diagnostics that were not already present (open item 7 closed).
 - **Cost.** The session cost uses the `cost` OpenRouter reports in usage (`usage: { include: true }`), falling back to token counts times the live model price. The default cap is $3 per session and can be turned off.
-- **Model list.** `packages/agent/src/suggested-models.json` is the data; `scripts/check-model-list.mjs` checks it against the public API (default must be valid; the rest only warn). The picker drops suggested ids that are missing, expired, or lost tool support, using the live list once a key exists.
+- **Model list.** The picker lists every live OpenRouter model that supports tools, with the catalog name and a provider mark. `packages/agent/src/suggested-models.json` still sets the default model and which models cannot turn reasoning off. `scripts/check-model-list.mjs` checks that catalog against the public API.
 - **Mobile chrome:** phones and the native mobile shells use the compact layout. The assistant is an "Assistant" tab in the bottom bar that opens a full-height sheet with the same panel (composer text is 16 px to avoid focus zoom). `Ctrl/Cmd+J` and the palette open the same sheet. A narrowed desktop window keeps the desktop chrome and the side panel. The assistant appears whenever the host has the assistant API.
 - **Not built yet:** the Capacitor mobile shells (no secure key store there, so the host has no assistant API); the pseudo-locale for development; showing which suggested models the privacy toggle makes unavailable (the public endpoints API does not expose provider data policies, so this needs a real request: open item 9 stays open); the 20 to 30 request evaluation (needs a real key; run it before changing the default).
 - **Verified:** a production build serves the CSP above; in Chromium a request to openrouter.ai succeeds and a request to any other origin is refused.
@@ -212,9 +212,10 @@ A programmatic edit is therefore one new store action, for example `applyAssista
 | Setting | Notes |
 | --- | --- |
 | Account | "Sign in with OpenRouter" (primary) or paste a key |
-| Model | picker with a **Suggested** group (section 17) and an **All models** list from OpenRouter; default in a config file |
+| Model | picker of the live OpenRouter models that support tools, with catalog names and provider marks; default in a config file |
 | Spend cap per session | default on |
-| Only use providers that do not keep my prompts | on by default; sends OpenRouter provider-routing preferences (section 17) |
+| Only use providers that do not keep my prompts | off by default; sends OpenRouter provider-routing preferences (section 17) |
+| Zero data retention only | off by default; filters the model list and the request to endpoints that keep nothing |
 | Clear key | removes the stored key |
 | Clear history | per workspace |
 | Privacy notice | shown before first use; must be accepted |
@@ -356,7 +357,7 @@ All assistant interface text is English.
 
 ### Suggested list
 
-Shown first in the model picker; the rest of the OpenRouter list (newest model of each line only) follows. **Since 2026-11-10 every suggested model has a zero-data-retention endpoint** (checked by `scripts/check-model-list.mjs`), so the list stays usable with **Zero data retention only** on. The tables below are the earlier, pre-ZDR evaluation and are kept for the reasoning; `packages/agent/src/suggested-models.json` is the current list. Ids, prices, and provider data below were read from OpenRouter's public models and endpoints API on 2026-11-08. They are a snapshot: the app reads live values at runtime.
+The picker no longer groups these models first: it lists every live tool-capable model, with the OpenRouter name. The catalog still chooses the default model and records which models cannot turn reasoning off. **Since 2026-11-10 every catalog model has a zero-data-retention endpoint** (checked by `scripts/check-model-list.mjs`), so those models stay usable when **Zero data retention only** is on. The tables below are the earlier, pre-ZDR evaluation and are kept for the reasoning; `packages/agent/src/suggested-models.json` is the current list. Ids, prices, and provider data below were read from OpenRouter's public models and endpoints API on 2026-11-08. They are a snapshot: the app reads live values at runtime.
 
 #### Inclusion criteria
 
@@ -417,7 +418,7 @@ Three models per tier, from three different labs where possible so a user can sw
 OpenRouter routes one model id across several hosts (the Provider column). Two consequences for a document editor:
 
 - **Quality can vary by host.** `deepseek/deepseek-v4.1-flash` is served at fp4, mxfp4, and fp8 precision by different hosts. Exact-match editing (`oldText` copied from a file) is the kind of task where a lower-precision host can drift. A suggested entry may carry routing preferences (for example a minimum quantization); whether this improves first-try edit rate is measured in the evaluation, not assumed.
-- **Prompts are the user's documents.** OpenRouter provider routing can restrict requests to providers that do not store or train on prompts (`data_collection`, and `zdr` for zero data retention). Settings add a toggle, **Only use providers that do not keep my prompts**, on by default. Models with a single provider (Qwen 3.8 Flash, Qwen 3.7 Max, Qwen 3.8 Max, Muse Spark 1.1) and the two Gemini entries (Google endpoints only) may become unavailable under this toggle; the picker shows which suggested models are unavailable and why, and the exact behavior is verified before the default is confirmed (open item 9).
+- **Prompts are the user's documents.** OpenRouter provider routing can restrict requests to providers that do not store or train on prompts (`data_collection`, and `zdr` for zero data retention). Settings add a toggle, **Only use providers that do not keep my prompts**, off by default. **Zero data retention only** is also off by default. Models with a single provider (Qwen 3.8 Flash, Qwen 3.7 Max, Qwen 3.8 Max, Muse Spark 1.1) and the two Gemini entries (Google endpoints only) may become unavailable under this toggle; the picker shows which suggested models are unavailable and why, and the exact behavior is verified before the default is confirmed (open item 9).
 
 #### How the list stays correct
 
