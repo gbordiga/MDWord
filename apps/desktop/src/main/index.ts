@@ -811,7 +811,7 @@ function registerIpc(): void {
   ipcMain.handle("app.setTitleBarOverlayHeight", (event, height: unknown) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     if (!win || win !== mainWindow || process.platform === "darwin") return;
-    const parsed = z.number().int().min(32).max(64).parse(height);
+    const parsed = z.number().int().min(20).max(64).parse(height);
     titleBarOverlayHeight = parsed;
     win.setTitleBarOverlay({ ...titleBarColors(), height: parsed });
   });
