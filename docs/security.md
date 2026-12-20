@@ -83,4 +83,4 @@ Optional; inert until the user connects an OpenRouter key and accepts the privac
 
 ## Web
 
-Same sanitizer. File System Access API is user-gated. Vercel hosts only static assets.
+Same sanitizer. File System Access API is user-gated. A web host serves only the static export.

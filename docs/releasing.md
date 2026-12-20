@@ -10,13 +10,7 @@ Root, desktop, web, and mobile package versions should match the Git tag (`vX.Y.
 
 ## Web
 
-Vercel project root: this repository. Production deploy is manual (`npx vercel deploy --prod`).
-
-```
-npx vercel deploy --prod --yes
-```
-
-Static output: `apps/web/out`.
+The web app is a static export. Build it with `pnpm build:web`. The files land in `apps/web/out`. This repository does not publish that build.
 
 ## Desktop binaries
 
@@ -133,6 +127,6 @@ network, or being offline.
 6. Check the release: `latest.yml`, `latest-linux.yml` and the `.blockmap` files
    must be attached, and `latest-linux.yml` must name `MDWord-X.Y.Z.pacman`,
    otherwise installed apps cannot update
-7. Deploy web; attach the signed macOS build and (optionally) re-run the Windows
+7. Attach the signed macOS build and (optionally) re-run the Windows
    build with a certificate
 8. Submit signed AAB / IPA from your machines

@@ -63,7 +63,7 @@ The print CSP stays `connect-src 'none'`.
 
 | Platform | Key storage | Login callback | Notes |
 | --- | --- | --- | --- |
-| Web | `localStorage` | public app URL | Static host (Vercel). |
+| Web | `localStorage` | public app URL | Static host. |
 | Desktop (Electron) | `safeStorage` in the main process | `http://127.0.0.1:<port>/callback` served by the main process | Renderer calls OpenRouter directly. |
 | Mobile (Capacitor) | Keychain / Keystore plugin | headless flow (code shown on screen, user pastes it) | Least certain; ships after web and desktop. |
 
