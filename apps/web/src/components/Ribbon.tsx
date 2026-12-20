@@ -169,7 +169,7 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
 
   return (
     <div className="md-ui-scale hidden border-b border-[#e7e7e7] bg-[#f6f6f6] chrome-desktop:block" data-testid="desktop-ribbon">
-      <div className="flex items-center gap-1 px-2 pt-1">
+      <div className="flex items-center gap-1 overflow-x-auto px-2 pt-1">
         {[...MAIN_TABS, ...CONTEXT_TABS].map((tab) => {
           const contextual = CONTEXTUAL.has(tab.id);
           const enabled =

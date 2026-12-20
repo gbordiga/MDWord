@@ -35,6 +35,10 @@ test("the top bar has only Sidebar and Assistant toggles, and Properties stays i
   await expect(page.locator(".ProseMirror")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("topbar-sidebar")).toBeVisible();
   await expect(page.getByTestId("topbar-assistant")).toBeVisible();
+  await expect(page.getByTestId("topbar-sidebar")).toHaveText("");
+  await expect(page.getByTestId("topbar-assistant")).toHaveText("");
+  await expect(page.getByTestId("topbar-sidebar")).toHaveAttribute("aria-label", "Toggle sidebar");
+  await expect(page.getByTestId("topbar-assistant")).toHaveAttribute("aria-label", "Toggle assistant");
   await expect(page.getByTestId("topbar-properties")).toHaveCount(0);
 
   await expect(page.getByTestId("topbar-assistant")).toHaveAttribute("aria-pressed", "true");

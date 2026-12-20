@@ -113,7 +113,7 @@ export function DocumentTabBar({ compact = false }: { compact?: boolean }) {
 
   return (
     <div
-      className={`flex min-w-0 flex-1 items-stretch gap-0.5 ${compact ? "py-0.5" : ""}`}
+      className={`flex min-w-[5.5rem] flex-1 items-stretch gap-0.5 ${compact ? "py-0.5" : ""}`}
       data-testid="document-tab-bar"
     >
       {overflow.canScrollLeft ? (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampUiScale, nextUiScale, parseUiScale, titleBarOverlayHeight, uiScaleShortcut } from "./uiScale";
+import { clampUiScale, desktopMinimumWidth, nextUiScale, parseUiScale, titleBarOverlayHeight, uiScaleShortcut } from "./uiScale";
 
 describe("ui scale", () => {
   it("steps the interface scale and stays within 80%–150%", () => {
@@ -26,5 +26,12 @@ describe("ui scale", () => {
   it("keeps the title-bar overlay as tall as the scaled title bar", () => {
     expect(titleBarOverlayHeight(1)).toBe(40);
     expect(titleBarOverlayHeight(1.2)).toBe(48);
+  });
+
+  it("widens the minimum window with the interface scale and caption buttons", () => {
+    expect(desktopMinimumWidth(0.8)).toBe(400);
+    expect(desktopMinimumWidth(1)).toBe(500);
+    expect(desktopMinimumWidth(1.5)).toBe(750);
+    expect(desktopMinimumWidth(1, 138, 0)).toBe(638);
   });
 });

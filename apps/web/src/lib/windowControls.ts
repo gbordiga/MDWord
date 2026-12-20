@@ -1,3 +1,5 @@
+import { syncDesktopMinimumWidth } from "./uiScale";
+
 export const FALLBACK_WINDOWS_CAPTION_WIDTH = 138;
 
 export type WindowControlsMode = "none" | "overlay";
@@ -95,6 +97,7 @@ export function applyWindowControls(state: WindowControlsState = resolveWindowCo
   root.setAttribute("data-window-controls", state.mode);
   root.style.setProperty("--titlebar-caption-width", `${state.captionWidth}px`);
   root.style.setProperty("--titlebar-area-left", `${state.titlebarLeft}px`);
+  syncDesktopMinimumWidth();
   return state;
 }
 
