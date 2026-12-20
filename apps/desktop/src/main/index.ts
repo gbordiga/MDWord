@@ -49,6 +49,14 @@ import {
   readUpdateLog,
   registerAutoUpdater
 } from "./updater";
+import { desktopCliCommand, desktopCliOutput } from "./cli";
+
+// Answer before the window, the instance lock, or a display is required.
+const cliCommand = desktopCliCommand(process.argv);
+if (cliCommand) {
+  process.stdout.write(desktopCliOutput(cliCommand, app.getVersion()));
+  process.exit(0);
+}
 
 const isDev = !app.isPackaged;
 let pendingPrintHtml: string | null = null;

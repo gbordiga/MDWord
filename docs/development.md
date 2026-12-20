@@ -27,6 +27,13 @@ pnpm dev:desktop
 
 Starts Next.js and Electron. The renderer loads the Next dev server with a preload bridge.
 
+The desktop binary prints help or its version and exits, without opening a window:
+
+```sh
+mdword --help
+mdword --version
+```
+
 ## Tests
 
 ```sh
