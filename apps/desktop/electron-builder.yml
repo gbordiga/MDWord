@@ -26,16 +26,24 @@ extraMetadata:
   name: mdword
   author: Giacomo Bordiga
 fileAssociations:
-  - ext:
-      - md
-      - markdown
-      - mdown
-      - mkd
+  - ext: md
     name: MDWord.Markdown
     description: Markdown document
     mimeType: text/markdown
     role: Editor
     icon: file-icon.ico
+  - ext: markdown
+    name: MDWord.Markdown
+    description: Markdown document
+    role: Editor
+  - ext: mdown
+    name: MDWord.Markdown
+    description: Markdown document
+    role: Editor
+  - ext: mkd
+    name: MDWord.Markdown
+    description: Markdown document
+    role: Editor
 win:
   icon: resources/icon.ico
   target:
@@ -55,6 +63,7 @@ mac:
     - dmg
   category: public.app-category.productivity
   artifactName: MDWord-${version}.${ext}
+afterPack: scripts/after-pack-linux.mjs
 linux:
   icon: resources/icons
   target:
@@ -63,25 +72,64 @@ linux:
     - pacman
   category: Office
   executableName: MDWord
+  syncDesktopName: true
+  synopsis: Write like Word. Save as Markdown.
+  description: Write like Word. Save as Markdown.
   maintainer: Giacomo Bordiga <gbordiga@gmail.com>
   artifactName: MDWord-${version}.${ext}
-  mimeTypes:
-    - text/markdown
-    - text/x-markdown
+  desktop:
+    entry:
+      Icon: MDWord
+      Comment: Write like Word. Save as Markdown.
+      Categories: Office;WordProcessor;
+      StartupWMClass: MDWord
 # Arch / Omarchy. Override electron-builder's default depends: that list still
 # includes http-parser, which current Arch repositories no longer ship.
 pacman:
   artifactName: MDWord-${version}.pacman
   compression: zstd
+  category: Office;WordProcessor
+  executableArgs:
+    - "%F"
+  mimeTypes:
+    - text/x-markdown
+  afterInstall: scripts/pacman-after-install.sh
+  afterRemove: scripts/pacman-after-remove.sh
+  # electron-builder writes pkgdesc as synopsis, a newline, then description.
+  # A later fpm --description replaces that. The staged tree adds the launcher,
+  # MIME globs, scalable icon, and licenses before the artifact is hashed.
+  fpm:
+    - --description
+    - Write like Word. Save as Markdown.
+    - release/pacman-extra/=/
   depends:
     - gtk3
     - libnotify
     - nss
+    - nspr
     - libxss
     - libxtst
     - xdg-utils
     - at-spi2-core
     - libsecret
+    - libcups
+    - alsa-lib
+    - libxkbcommon
+    - mesa
+    - cairo
+    - pango
+    - libx11
+    - libxcb
+    - libxcomposite
+    - libxdamage
+    - libxext
+    - libxfixes
+    - libxrandr
+    - dbus
+    - expat
+    - glib2
+    - systemd-libs
+    - hicolor-icon-theme
 publish:
   provider: github
   owner: gbordiga
