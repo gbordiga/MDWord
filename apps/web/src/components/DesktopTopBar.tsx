@@ -103,13 +103,12 @@ export function DesktopTopBar() {
           data-testid="topbar-sidebar"
           aria-label="Toggle sidebar"
           aria-pressed={leftOpen}
-          className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium ${
+          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${
             leftOpen ? "bg-[#ececec] text-[#2b2b2b]" : "text-[#404040] hover:bg-[#eeeeee]"
           }`}
           onClick={() => useApp.getState().toggleLeft()}
         >
           <PanelLeft size={14} />
-          Sidebar
         </button>
         </Tooltip>
         {assistantSupported() ? (
@@ -119,13 +118,12 @@ export function DesktopTopBar() {
             data-testid="topbar-assistant"
             aria-label="Toggle assistant"
             aria-pressed={rightOpen}
-            className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium ${
+            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${
               rightOpen ? "bg-[#ececec] text-[#2b2b2b]" : "text-[#404040] hover:bg-[#eeeeee]"
             }`}
             onClick={() => useApp.getState().showRightPanel("assistant")}
           >
             <Sparkles size={14} />
-            Assistant
           </button>
           </Tooltip>
         ) : null}
