@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { SHORTCUTS, formatShortcut, isShortcutHelpKey, shortcutSheet, type ShortcutId } from "./shortcuts";
+import { SHORTCUTS, formatShortcut, isShortcutHelpKey, matchShortcut, shortcutSheet, type ShortcutId } from "./shortcuts";
 
 describe("keyboard shortcut sheet", () => {
   it("lists every toolbar shortcut and the help keys", () => {
@@ -18,6 +18,17 @@ describe("keyboard shortcut sheet", () => {
     expect(isShortcutHelpKey({ key: "F1", code: "F1", ctrlKey: false, metaKey: false, altKey: false, shiftKey: false })).toBe(true);
     expect(isShortcutHelpKey({ key: "?", code: "Slash", ctrlKey: true, metaKey: false, altKey: false, shiftKey: true })).toBe(true);
     expect(isShortcutHelpKey({ key: "/", code: "Slash", ctrlKey: true, metaKey: false, altKey: false, shiftKey: false })).toBe(true);
+    expect(isShortcutHelpKey({ key: "/", code: "Digit7", ctrlKey: true, metaKey: false, altKey: false, shiftKey: true })).toBe(false);
+    expect(
+      matchShortcut({
+        key: "/",
+        code: "Digit7",
+        ctrlKey: true,
+        metaKey: false,
+        altKey: false,
+        shiftKey: true
+      } as KeyboardEvent)
+    ).toBe("orderedList");
     expect(isShortcutHelpKey({ key: "b", code: "KeyB", ctrlKey: true, metaKey: false, altKey: false, shiftKey: false })).toBe(false);
   });
 

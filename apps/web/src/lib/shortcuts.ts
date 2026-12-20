@@ -144,7 +144,7 @@ export function isShortcutHelpKey(event: {
 }): boolean {
   if (event.key === "F1" && !event.ctrlKey && !event.metaKey && !event.altKey) return true;
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return false;
-  return event.key === "?" || event.key === "/" || event.code === "Slash";
+  return event.code === "Slash";
 }
 
 export function matchShortcut(e: KeyboardEvent): ShortcutId | null {
