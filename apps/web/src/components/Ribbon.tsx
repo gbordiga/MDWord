@@ -63,6 +63,7 @@ import { OpenFileMenu } from "./OpenFileMenu";
 import { OpenProjectMenu } from "./OpenProjectMenu";
 import { ImportImagesControl } from "./ImportImagesControl";
 import { ExportMenu } from "./ExportMenu";
+import { RibbonScroller } from "./RibbonScroller";
 
 const MAIN_TABS: { id: RibbonTab; label: string }[] = [
   { id: "file", label: "File" },
@@ -108,7 +109,7 @@ function Btn({
       data-testid={testId}
       disabled={disabled || busy}
       onClick={onClick}
-      className={`inline-flex h-8 items-center gap-1 rounded-md px-2 text-[13px] text-[#2b2b2b] hover:bg-[#eeeeee] disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-[13px] text-[#2b2b2b] hover:bg-[#eeeeee] disabled:cursor-not-allowed disabled:opacity-50 ${
         pressed ? "bg-[#ececec] text-[#2b2b2b]" : ""
       }`}
     >
@@ -165,7 +166,7 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
 
   return (
     <div className="md-ui-scale hidden border-b border-[#e7e7e7] bg-[#f6f6f6] chrome-desktop:block" data-testid="desktop-ribbon">
-      <div className="flex items-center gap-1 overflow-x-auto px-2 pt-1">
+      <RibbonScroller className="gap-1 px-2 pt-1" testId="ribbon-tabs">
         {[...MAIN_TABS, ...CONTEXT_TABS].map((tab) => {
           const contextual = CONTEXTUAL.has(tab.id);
           const enabled =
@@ -192,8 +193,8 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
             </button>
           );
         })}
-      </div>
-      <div className="flex flex-wrap items-center gap-1 bg-[#f6f6f6] px-2 py-1.5">
+      </RibbonScroller>
+      <RibbonScroller key={ribbon} className="gap-1 bg-[#f6f6f6] px-2 py-1.5" testId="ribbon-tools">
         {ribbon === "file" && (
           <>
             <Btn title="New" shortcut="new" onClick={() => confirmIfDirty(() => actions.newDocument())} disabled={fileBusy}>
@@ -510,7 +511,7 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
         {ribbon === "image" && <ImageRibbonTools editor={editor} enabled={inImage} />}
         {ribbon === "table" && <TableRibbonTools editor={editor} enabled={inTable} />}
         {ribbon === "callout" && <CalloutRibbonTools editor={editor} enabled={inCallout} />}
-      </div>
+      </RibbonScroller>
     </div>
   );
 }
