@@ -43,6 +43,28 @@ async function sameBytes(file: string, source: string): Promise<boolean> {
   }
 }
 
+async function readText(file: string): Promise<string | null> {
+  try {
+    return await fs.readFile(file, "utf8");
+  } catch {
+    return null;
+  }
+}
+
+/** Templates MDWord writes carry this marker, so a later icon can replace them. */
+export function isMdwordIconTemplate(contents: string): boolean {
+  return contents.includes("MDWord themed icon");
+}
+
+function isMdwordSvg(contents: string): boolean {
+  if (contents.includes("<title>MDWord</title>")) return true;
+  // The packaged SVG before the hash drawing used a pencil and had no title.
+  return (
+    contents.includes('viewBox="0 0 256 256"') &&
+    contents.includes("M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z")
+  );
+}
+
 /** True when this session is Omarchy, which draws launcher icons from the active icon set. */
 export async function omarchyPresent(
   env: NodeJS.ProcessEnv = process.env,
@@ -88,6 +110,7 @@ export async function releaseOmarchyIconName(
   }
 
   let removed = false;
+  let ownedSvg = false;
   for (const target of targets) {
     let stat;
     try {
@@ -103,9 +126,30 @@ export async function releaseOmarchyIconName(
         break;
       }
     }
+    if (!ownedCopy && target.endsWith(".svg")) {
+      const contents = await readText(target);
+      ownedCopy = Boolean(contents && isMdwordSvg(contents));
+    }
     if (!ownedCopy) continue;
     await fs.unlink(target);
     removed = true;
+    if (target.endsWith(".svg")) ownedSvg = true;
+  }
+  // An earlier MDWord icon wrote matching PNGs. After the drawing changes those
+  // bytes no longer match, and a leftover PNG still hides the themed icon.
+  if (ownedSvg) {
+    for (const target of targets) {
+      if (!target.endsWith(".png")) continue;
+      let stat;
+      try {
+        stat = await fs.lstat(target);
+      } catch {
+        continue;
+      }
+      if (!stat.isFile() || stat.isSymbolicLink()) continue;
+      await fs.unlink(target);
+      removed = true;
+    }
   }
   if (removed) {
     await execFileAsync("gtk-update-icon-cache", ["-f", "-t", path.join(root, "icons", "hicolor")], {
@@ -115,7 +159,11 @@ export async function releaseOmarchyIconName(
   return removed;
 }
 
-/** Install MDWord's templates into the user's Omarchy icon sets, without replacing a file already there. */
+/**
+ * Install MDWord's templates into the user's Omarchy icon sets.
+ * A template MDWord wrote earlier is replaced when the drawing changes.
+ * A file the user replaced is left alone.
+ */
 export async function installOmarchyIconTemplates(
   templates: Partial<Record<OmarchyIconSet, string>>,
   env: NodeJS.ProcessEnv = process.env,
@@ -127,7 +175,11 @@ export async function installOmarchyIconTemplates(
     if (!source) continue;
     const dir = path.join(configHome(env, home), "omarchy", "icons", set);
     const dest = path.join(dir, `${LINUX_ICON_NAME}.svg.tpl`);
-    if (await exists(dest)) continue;
+    if (await exists(dest)) {
+      const current = await readText(dest);
+      const next = await readText(source);
+      if (!current || !next || current === next || !isMdwordIconTemplate(current)) continue;
+    }
     await fs.mkdir(dir, { recursive: true });
     await fs.copyFile(source, dest);
     wrote = true;
