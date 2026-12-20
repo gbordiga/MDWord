@@ -19,6 +19,7 @@ import {
 import {
   getMarkdownAssociationStatus,
   installLinuxAppIcons,
+  LINUX_DESKTOP_FILE,
   LINUX_ICON_SIZES,
   registerMarkdownAssociation,
   writeMarkdownAssociation
@@ -338,7 +339,7 @@ if (process.platform === "win32") {
 }
 if (process.platform === "linux") {
   app.setName("MDWord");
-  app.setDesktopName("MDWord");
+  app.setDesktopName(LINUX_DESKTOP_FILE);
 }
 
 const gotInstanceLock = app.requestSingleInstanceLock();

@@ -114,9 +114,7 @@ describe("markdown file association helpers", () => {
         "png"
       );
       await expect(readFile(path.join(dataHome, "pixmaps", "MDWord.png"), "utf8")).resolves.toBe("png");
-      await expect(readFile(path.join(dataHome, "icons", "hicolor", "index.theme"), "utf8")).resolves.toContain(
-        "512x512/apps"
-      );
+      await expect(readFile(path.join(dataHome, "icons", "hicolor", "index.theme"), "utf8")).rejects.toThrow();
     } finally {
       await rm(dataHome, { recursive: true, force: true });
     }

@@ -178,6 +178,10 @@ async function signIn(): Promise<{ ok: boolean; cancelled?: boolean }> {
     signInServers = servers;
 
     const onRequest = (req: http.IncomingMessage, res: http.ServerResponse) => {
+      if (settled) {
+        res.writeHead(400).end();
+        return;
+      }
       const url = new URL(req.url ?? "/", "http://127.0.0.1");
       if (url.pathname !== "/callback") {
         res.writeHead(404).end();
@@ -201,6 +205,10 @@ async function signIn(): Promise<{ ok: boolean; cancelled?: boolean }> {
           });
           const body = (await response.json()) as { key?: unknown };
           if (!response.ok || typeof body.key !== "string" || !looksLikeKey(body.key)) throw new Error("exchange failed");
+          if (settled) {
+            res.writeHead(400).end();
+            return;
+          }
           await writeStoredKey(box, keyFile(), body.key);
           res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(successPage("Signed in", "You can close this tab and return to MDWord."));
           finish({ ok: true });
@@ -214,14 +222,20 @@ async function signIn(): Promise<{ ok: boolean; cancelled?: boolean }> {
     server.on("error", () => finish({ ok: false }));
     void listen(server, 0, "127.0.0.1")
       .then(async (port) => {
+        if (settled) return;
         const ipv6 = http.createServer(onRequest);
         try {
           await listen(ipv6, port, "::1");
+          if (settled) {
+            closeServers([ipv6]);
+            return;
+          }
           ipv6.on("error", () => finish({ ok: false }));
           servers.push(ipv6);
         } catch {
           ipv6.close();
         }
+        if (settled) return;
         await shell.openExternal(authUrl(challenge, loopbackCallbackUrl(port)));
       })
       .catch(() => finish({ ok: false }));

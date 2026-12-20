@@ -270,48 +270,12 @@ export async function getMarkdownAssociationStatus(platform = process.platform):
   return unsupported(associationPlatform(platform));
 }
 
-async function ensureUserHicolorTheme(dataHome: string): Promise<void> {
-  const themeDir = path.join(dataHome, "icons", "hicolor");
-  const indexPath = path.join(themeDir, "index.theme");
-  try {
-    await fs.access(indexPath);
-    return;
-  } catch {
-    /* write a minimal theme so icon caches can index the user icons */
-  }
-  const directories = [
-    ...LINUX_ICON_SIZES.map((size) => `${size}x${size}/apps`),
-    "scalable/apps"
-  ];
-  const sections = directories.flatMap((directory) => {
-    if (directory === "scalable/apps") {
-      return [`[${directory}]`, "Size=128", "MinSize=16", "MaxSize=1024", "Context=Applications", "Type=Scalable", ""];
-    }
-    return [`[${directory}]`, `Size=${directory.split("x")[0]}`, "Context=Applications", "Type=Fixed", ""];
-  });
-  await fs.mkdir(themeDir, { recursive: true });
-  await fs.writeFile(
-    indexPath,
-    [
-      "[Icon Theme]",
-      "Name=Hicolor",
-      "Comment=Fallback icon theme",
-      "Hidden=true",
-      `Directories=${directories.join(",")}`,
-      "",
-      ...sections
-    ].join("\n"),
-    "utf8"
-  );
-}
-
 export async function installLinuxAppIcons(
   iconFiles: { size: number; source: string }[],
   dataHome = linuxDataHome(),
   svgSource?: string
 ): Promise<string | null> {
   if (!iconFiles.length && !svgSource) return null;
-  await ensureUserHicolorTheme(dataHome);
   for (const icon of iconFiles) {
     const destDir = path.join(dataHome, "icons", "hicolor", `${icon.size}x${icon.size}`, "apps");
     await fs.mkdir(destDir, { recursive: true });
