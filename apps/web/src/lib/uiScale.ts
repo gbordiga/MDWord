@@ -51,12 +51,24 @@ export function uiScaleShortcut(event: {
   return null;
 }
 
+function chromeTextScale(): number {
+  if (typeof document === "undefined") return 1;
+  const value = Number(document.documentElement.dataset.omarchyChromeScale ?? "1");
+  return Number.isFinite(value) && value > 0 ? value : 1;
+}
+
+/** User zoom times the Omarchy text-size scale, when that session set one. */
+export function composedUiScale(scale: number, chromeScale = chromeTextScale()): number {
+  const chrome = Number.isFinite(chromeScale) && chromeScale > 0 ? chromeScale : 1;
+  return Math.round(clampUiScale(scale) * chrome * 1000) / 1000;
+}
+
 export function titleBarOverlayHeight(scale: number): number {
-  return Math.round(TITLEBAR_HEIGHT * clampUiScale(scale));
+  return Math.min(64, Math.max(32, Math.round(TITLEBAR_HEIGHT * scale)));
 }
 
 export function desktopMinimumWidth(scale: number, captionWidth = 0, titlebarLeft = 0): number {
-  const chrome = Math.round(DESKTOP_MIN_WIDTH * clampUiScale(scale));
+  const chrome = Math.round(DESKTOP_MIN_WIDTH * scale);
   return chrome + Math.max(0, Math.round(captionWidth)) + Math.max(0, Math.round(titlebarLeft));
 }
 
@@ -71,15 +83,16 @@ function readCssPx(name: string): number {
 export function syncDesktopMinimumWidth(): void {
   const setMinimumWidth = getHost().app?.setMinimumWidth;
   if (!setMinimumWidth || typeof document === "undefined") return;
-  const scale = parseUiScale(document.documentElement.dataset.uiScale ?? null);
-  const width = desktopMinimumWidth(scale, readCssPx("--titlebar-caption-width"), readCssPx("--titlebar-area-left"));
+  const scale = composedUiScale(parseUiScale(document.documentElement.dataset.uiScale ?? null));
+  const width = Math.min(1600, Math.max(400, desktopMinimumWidth(scale, readCssPx("--titlebar-caption-width"), readCssPx("--titlebar-area-left"))));
   void setMinimumWidth(width).catch(() => undefined);
 }
 
 export function applyUiScale(scale: number): number {
   const next = clampUiScale(scale);
+  const painted = composedUiScale(next);
   if (typeof document !== "undefined") {
-    document.documentElement.style.setProperty("--ui-scale", String(next));
+    document.documentElement.style.setProperty("--ui-scale", String(painted));
     document.documentElement.dataset.uiScale = String(next);
   }
   if (typeof localStorage !== "undefined") {
@@ -90,7 +103,7 @@ export function applyUiScale(scale: number): number {
     }
   }
   const overlay = getHost().app.setTitleBarOverlayHeight;
-  if (overlay) void overlay(titleBarOverlayHeight(next)).catch(() => undefined);
+  if (overlay) void overlay(titleBarOverlayHeight(painted)).catch(() => undefined);
   syncDesktopMinimumWidth();
   return next;
 }

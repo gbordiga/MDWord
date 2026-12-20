@@ -43,6 +43,7 @@ import { assistantSupported } from "@/lib/assistant/store";
 import { applyChromeMode, isMobileChrome } from "@/lib/chrome";
 import { applyUiScale } from "@/lib/uiScale";
 import { startOmarchyWindowTheme } from "@/lib/omarchyTheme";
+import { startOmarchyChromeStyle } from "@/lib/omarchyChrome";
 
 export function AppShell() {
   const editorRef = useRef<Editor | null>(null);
@@ -83,6 +84,7 @@ function AppShellInner({
     applyUiScale(useApp.getState().uiScale);
   }, []);
   useEffect(() => startOmarchyWindowTheme(), []);
+  useEffect(() => startOmarchyChromeStyle(), []);
   useCrashDraft();
   usePeriodicCrashDraft();
   useUnsavedCloseGuard();

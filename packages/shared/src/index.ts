@@ -23,3 +23,4 @@ export * from "./secrets";
 export * from "./shell";
 export * from "./findText";
 export * from "./omarchyTheme";
+export * from "./omarchyChrome";

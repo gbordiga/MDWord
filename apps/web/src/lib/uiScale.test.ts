@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampUiScale, desktopMinimumWidth, nextUiScale, parseUiScale, titleBarOverlayHeight, uiScaleShortcut } from "./uiScale";
+import { clampUiScale, composedUiScale, desktopMinimumWidth, nextUiScale, parseUiScale, titleBarOverlayHeight, uiScaleShortcut } from "./uiScale";
 
 describe("ui scale", () => {
   it("steps the interface scale and stays within 80%–150%", () => {
@@ -26,6 +26,12 @@ describe("ui scale", () => {
   it("keeps the title-bar overlay as tall as the scaled title bar", () => {
     expect(titleBarOverlayHeight(1)).toBe(40);
     expect(titleBarOverlayHeight(1.2)).toBe(48);
+  });
+
+  it("multiplies the user zoom by the Omarchy text-size factor", () => {
+    expect(composedUiScale(1, 1)).toBe(1);
+    expect(composedUiScale(1, 16 / 12)).toBe(1.333);
+    expect(composedUiScale(1.2, 1)).toBe(1.2);
   });
 
   it("widens the minimum window with the interface scale and caption buttons", () => {

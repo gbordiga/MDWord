@@ -9,6 +9,7 @@ import {
   listFrontmatterKeys
 } from "@mdword/document-model";
 import { useApp } from "@/lib/store";
+import { composedUiScale } from "@/lib/uiScale";
 import { DocumentProperties } from "./DocumentProperties";
 
 const STORAGE_KEY = "mdword.frontmatterOpen";
@@ -35,7 +36,7 @@ function previewChips(frontmatter: Record<string, unknown>, keys: string[]): str
 
 export function FrontmatterInline({ width }: { width?: number }) {
   const model = useApp((s) => s.model);
-  const uiScale = useApp((s) => s.uiScale);
+  const uiScale = useApp((s) => composedUiScale(s.uiScale, s.chromeScale));
   const keys = listFrontmatterKeys(model);
   const [open, setOpen] = useState(false);
 
