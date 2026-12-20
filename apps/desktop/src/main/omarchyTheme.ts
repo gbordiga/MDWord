@@ -66,11 +66,60 @@ export function watchOmarchyWindowTheme(
   env: NodeJS.ProcessEnv = process.env,
   home = os.homedir()
 ): () => void {
-  const watchers: fs.FSWatcher[] = [];
+  const watchers = new Map<string, { target: string; watcher: fs.FSWatcher }>();
   let timer: NodeJS.Timeout | undefined;
+  let stopped = false;
   let last = JSON.stringify(readOmarchyWindowTheme(env, home));
 
+  const watchDirs = new Set<string>([
+    stateHome(env, home),
+    configHome(env, home),
+    path.join(stateHome(env, home), "omarchy"),
+    path.join(configHome(env, home), "omarchy")
+  ]);
+  for (const dir of omarchyThemeWatchDirs(env, home)) {
+    watchDirs.add(dir);
+    watchDirs.add(path.dirname(dir));
+    watchDirs.add(path.join(dir, "theme"));
+  }
+
+  const closeWatcher = (dir: string) => {
+    const existing = watchers.get(dir);
+    if (!existing) return;
+    existing.watcher.close();
+    watchers.delete(dir);
+  };
+
+  const syncWatchers = () => {
+    if (stopped) return;
+    for (const dir of watchDirs) {
+      let stat: fs.Stats;
+      try {
+        stat = fs.statSync(dir);
+      } catch {
+        closeWatcher(dir);
+        continue;
+      }
+      if (!stat.isDirectory()) {
+        closeWatcher(dir);
+        continue;
+      }
+      const target = `${stat.dev}:${stat.ino}`;
+      const existing = watchers.get(dir);
+      if (existing && existing.target === target) continue;
+      if (existing) closeWatcher(dir);
+      try {
+        const watcher = fs.watch(dir, { persistent: false }, schedule);
+        watchers.set(dir, { target, watcher });
+      } catch {
+        /* a missing Omarchy directory just means there is no theme to follow */
+      }
+    }
+  };
+
   const emit = () => {
+    if (stopped) return;
+    syncWatchers();
     const theme = readOmarchyWindowTheme(env, home);
     const next = JSON.stringify(theme);
     if (next === last) return;
@@ -79,29 +128,18 @@ export function watchOmarchyWindowTheme(
   };
 
   const schedule = () => {
-    for (const dir of omarchyThemeWatchDirs(env, home)) watchDir(dir);
+    if (stopped) return;
+    syncWatchers();
     if (timer) clearTimeout(timer);
     timer = setTimeout(emit, 80);
   };
 
-  const watched = new Set<string>();
-  const watchDir = (dir: string) => {
-    if (watched.has(dir) || !fs.existsSync(dir)) return;
-    try {
-      watchers.push(fs.watch(dir, { persistent: false }, schedule));
-      watched.add(dir);
-    } catch {
-      /* a missing Omarchy state directory just means there is no theme to follow */
-    }
-  };
-
-  for (const dir of omarchyThemeWatchDirs(env, home)) {
-    watchDir(dir);
-    watchDir(path.dirname(dir));
-  }
+  syncWatchers();
 
   return () => {
+    stopped = true;
     if (timer) clearTimeout(timer);
-    for (const watcher of watchers) watcher.close();
+    for (const { watcher } of watchers.values()) watcher.close();
+    watchers.clear();
   };
 }

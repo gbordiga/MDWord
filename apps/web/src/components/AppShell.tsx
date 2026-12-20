@@ -44,6 +44,7 @@ import { applyChromeMode, isMobileChrome } from "@/lib/chrome";
 import { applyUiScale } from "@/lib/uiScale";
 import { startOmarchyWindowTheme } from "@/lib/omarchyTheme";
 import { startOmarchyChromeStyle } from "@/lib/omarchyChrome";
+import { startHyprlandRounding } from "@/lib/omarchyRounding";
 
 export function AppShell() {
   const editorRef = useRef<Editor | null>(null);
@@ -85,6 +86,7 @@ function AppShellInner({
   }, []);
   useEffect(() => startOmarchyWindowTheme(), []);
   useEffect(() => startOmarchyChromeStyle(), []);
+  useEffect(() => startHyprlandRounding(), []);
   useCrashDraft();
   usePeriodicCrashDraft();
   useUnsavedCloseGuard();

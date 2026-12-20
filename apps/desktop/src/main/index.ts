@@ -38,6 +38,7 @@ import { linuxPasswordStore } from "./assistantCore";
 import { prepareOmarchyDesktopIcon } from "./omarchyIcons";
 import { readOmarchyWindowTheme, watchOmarchyWindowTheme } from "./omarchyTheme";
 import { readOmarchyChromeStyle, watchOmarchyChromeStyle } from "./omarchyChrome";
+import { readHyprlandRounding, watchHyprlandRounding } from "./omarchyRounding";
 import type { OmarchyChromeStyle, OmarchyWindowTheme } from "@mdword/shared";
 import { killRunningShell, registerShellIpc } from "./shell";
 import {
@@ -352,9 +353,11 @@ async function atomicWrite(filePath: string, content: string): Promise<void> {
 let mainWindow: BrowserWindow | null = null;
 let omarchyTheme: OmarchyWindowTheme | null = null;
 let omarchyChrome: OmarchyChromeStyle | null = null;
+let hyprlandRounding: number | null = null;
 let titleBarOverlayHeight = 40;
 let stopOmarchyThemeWatch: (() => void) | null = null;
 let stopOmarchyChromeWatch: (() => void) | null = null;
+let stopHyprlandRoundingWatch: (() => void) | null = null;
 
 function titleBarColors(): { color: string; symbolColor: string } {
   return {
@@ -626,6 +629,13 @@ app.whenReady().then(async () => {
       mainWindow.webContents.send("app.omarchyChromeChanged", omarchyChrome);
     }
   });
+  hyprlandRounding = await readHyprlandRounding();
+  stopHyprlandRoundingWatch = watchHyprlandRounding((radius) => {
+    hyprlandRounding = radius;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("app.omarchyRoundingChanged", hyprlandRounding);
+    }
+  });
   const desktopIcon = process.platform === "linux" ? await linuxDesktopIcon() : markdownFileIconPath();
   void writeMarkdownAssociation(app.getPath("exe"), process.platform, desktopIcon);
   registerIpc();
@@ -639,6 +649,8 @@ app.on("before-quit", () => {
   stopOmarchyThemeWatch = null;
   stopOmarchyChromeWatch?.();
   stopOmarchyChromeWatch = null;
+  stopHyprlandRoundingWatch?.();
+  stopHyprlandRoundingWatch = null;
   killRunningShell();
   allowPrintWindowClose = true;
   if (printWindow && !printWindow.isDestroyed()) printWindow.close();
@@ -879,6 +891,10 @@ function registerIpc(): void {
     event.returnValue = omarchyChrome;
   });
   ipcMain.handle("app.getOmarchyChrome", async () => omarchyChrome);
+  ipcMain.on("app.omarchyRounding", (event) => {
+    event.returnValue = hyprlandRounding;
+  });
+  ipcMain.handle("app.getOmarchyRounding", async () => hyprlandRounding);
 
   ipcMain.handle("app.setTitleBarOverlayHeight", (event, height: unknown) => {
     const win = BrowserWindow.fromWebContents(event.sender);
