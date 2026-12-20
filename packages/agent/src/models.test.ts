@@ -112,6 +112,8 @@ describe("suggested models", () => {
     expect(modelDisplayName("Anthropic: Claude Haiku 5.5", "anthropic/claude-haiku-5.5")).toBe("Claude Haiku 5.5");
     expect(modelDisplayName("anthropic/claude-haiku-5.5", "anthropic/claude-haiku-5.5")).toBe("anthropic/claude-haiku-5.5");
     expect(modelDisplayName(undefined, "openai/gpt-6-luna")).toBe("openai/gpt-6-luna");
+    expect(modelDisplayName(undefined, "openai/gpt-4o:free")).toBe("openai/gpt-4o:free");
+    expect(modelDisplayName("openai/gpt-4o:free", "openai/gpt-4o:free")).toBe("openai/gpt-4o:free");
   });
 
   it("parses garbage as an empty list", () => {
