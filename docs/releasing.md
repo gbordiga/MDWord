@@ -24,7 +24,7 @@ electron-builder targets:
 - macOS: `.dmg` (build on macOS; notarize for distribution)
 - Linux: `.pacman` for Arch / Omarchy (`pnpm dist -- --linux pacman` from Linux). The package installs `mdword.desktop` (`Exec=/opt/MDWord/MDWord %F`), the `mdword` launcher, Markdown MIME globs, a scalable `MDWord.svg`, and licenses under `/usr/share/licenses/mdword`. A packaged launch leaves that system entry in place and removes an earlier user copy that MDWord wrote, so the launcher keeps one MDWord entry. A desktop entry the user edited is left alone. Install with `sudo pacman -U ./MDWord-X.Y.Z.pacman`. Building it needs `bsdtar` (`libarchive-tools` on Ubuntu) and `zstd`. Local `pnpm dist -- --linux` can still emit AppImage and deb from `electron-builder.yml`. On Omarchy the desktop entry keeps `Icon=MDWord`. The app installs `MDWord.svg.tpl` into the Papercraft and Arcade icon sets, and it removes the hicolor copies it wrote earlier, so the launcher and dock can draw the icon in the current theme. A template or hicolor icon the user already replaced is left alone. The window chrome reads the active theme's `colors.toml` (`~/.local/state/omarchy/current/theme/colors.toml`, or `~/.config/omarchy/current/theme/colors.toml` on Omarchy 3) and redraws when the theme changes. A theme switch replaces that directory, so the watcher attaches again to the new palette. On Omarchy the chrome also uses the fontconfig `monospace` family from `omarchy font set`, and its text size follows `[font] base-size` in `~/.config/omarchy/shell.toml` (`omarchy display text size`). On Hyprland the chrome corners follow `decoration:rounding` and update when the compositor reloads its config. On Linux, Open, Save, and folder dialogs stay attached to the MDWord window (Electron uses the desktop file-chooser portal when the session provides a compatible `xdg-desktop-portal`, and falls back to GTK otherwise). The document page stays paper, so print and PDF keep the document's own ink and type.
 
-The tag release builds the Linux `.pacman` package and attaches that installer. Pull requests and `main` run tests, typecheck, the web build, and Playwright.
+The tag release runs the Playwright suite, builds the Linux `.pacman` package, and attaches that installer. Pull requests and `main` run tests, typecheck, and the web build.
 
 ## Mobile (Play / App Store)
 
@@ -122,8 +122,8 @@ network, or being offline.
 3. Manual Definition of Done (`docs/product.md`)
 4. Bump the version everywhere (`package.json`, `apps/*/package.json`,
    `packages/shared/src/constants.ts`, `next.config.ts` fallback)
-5. Tag `vX.Y.Z` and push the tag — CI publishes the desktop installers and the
-   update metadata to the GitHub Release
+5. Tag `vX.Y.Z` and push the tag — the release workflow runs Playwright, then
+   publishes the desktop installers and the update metadata to the GitHub Release
 6. Check the release: `latest.yml`, `latest-linux.yml` and the `.blockmap` files
    must be attached, and `latest-linux.yml` must name `MDWord-X.Y.Z.pacman`,
    otherwise installed apps cannot update

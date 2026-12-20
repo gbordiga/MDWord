@@ -44,4 +44,4 @@ pnpm typecheck
 pnpm build:web
 ```
 
-Pull requests and pushes to `main` run those checks and the Playwright suite. A newer commit on the same pull request cancels the older run. Desktop packaging runs only on a release tag. Documentation-only changes skip CI.
+Pull requests and pushes to `main` run those checks. A newer commit on the same pull request cancels the older run. The Playwright suite and desktop packaging run only on a release tag. Documentation-only changes skip CI.

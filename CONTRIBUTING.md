@@ -28,6 +28,6 @@ pnpm typecheck
 pnpm build:web
 ```
 
-Pull requests run these in CI, plus the Playwright suite (`pnpm --filter @mdword/web test:e2e`). Desktop packaging runs on a release tag.
+Pull requests run these in CI. The Playwright suite (`pnpm --filter @mdword/web test:e2e`) and desktop packaging run on a release tag.
 
 Agents should follow `AGENTS.md`.
