@@ -401,7 +401,7 @@ function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 860,
-    minWidth: 900,
+    minWidth: 500,
     minHeight: 600,
     show: false,
     title: "MDWord",
@@ -776,6 +776,14 @@ function registerIpc(): void {
     const parsed = z.number().int().min(32).max(64).parse(height);
     titleBarOverlayHeight = parsed;
     win.setTitleBarOverlay({ ...titleBarColors(), height: parsed });
+  });
+
+  ipcMain.handle("app.setMinimumWidth", (event, width: unknown) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win || win !== mainWindow) return;
+    const parsed = z.number().int().min(400).max(1600).parse(width);
+    const [, minHeight] = win.getMinimumSize();
+    win.setMinimumSize(parsed, minHeight || 600);
   });
 
   ipcMain.handle("app.getPreferences", async () => readPreferencesFile());
