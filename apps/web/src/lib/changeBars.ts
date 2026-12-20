@@ -9,9 +9,6 @@ import {
 export const CHANGE_BAR_HIT = 16;
 export const CHANGE_BAR_STROKE = 6;
 export const CHANGE_BAR_GAP = 8;
-export const CHANGE_MARK = 8;
-/** Room beside the page for the bar, the overview marks, and a gap before the scrollbar. */
-export const CHANGE_GUTTER = CHANGE_BAR_GAP + CHANGE_BAR_HIT + 6 + CHANGE_MARK + 6;
 
 const STORAGE_KEY = "mdword-show-change-bars";
 

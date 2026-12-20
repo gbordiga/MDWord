@@ -3,13 +3,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { Editor } from "@tiptap/react";
 import { visualProjection } from "@mdword/editor";
-import { diffWords, revertChangeHunk, sourceLineCount, type ChangeHunk } from "@mdword/shared";
+import { diffWords, revertChangeHunk, type ChangeHunk } from "@mdword/shared";
 import { useApp } from "@/lib/store";
 import {
   CHANGE_BAR_GAP,
   CHANGE_BAR_HIT,
   CHANGE_BAR_STROKE,
-  CHANGE_MARK,
   alignVisualBlocks,
   anchorHunk,
   assistantHunkIds,
@@ -84,15 +83,14 @@ function editorVisualBlocks(editor: Editor): VisualBlock[] {
   return blocks;
 }
 
-/** Place the bar beside the page, left of the overview marks and the scrollbar. */
+/** Place the bar beside the page, left of the scrollbar. */
 function changeBarLeft(
   scrollRight: number,
   rootLeft: number,
   scrollbar: number,
   preferred: number
 ): number {
-  const dotsLeft = scrollRight - rootLeft - scrollbar - 4 - CHANGE_MARK;
-  const maxLeft = dotsLeft - 4 - CHANGE_BAR_HIT;
+  const maxLeft = scrollRight - rootLeft - scrollbar - 4 - CHANGE_BAR_HIT;
   return Math.max(CHANGE_BAR_GAP, Math.min(preferred, maxLeft));
 }
 
@@ -256,8 +254,6 @@ export function ChangeBars({
   const { hunks, assistantIds, visible } = useHunks();
   const model = useApp((s) => s.model);
   const [marks, setMarks] = useState<PlacedMark[]>([]);
-  const [scrollMarks, setScrollMarks] = useState<{ id: string; top: number; kind: ChangeHunk["kind"] }[]>([]);
-  const [scrollRail, setScrollRail] = useState({ left: 0, top: 0, height: 0 });
   const [clip, setClip] = useState({ top: 0, left: 0, width: 0, height: 0 });
   const [activeId, setActiveId] = useState<string | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -270,14 +266,12 @@ export function ChangeBars({
   useLayoutEffect(() => {
     if (!visible) {
       setMarks([]);
-      setScrollMarks([]);
       return;
     }
     const root = rootRef.current;
     const scroll = scrollRef.current;
     if (!root || !scroll) return;
 
-    const lineTotal = sourceLineCount(model.source);
     const projectedBlocks =
       surface === "document" && projection
         ? (projection.ast.children ?? []).map((node) => ({ emptyParagraph: isEmptyAstParagraph(node) }))
@@ -341,7 +335,7 @@ export function ChangeBars({
               {
                 top,
                 left: highlightLeft,
-                width: Math.max(0, scrollBox.right - scrollbar - CHANGE_MARK - 10 - (rootBox.left + highlightLeft)),
+                width: Math.max(0, scrollBox.right - scrollbar - 8 - (rootBox.left + highlightLeft)),
                 height: Math.max(8, height)
               }
             ]
@@ -409,18 +403,6 @@ export function ChangeBars({
       }
 
       setMarks(next);
-      setScrollMarks(
-        hunks.map((hunk) => ({
-          id: hunk.id,
-          kind: hunk.kind,
-          top: (hunk.afterLine / Math.max(1, lineTotal - 1)) * Math.max(0, scroller.clientHeight - 16)
-        }))
-      );
-      setScrollRail({
-        left: scrollBox.right - rootBox.left - scrollbar - 4 - CHANGE_MARK,
-        top: scrollBox.top - rootBox.top + 8,
-        height: Math.max(0, scroller.clientHeight - 16)
-      });
     };
 
     measure();
@@ -549,35 +531,6 @@ export function ChangeBars({
           </div>
         );
       })}
-      <div
-        className="pointer-events-none absolute w-2"
-        style={{ left: scrollRail.left - clip.left, top: scrollRail.top - clip.top, height: scrollRail.height }}
-        data-testid={`change-scroll-${surface}`}
-      >
-        {scrollMarks.map((mark) => (
-          <button
-            key={mark.id}
-            type="button"
-            data-testid="change-scroll-mark"
-            aria-label="Go to change"
-            className={`pointer-events-auto absolute left-0 h-2 w-2 rounded-full ${
-              mark.kind === "add" ? "bg-[#1f7a46]" : mark.kind === "delete" ? "bg-[#b42318]" : "bg-[#2563eb]"
-            }`}
-            style={{ top: mark.top }}
-            onClick={(event) => {
-              event.stopPropagation();
-              const hunk = hunks.find((item) => item.id === mark.id);
-              if (!hunk) return;
-              const placed = marks.find((item) => item.hunk.id === hunk.id);
-              const scroller = surface === "source" ? getSourceView()?.scrollDOM : scrollRef.current;
-              if (placed && scroller && (placed.top < clip.top || placed.top > clip.top + clip.height - 24)) {
-                scroller.scrollTop += placed.top - clip.top - 48;
-              }
-              openHunk(hunk);
-            }}
-          />
-        ))}
-      </div>
       {activeMark && peekY && activeIndex >= 0 ? (
         <ChangePeek
           hunk={activeMark.hunk}
