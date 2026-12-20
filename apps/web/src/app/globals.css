@@ -48,6 +48,10 @@ html[data-omarchy-chrome] .page-inner {
   font-family: Aptos, Calibri, Carlito, "Segoe UI", sans-serif;
 }
 
+html[data-omarchy-chrome] {
+  --md-source-font: var(--md-chrome-font);
+}
+
 html,
 body {
   height: 100%;

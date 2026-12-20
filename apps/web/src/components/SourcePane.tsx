@@ -96,7 +96,7 @@ export function SourcePane() {
   }, [syncGeneration]);
 
   return (
-    <div ref={changeRootRef} className="relative h-full min-h-0 min-w-0 bg-white">
+    <div ref={changeRootRef} className="md-source-pane relative h-full min-h-0 min-w-0 bg-white">
       {!ready ? (
         <div
           className="absolute inset-0 z-10 flex items-center justify-center"
