@@ -17,8 +17,14 @@ describe("Omarchy chrome font and text size", () => {
       await mkdir(path.dirname(themeFile!), { recursive: true });
       await writeFile(userFile!, "[font]\nbase-size = 16\n");
       await writeFile(themeFile!, "[font]\nbase-size = 12\n");
-      expect(readOmarchyChromeStyle({}, home, () => "JetBrainsMono Nerd Font")).toEqual({
-        fontFamily: "JetBrainsMono Nerd Font",
+      expect(
+        readOmarchyChromeStyle({}, home, {
+          chrome: () => "Adwaita Sans",
+          source: () => "JetBrainsMono Nerd Font"
+        })
+      ).toEqual({
+        fontFamily: "Adwaita Sans",
+        sourceFontFamily: "JetBrainsMono Nerd Font",
         baseSize: 16
       });
     } finally {
@@ -35,7 +41,7 @@ describe("Omarchy chrome font and text size", () => {
       (style) => seen.push(style?.baseSize ?? null),
       {},
       home,
-      () => "JetBrainsMono Nerd Font"
+      { chrome: () => "Adwaita Sans", source: () => "JetBrainsMono Nerd Font" }
     );
     try {
       await mkdir(path.join(config, "omarchy"), { recursive: true });
@@ -70,7 +76,7 @@ describe("Omarchy chrome font and text size", () => {
       (style) => seen.push(style?.baseSize ?? null),
       {},
       home,
-      () => "JetBrainsMono Nerd Font"
+      { chrome: () => "Adwaita Sans", source: () => "JetBrainsMono Nerd Font" }
     );
     try {
       await unlink(themeLink);
@@ -93,10 +99,34 @@ describe("Omarchy chrome font and text size", () => {
     }
   });
 
+  it("keeps Source on the monospace family when the interface font is proportional", async () => {
+    const home = await tempHome();
+    try {
+      await mkdir(path.join(home, ".config", "omarchy"), { recursive: true });
+      expect(
+        readOmarchyChromeStyle({}, home, {
+          chrome: () => "Adwaita Sans",
+          source: () => "JetBrainsMono Nerd Font"
+        })
+      ).toEqual({
+        fontFamily: "Adwaita Sans",
+        sourceFontFamily: "JetBrainsMono Nerd Font",
+        baseSize: 12
+      });
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+
   it("stays off when the session is not Omarchy", async () => {
     const home = await tempHome();
     try {
-      expect(readOmarchyChromeStyle({}, home, () => "JetBrainsMono Nerd Font")).toBeNull();
+      expect(
+        readOmarchyChromeStyle({}, home, {
+          chrome: () => "Adwaita Sans",
+          source: () => "JetBrainsMono Nerd Font"
+        })
+      ).toBeNull();
     } finally {
       await rm(home, { recursive: true, force: true });
     }

@@ -186,7 +186,7 @@ export interface HostApi {
     omarchyTheme?: import("./omarchyTheme").OmarchyWindowTheme | null;
     getOmarchyTheme?(): Promise<import("./omarchyTheme").OmarchyWindowTheme | null>;
     onOmarchyTheme?(handler: (theme: import("./omarchyTheme").OmarchyWindowTheme | null) => void): () => void;
-    /** Desktop: Omarchy monospace font and shell text size for the window chrome. */
+    /** Desktop: Omarchy interface font, Source monospace font, and shell text size. */
     omarchyChrome?: import("./omarchyChrome").OmarchyChromeStyle | null;
     getOmarchyChrome?(): Promise<import("./omarchyChrome").OmarchyChromeStyle | null>;
     onOmarchyChrome?(handler: (style: import("./omarchyChrome").OmarchyChromeStyle | null) => void): () => void;

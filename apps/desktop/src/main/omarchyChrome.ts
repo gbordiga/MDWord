@@ -4,7 +4,9 @@ import os from "node:os";
 import path from "node:path";
 import {
   OMARCHY_CHROME_BASE_SIZE,
+  OMARCHY_CHROME_FALLBACK_FONT,
   isOmarchyChromeFontFamily,
+  parseGtkFontFamily,
   parseOmarchyShellBaseSize,
   type OmarchyChromeStyle
 } from "@mdword/shared";
@@ -35,7 +37,8 @@ export function omarchyChromeWatchDirs(env: NodeJS.ProcessEnv = process.env, hom
     path.join(stateHome(env, home), "omarchy", "current", "theme"),
     path.join(configHome(env, home), "omarchy", "current"),
     path.join(configHome(env, home), "omarchy", "current", "theme"),
-    path.join(configHome(env, home), "fontconfig")
+    path.join(configHome(env, home), "fontconfig"),
+    path.join(configHome(env, home), "dconf")
   ];
 }
 
@@ -56,8 +59,8 @@ function omarchySessionPresent(env: NodeJS.ProcessEnv, home: string): boolean {
   return fs.existsSync(path.join(configHome(env, home), "omarchy"));
 }
 
-export function matchOmarchyMonospaceFont(): string | null {
-  const result = spawnSync("fc-match", ["-f", "%{family[0]}", "monospace"], {
+function matchFontFamily(query: string): string | null {
+  const result = spawnSync("fc-match", ["-f", "%{family[0]}", query], {
     encoding: "utf8",
     timeout: 2000
   });
@@ -66,14 +69,41 @@ export function matchOmarchyMonospaceFont(): string | null {
   return isOmarchyChromeFontFamily(family) ? family : null;
 }
 
+export function matchOmarchyMonospaceFont(): string | null {
+  return matchFontFamily("monospace");
+}
+
+/** GTK interface family, resolved through fontconfig. Defaults to Adwaita Sans. */
+export function matchOmarchyChromeFont(): string | null {
+  const result = spawnSync("gsettings", ["get", "org.gnome.desktop.interface", "font-name"], {
+    encoding: "utf8",
+    timeout: 2000
+  });
+  const requested =
+    result.status === 0 ? parseGtkFontFamily(result.stdout) ?? OMARCHY_CHROME_FALLBACK_FONT : OMARCHY_CHROME_FALLBACK_FONT;
+  return matchFontFamily(requested) ?? (isOmarchyChromeFontFamily(requested) ? requested : null);
+}
+
+export interface OmarchyChromeFonts {
+  chrome: () => string | null;
+  source: () => string | null;
+}
+
+const defaultFonts: OmarchyChromeFonts = {
+  chrome: matchOmarchyChromeFont,
+  source: matchOmarchyMonospaceFont
+};
+
 export function readOmarchyChromeStyle(
   env: NodeJS.ProcessEnv = process.env,
   home = os.homedir(),
-  matchFont: () => string | null = matchOmarchyMonospaceFont
+  fonts: OmarchyChromeFonts = defaultFonts
 ): OmarchyChromeStyle | null {
   if (!omarchySessionPresent(env, home)) return null;
-  const fontFamily = matchFont();
+  const fontFamily = fonts.chrome();
   if (!fontFamily || !isOmarchyChromeFontFamily(fontFamily)) return null;
+  const matchedSource = fonts.source();
+  const sourceFontFamily = matchedSource && isOmarchyChromeFontFamily(matchedSource) ? matchedSource : null;
   let baseSize = OMARCHY_CHROME_BASE_SIZE;
   for (const file of omarchyShellTomlFiles(env, home)) {
     const source = readSmallFile(file);
@@ -84,19 +114,19 @@ export function readOmarchyChromeStyle(
       break;
     }
   }
-  return { fontFamily, baseSize };
+  return { fontFamily, sourceFontFamily, baseSize };
 }
 
 export function watchOmarchyChromeStyle(
   onChange: (style: OmarchyChromeStyle | null) => void,
   env: NodeJS.ProcessEnv = process.env,
   home = os.homedir(),
-  matchFont: () => string | null = matchOmarchyMonospaceFont
+  fonts: OmarchyChromeFonts = defaultFonts
 ): () => void {
   const watchers = new Map<string, { target: string; watcher: fs.FSWatcher }>();
   let timer: NodeJS.Timeout | undefined;
   let stopped = false;
-  let last = JSON.stringify(readOmarchyChromeStyle(env, home, matchFont));
+  let last = JSON.stringify(readOmarchyChromeStyle(env, home, fonts));
 
   const watchDirs = new Set<string>([
     configHome(env, home),
@@ -145,7 +175,7 @@ export function watchOmarchyChromeStyle(
   const emit = () => {
     if (stopped) return;
     syncWatchers();
-    const style = readOmarchyChromeStyle(env, home, matchFont);
+    const style = readOmarchyChromeStyle(env, home, fonts);
     const next = JSON.stringify(style);
     if (next === last) return;
     last = next;
