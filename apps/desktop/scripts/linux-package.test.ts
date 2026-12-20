@@ -21,7 +21,9 @@ describe("Linux pacman extras", () => {
         LINUX_PACKAGE_MIME
       );
       expect(LINUX_PACKAGE_MIME).toContain('pattern="*.markdown"');
+      expect(LINUX_PACKAGE_MIME).toContain('<alias type="text/x-markdown"/>');
       expect(LINUX_PACKAGE_MIME).not.toContain("*.md,markdown");
+      expect(LINUX_PACKAGE_MIME.match(/pattern="\*\.md"/g)).toHaveLength(1);
       await expect(readFile(path.join(stageDir, "usr/share/icons/hicolor/scalable/apps/MDWord.svg"), "utf8")).resolves.toContain(
         "<svg"
       );

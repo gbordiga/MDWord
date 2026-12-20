@@ -35,15 +35,21 @@ fileAssociations:
   - ext: markdown
     name: MDWord.Markdown
     description: Markdown document
+    mimeType: text/markdown
     role: Editor
+    icon: file-icon.ico
   - ext: mdown
     name: MDWord.Markdown
     description: Markdown document
+    mimeType: text/markdown
     role: Editor
+    icon: file-icon.ico
   - ext: mkd
     name: MDWord.Markdown
     description: Markdown document
+    mimeType: text/markdown
     role: Editor
+    icon: file-icon.ico
 win:
   icon: resources/icon.ico
   target:
@@ -82,7 +88,7 @@ linux:
       Icon: MDWord
       Comment: Write like Word. Save as Markdown.
       Categories: Office;WordProcessor;
-      StartupWMClass: MDWord
+      StartupWMClass: mdword
 # Arch / Omarchy. Override electron-builder's default depends: that list still
 # includes http-parser, which current Arch repositories no longer ship.
 pacman:

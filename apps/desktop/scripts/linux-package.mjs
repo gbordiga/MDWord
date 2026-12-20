@@ -7,13 +7,7 @@ export const LINUX_PACKAGE_MIME = `<?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="text/markdown">
     <comment>Markdown document</comment>
-    <glob pattern="*.md"/>
-    <glob pattern="*.markdown"/>
-    <glob pattern="*.mdown"/>
-    <glob pattern="*.mkd"/>
-  </mime-type>
-  <mime-type type="text/x-markdown">
-    <comment>Markdown document</comment>
+    <alias type="text/x-markdown"/>
     <glob pattern="*.md"/>
     <glob pattern="*.markdown"/>
     <glob pattern="*.mdown"/>

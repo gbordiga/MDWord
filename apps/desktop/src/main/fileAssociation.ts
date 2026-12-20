@@ -128,7 +128,7 @@ export function linuxDesktopEntry(exePath: string, iconPath?: string): string {
     `Exec=${quoteDesktopExec(exePath)} %f`,
     "MimeType=text/markdown;text/x-markdown;",
     "Categories=Office;TextEditor;",
-    "StartupWMClass=MDWord",
+    "StartupWMClass=mdword",
     "Terminal=false"
   ];
   if (iconPath) lines.push(`Icon=${iconPath}`);
