@@ -73,7 +73,7 @@ Citations, equations UI, advanced cross-references, template gallery, DOCX expor
 ## Platforms
 
 - **Desktop:** Electron installers for Windows (NSIS `.exe`), macOS (`.dmg`), Linux (`.pacman` for Arch / Omarchy).
-- **Web:** local-first Next.js app on Vercel. Documents never leave the device unless the user exports or saves them. The web app uses the File System Access API where available, with download/upload fallback.
+- **Web:** local-first Next.js app. Documents never leave the device unless the user exports or saves them. The web app uses the File System Access API where available, with download/upload fallback.
 
 ## AI assistant (optional)
 

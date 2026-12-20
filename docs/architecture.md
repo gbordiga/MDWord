@@ -74,7 +74,7 @@ IPC is typed and validated. Paths are resolved against an allowed root. Markdown
 
 ## Local-first
 
-No backend. The Vercel deployment is a static client. Index, recovery, and preferences live in:
+No backend. The web build is a static client. Index, recovery, and preferences live in:
 
 - Desktop: Electron `userData`
 - Web: IndexedDB / Origin Private File System

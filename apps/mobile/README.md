@@ -47,4 +47,4 @@ Change the App ID in `capacitor.config.ts` before the first store upload if you 
 4. Xcode → Product → Archive → App Store Connect
 5. Fill store listings (screenshots, privacy policy URL, support URL)
 
-Apple rejects “website in a wrapper” if there is no native behaviour. Share-to-Files, bundled offline editor, and Markdown document types are that behaviour. Do not submit a WebView that only loads `mdword-tawny.vercel.app`.
+Apple rejects “website in a wrapper” if there is no native behaviour. Share-to-Files, bundled offline editor, and Markdown document types are that behaviour. Do not submit a WebView that only loads a hosted copy of the web app.
