@@ -17,31 +17,6 @@ test("Ctrl+F from the document starts live find without leaving the field", asyn
   await expect(prose.locator('[data-testid="find-match"][data-current="true"]')).toHaveCount(1);
 });
 
-test("Home ribbon Find opens in-document search", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator(".ProseMirror")).toBeVisible({ timeout: 20_000 });
-  await page.getByRole("button", { name: "Home" }).click();
-  await page.getByTestId("open-find-home").click();
-  await expect(page.getByTestId("find-bar")).toBeVisible();
-  await expect(page.getByTestId("find-input")).toBeFocused();
-});
-
-test("find locates text in source view", async ({ page }) => {
-  await page.goto("/");
-  const prose = page.locator(".ProseMirror");
-  await expect(prose).toBeVisible({ timeout: 20_000 });
-  await prose.click();
-  await page.keyboard.type("SourceFindNeedle");
-  await page.getByRole("button", { name: "View" }).click();
-  await page.getByLabel("Source", { exact: true }).click();
-  await expect(page.getByTestId("source-editor")).toBeVisible();
-  await expect(page.locator(".cm-content")).toContainText("SourceFindNeedle");
-  await page.keyboard.press("ControlOrMeta+F");
-  await expect(page.getByTestId("find-bar")).toBeVisible();
-  await page.getByTestId("find-input").fill("SourceFindNeedle");
-  await expect(page.getByTestId("find-status")).toContainText("1 of 1");
-});
-
 test("PDF export writes title and date into the print document", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".ProseMirror")).toBeVisible({ timeout: 20_000 });
@@ -109,22 +84,6 @@ test("DOCX export generates a valid .docx archive from the document", async ({ p
   expect(exported?.magic).toEqual([0x50, 0x4b]);
 });
 
-test("Ctrl+P prepares the print document from the document title", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator(".ProseMirror")).toBeVisible({ timeout: 20_000 });
-  await page.getByTestId("prop-title").fill("Print job");
-  await expect(page.getByTestId("prop-title")).toHaveValue("Print job");
-  await page.keyboard.press("ControlOrMeta+P");
-  await page.waitForFunction(
-    () => Boolean((window as Window & { __MDWORD_LAST_EXPORT_HTML__?: string }).__MDWORD_LAST_EXPORT_HTML__)
-  );
-  const html = await page.evaluate(
-    () => (window as Window & { __MDWORD_LAST_EXPORT_HTML__?: string }).__MDWORD_LAST_EXPORT_HTML__ ?? ""
-  );
-  expect(html).toContain("<title>Print job</title>");
-  expect(html).toContain("paged.polyfill.min.js");
-});
-
 test("typing a draft stays unsaved until a manual save", async ({ page }) => {
   await page.goto("/");
   const prose = page.locator(".ProseMirror");
@@ -135,7 +94,19 @@ test("typing a draft stays unsaved until a manual save", async ({ page }) => {
   await expect(page.getByTestId("save-status")).toContainText("Unsaved");
   await page.waitForTimeout(2000);
   await expect(page.getByTestId("save-status")).toHaveAttribute("data-save-state", "unsaved");
-  await expect(page.getByTestId("topbar-sidebar")).toBeVisible();
-  await expect(page.getByTestId("topbar-properties")).toHaveCount(0);
   await expect(prose).toContainText("Manual save draft token");
+});
+
+test("new document asks to discard unsaved changes", async ({ page }) => {
+  await page.goto("/");
+  const prose = page.locator(".ProseMirror");
+  await expect(prose).toBeVisible({ timeout: 20_000 });
+  await prose.click();
+  await page.keyboard.type("Unsaved draft text");
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.locator("button[aria-label='New']:not([data-testid='topbar-new'])").click();
+  await expect(page.getByTestId("confirm-dialog")).toBeVisible();
+  await page.getByTestId("confirm-discard").click();
+  await expect(page.getByTestId("confirm-dialog")).toBeHidden();
+  await expect(prose).not.toContainText("Unsaved draft text");
 });

@@ -457,9 +457,10 @@ Integration:
 
 End to end (Playwright, `apps/web/e2e`):
 
-- No key: panel input disabled.
+- No key: panel input disabled, and the saved key is shown masked.
 - With a mocked OpenRouter endpoint: send a message, see a card, Apply changes the document, undo restores it in one step.
-- CSP: a request to any other origin is blocked.
+- A stale edit is refused; Stop discards the open card.
+- The assistant contacts only `openrouter.ai`.
 
 Security checks added to `docs/security-tests.md`: a file with an injected instruction produces no write without Apply; the key does not appear in diagnostics export or chat history.
 
