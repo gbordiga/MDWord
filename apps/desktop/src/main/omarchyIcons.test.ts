@@ -96,7 +96,7 @@ describe("Omarchy themed icons", () => {
     for (const set of ["papercraft", "arcade"]) {
       const template = await readFile(path.join(root, set, "MDWord.svg.tpl"), "utf8");
       expect(template).toContain("{{ icon_main }}");
-      expect(template).toContain("{{ icon_paper }}");
+      expect(template).toContain("{{ icon_edge }}");
       expect(template).toContain("{{ icon_shadow }}");
       expect(template).toContain("MDWord themed icon");
     }
