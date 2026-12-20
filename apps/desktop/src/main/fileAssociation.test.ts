@@ -96,6 +96,7 @@ describe("markdown file association helpers", () => {
     const entry = linuxDesktopEntry("/opt/MDWord/mdword", "/opt/MDWord/icon.png");
     expect(entry).toContain("Exec=/opt/MDWord/mdword %f");
     expect(entry).toContain("MimeType=text/markdown;text/x-markdown;");
+    expect(entry).toContain("StartupWMClass=mdword");
     expect(entry).toContain("Icon=/opt/MDWord/icon.png");
     expect(linuxDesktopEntry("/opt/MDWord/mdword", LINUX_ICON_NAME)).toContain("Icon=MDWord");
     expect(linuxDesktopEntry("/opt/MDWord/mdword", LINUX_ICON_NAME)).not.toContain(".ico");
