@@ -35,6 +35,7 @@ function previewChips(frontmatter: Record<string, unknown>, keys: string[]): str
 
 export function FrontmatterInline({ width }: { width?: number }) {
   const model = useApp((s) => s.model);
+  const uiScale = useApp((s) => s.uiScale);
   const keys = listFrontmatterKeys(model);
   const [open, setOpen] = useState(false);
 
@@ -62,8 +63,8 @@ export function FrontmatterInline({ width }: { width?: number }) {
 
   return (
     <div
-      className="mx-auto mb-3 overflow-hidden rounded-lg border border-[#cdd5df] bg-white shadow-[0_1px_2px_rgb(16_24_40_/_6%)]"
-      style={width ? { width } : undefined}
+      className="md-ui-scale mx-auto mb-3 overflow-hidden rounded-lg border border-[#cdd5df] bg-white shadow-[0_1px_2px_rgb(16_24_40_/_6%)]"
+      style={width ? { width: width / uiScale } : undefined}
       data-testid="frontmatter-inline"
     >
       <button
