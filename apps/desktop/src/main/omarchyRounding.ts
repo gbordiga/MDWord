@@ -24,7 +24,7 @@ export function hyprlandEventSocket(env: NodeJS.ProcessEnv = process.env): strin
   const runtime = env.XDG_RUNTIME_DIR?.trim();
   if (!signature || !runtime) return null;
   if (signature.includes("/") || signature.includes("\\") || signature.includes("\0")) return null;
-  return path.join(runtime, "hypr", signature, ".socket2.sock");
+  return path.posix.join(runtime, "hypr", signature, ".socket2.sock");
 }
 
 export async function readHyprlandRounding(
