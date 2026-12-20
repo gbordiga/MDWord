@@ -69,7 +69,7 @@ function readCssPx(name: string): number {
 
 /** Keep the desktop window wide enough for the scaled title bar and any caption buttons. */
 export function syncDesktopMinimumWidth(): void {
-  const setMinimumWidth = getHost().app.setMinimumWidth;
+  const setMinimumWidth = getHost().app?.setMinimumWidth;
   if (!setMinimumWidth || typeof document === "undefined") return;
   const scale = parseUiScale(document.documentElement.dataset.uiScale ?? null);
   const width = desktopMinimumWidth(scale, readCssPx("--titlebar-caption-width"), readCssPx("--titlebar-area-left"));
