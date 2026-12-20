@@ -19,7 +19,6 @@ import {
   Quote,
   Minus,
   Search,
-  Files,
   ListTree,
   FilePlus,
   Save,
@@ -34,7 +33,6 @@ import {
   ZoomIn,
   ZoomOut,
   PanelLeft,
-  SlidersHorizontal,
   Sparkles,
   Scissors,
   Workflow,
@@ -492,19 +490,10 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
               <Columns2 size={16} /> Split
             </Btn>
             <Divider />
-            <Btn title="Outline" onClick={() => actions.setLeft("outline")}>
-              <ListTree size={16} />
-            </Btn>
-            <Btn title="Files" onClick={() => actions.setLeft("files")}>
-              <Files size={16} />
-            </Btn>
             <Btn title="Search project" onClick={() => actions.setLeft("search")}>
               <Search size={16} />
             </Btn>
             <Divider />
-            <Btn title="Find in document" shortcut="find" testId="open-find" onClick={() => actions.setFind(true)}>
-              <Search size={16} /> Find
-            </Btn>
             <Btn
               title="Show changes since the last save"
               testId="show-changes"
@@ -526,9 +515,6 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
             <Divider />
             <Btn title="Toggle left sidebar" onClick={actions.toggleLeft}>
               <PanelLeft size={16} /> Sidebar
-            </Btn>
-            <Btn title="Toggle properties" onClick={actions.toggleProperties}>
-              <SlidersHorizontal size={16} /> Properties
             </Btn>
             {assistantSupported() ? (
               <Btn title="Toggle assistant" onClick={() => actions.showRightPanel("assistant")}>
