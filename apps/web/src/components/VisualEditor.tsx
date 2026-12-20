@@ -439,7 +439,7 @@ function VisualEditorCanvas({
       <div
         ref={scrollRef}
         data-testid="page-scroll"
-        className="page-scroll absolute inset-0 overflow-auto overscroll-contain px-2 py-3 [scroll-padding-top:12px] chrome-desktop:pb-8 chrome-desktop:pr-4 chrome-desktop:pl-4 chrome-desktop:pt-6 chrome-desktop:[scroll-padding-left:14px] chrome-desktop:[scroll-padding-top:22px]"
+        className="page-scroll absolute inset-0 overflow-auto overscroll-contain px-2 py-3 pr-12 [scroll-padding-top:12px] chrome-desktop:pb-8 chrome-desktop:pr-12 chrome-desktop:pl-4 chrome-desktop:pt-6 chrome-desktop:[scroll-padding-left:14px] chrome-desktop:[scroll-padding-top:22px]"
       >
       <div ref={layoutRef}>
       <FrontmatterInline width={metrics.widthPx * scale} />

@@ -5,6 +5,14 @@ import {
   type ChangeHunk
 } from "@mdword/shared";
 
+/** Hit area for a change bar. The painted stroke sits inside this, clear of the scrollbar. */
+export const CHANGE_BAR_HIT = 16;
+export const CHANGE_BAR_STROKE = 6;
+export const CHANGE_BAR_GAP = 8;
+export const CHANGE_MARK = 8;
+/** Room beside the page for the bar, the overview marks, and a gap before the scrollbar. */
+export const CHANGE_GUTTER = CHANGE_BAR_GAP + CHANGE_BAR_HIT + 6 + CHANGE_MARK + 6;
+
 const STORAGE_KEY = "mdword-show-change-bars";
 
 const assistantBaselines = new Map<string, string>();
@@ -126,6 +134,72 @@ export function anchorHunk(
     return { kind: "between", block: next >= 0 ? next : ranges.length };
   }
   return { kind: "blocks", start, end };
+}
+
+/** Visual nodes that came from a markdown block range. */
+export function visualIndexesForBlocks(
+  origins: { from: number; to: number }[],
+  start: number,
+  end: number
+): number[] {
+  const indexes: number[] = [];
+  origins.forEach((origin, visualIndex) => {
+    if (origin.to <= origin.from) return;
+    if (origin.to <= start || origin.from > end) return;
+    indexes.push(visualIndex);
+  });
+  return indexes;
+}
+
+export type VisualBlock = {
+  emptyParagraph: boolean;
+};
+
+/**
+ * Match projected blocks to the live editor. Empty paragraphs can stay in the
+ * editor after Markdown has folded them away, so the indexes drift apart.
+ */
+export function alignVisualBlocks(editorBlocks: VisualBlock[], projectedBlocks: VisualBlock[]): number[] {
+  const indexes: number[] = [];
+  let cursor = 0;
+  for (const block of projectedBlocks) {
+    while (
+      cursor < editorBlocks.length - 1 &&
+      editorBlocks[cursor]?.emptyParagraph &&
+      !block.emptyParagraph
+    ) {
+      cursor += 1;
+    }
+    indexes.push(Math.min(cursor, Math.max(0, editorBlocks.length - 1)));
+    if (cursor < editorBlocks.length) cursor += 1;
+  }
+  return indexes;
+}
+
+/** Keep a change mark inside the visible scroll area. */
+export function clipChangeSpan(
+  top: number,
+  height: number,
+  clipTop: number,
+  clipBottom: number
+): { top: number; height: number } | null {
+  const bottom = top + Math.max(height, 0);
+  const nextTop = Math.max(top, clipTop);
+  const nextBottom = Math.min(bottom, clipBottom);
+  if (nextBottom - nextTop < 2) return null;
+  return { top: nextTop, height: nextBottom - nextTop };
+}
+
+/** Place the change peek vertically inside the clipped scroll overlay. */
+export function placeChangePeekY(
+  markTop: number,
+  clipHeight: number,
+  margin = 8,
+  minBottomSpace = 180
+): { top: number; maxHeight: number } {
+  const top = Math.min(Math.max(margin, markTop), Math.max(margin, clipHeight - minBottomSpace));
+  const maxHeight = Math.max(0, clipHeight - top - margin);
+  return { top, maxHeight };
 }
 
 export function displayLineForSourceLine(source: string, display: string, sourceLine: number): number {
