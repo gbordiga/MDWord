@@ -11,7 +11,8 @@ import {
   assistantHunkIds,
   clipChangeSpan,
   displayLineForSourceLine,
-  documentChangeHunks
+  documentChangeHunks,
+  placeChangePeekY
 } from "@/lib/changeBars";
 import { getSourceView } from "@/lib/sourceView";
 
@@ -123,11 +124,11 @@ function ChangePeek({
       style={{
         top: Math.max(8, anchor.top),
         left: Math.max(8, anchor.left),
-        maxHeight: Math.max(160, maxHeight)
+        maxHeight: Math.max(0, maxHeight)
       }}
       onMouseDown={(event) => event.stopPropagation()}
     >
-      <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
         <p className="text-[13px] font-medium text-[#2b2b2b]">
           {KIND_LABEL[hunk.kind]}
           <span className="ml-2 font-mono text-[11px] font-normal tabular-nums text-[#6e6e6e]">
@@ -160,7 +161,7 @@ function ChangePeek({
           ))
         )}
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-1">
+      <div className="mt-2 flex shrink-0 flex-wrap items-center gap-1">
         <button
           type="button"
           data-testid="change-prev"
@@ -383,6 +384,7 @@ export function ChangeBars({
   if (!visible) return null;
 
   const activeMark = marks.find((mark) => mark.hunk.id === activeId) ?? null;
+  const peekY = activeMark ? placeChangePeekY(activeMark.top - clip.top, clip.height) : null;
   const litId = activeId ?? hoverId;
 
   const openHunk = (hunk: ChangeHunk) => {
@@ -511,14 +513,14 @@ export function ChangeBars({
           />
         ))}
       </div>
-      {activeMark && activeIndex >= 0 ? (
+      {activeMark && peekY && activeIndex >= 0 ? (
         <ChangePeek
           hunk={activeMark.hunk}
           index={activeIndex}
           total={hunks.length}
-          maxHeight={Math.max(160, clip.height - 16)}
+          maxHeight={peekY.maxHeight}
           anchor={{
-            top: Math.min(Math.max(8, activeMark.top - clip.top), Math.max(8, clip.height - 180)),
+            top: peekY.top,
             left:
               surface === "source"
                 ? Math.min(activeMark.left - clip.left + CHANGE_BAR_HIT + 8, Math.max(8, clip.width - 456))

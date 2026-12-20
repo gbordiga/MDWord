@@ -61,3 +61,42 @@ test("source change bars follow the edited line and can be hidden", async ({ pag
   await page.getByTestId("show-changes").click();
   await expect(page.getByTestId("change-bars-source")).toHaveCount(0);
 });
+
+test("a long change peek near the bottom keeps its actions inside the overlay", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await page.goto("/");
+  await expect(page.locator(".ProseMirror")).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId("ribbon-tab-view").click();
+  await page.getByRole("button", { name: "Source", exact: true }).click();
+  const source = page.locator(".cm-content");
+  await expect(source).toBeVisible();
+
+  await source.click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.press("Enter");
+  const lines = Array.from({ length: 16 }, (_, i) => `Bottom change line ${i + 1} with extra text to grow the peek.`).join("\n");
+  await page.keyboard.insertText(lines);
+
+  const bar = page.getByTestId("change-bars-source").getByTestId("change-bar").last();
+  await expect(bar).toBeVisible({ timeout: 10_000 });
+  await bar.click();
+
+  const peek = page.getByTestId("change-peek");
+  await expect(peek).toBeVisible();
+  const revert = peek.getByTestId("change-revert");
+  await expect(revert).toBeVisible();
+
+  const bounds = await page.evaluate(() => {
+    const overlay = document.querySelector("[data-testid='change-bars-source']")!.getBoundingClientRect();
+    const dialog = document.querySelector("[data-testid='change-peek']")!.getBoundingClientRect();
+    const button = document.querySelector("[data-testid='change-revert']")!.getBoundingClientRect();
+    return {
+      dialogInside: dialog.top >= overlay.top - 1 && dialog.bottom <= overlay.bottom + 1,
+      revertInside: button.top >= overlay.top - 1 && button.bottom <= overlay.bottom + 1
+    };
+  });
+  expect(bounds).toEqual({ dialogInside: true, revertInside: true });
+
+  await revert.click();
+  await expect(page.getByTestId("change-peek")).toHaveCount(0);
+});

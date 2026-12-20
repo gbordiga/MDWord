@@ -146,6 +146,18 @@ export function clipChangeSpan(
   return { top: nextTop, height: nextBottom - nextTop };
 }
 
+/** Place the change peek vertically inside the clipped scroll overlay. */
+export function placeChangePeekY(
+  markTop: number,
+  clipHeight: number,
+  margin = 8,
+  minBottomSpace = 180
+): { top: number; maxHeight: number } {
+  const top = Math.min(Math.max(margin, markTop), Math.max(margin, clipHeight - minBottomSpace));
+  const maxHeight = Math.max(0, clipHeight - top - margin);
+  return { top, maxHeight };
+}
+
 export function displayLineForSourceLine(source: string, display: string, sourceLine: number): number {
   if (source === display) return sourceLine;
   const sourceLines = source.split("\n").length;

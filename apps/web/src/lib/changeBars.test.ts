@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { changeHunks } from "@mdword/shared";
-import { anchorHunk, bodyLineForSourceLine, changeBaseline, clipChangeSpan } from "./changeBars";
+import { anchorHunk, bodyLineForSourceLine, changeBaseline, clipChangeSpan, placeChangePeekY } from "./changeBars";
 
 describe("changeBaseline", () => {
   it("uses the last saved text", () => {
@@ -21,6 +21,24 @@ describe("clipChangeSpan", () => {
   it("drops a mark that is fully outside the scroll area", () => {
     expect(clipChangeSpan(-40, 20, 0, 100)).toBeNull();
     expect(clipChangeSpan(120, 16, 0, 100)).toBeNull();
+  });
+});
+
+describe("placeChangePeekY", () => {
+  it("sizes maxHeight to the remaining space below top", () => {
+    expect(placeChangePeekY(100, 600)).toEqual({ top: 100, maxHeight: 492 });
+  });
+
+  it("clamps top near the bottom and keeps the peek inside the overlay", () => {
+    const placed = placeChangePeekY(540, 600);
+    expect(placed).toEqual({ top: 420, maxHeight: 172 });
+    expect(placed.top + placed.maxHeight).toBeLessThanOrEqual(600 - 8);
+  });
+
+  it("keeps the peek inside short viewports without a 160px overflow floor", () => {
+    const placed = placeChangePeekY(60, 140);
+    expect(placed).toEqual({ top: 8, maxHeight: 124 });
+    expect(placed.top + placed.maxHeight).toBeLessThanOrEqual(140 - 8);
   });
 });
 
