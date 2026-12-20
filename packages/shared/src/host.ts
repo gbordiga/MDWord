@@ -180,6 +180,10 @@ export interface HostApi {
     };
     /** Desktop: keep overlay caption buttons as tall as the scaled title bar. */
     setTitleBarOverlayHeight?(height: number): Promise<void>;
+    /** Desktop: the Omarchy palette for the window chrome, when the session has one. */
+    omarchyTheme?: import("./omarchyTheme").OmarchyWindowTheme | null;
+    getOmarchyTheme?(): Promise<import("./omarchyTheme").OmarchyWindowTheme | null>;
+    onOmarchyTheme?(handler: (theme: import("./omarchyTheme").OmarchyWindowTheme | null) => void): () => void;
     /** Desktop: whether MDWord is the default Markdown handler. */
     getMarkdownAssociation?(): Promise<{
       supported: boolean;

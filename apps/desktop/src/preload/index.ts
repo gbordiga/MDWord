@@ -31,6 +31,13 @@ const api = {
   app: {
     getPreferences: () => ipcRenderer.invoke("app.getPreferences"),
     setTitleBarOverlayHeight: (height: number) => ipcRenderer.invoke("app.setTitleBarOverlayHeight", height),
+    omarchyTheme: ipcRenderer.sendSync("app.omarchyTheme"),
+    getOmarchyTheme: () => ipcRenderer.invoke("app.getOmarchyTheme"),
+    onOmarchyTheme: (handler: (theme: unknown) => void) => {
+      const listener = (_event: unknown, theme: unknown) => handler(theme);
+      ipcRenderer.on("app.omarchyThemeChanged", listener);
+      return () => ipcRenderer.removeListener("app.omarchyThemeChanged", listener);
+    },
     setPreferences: (prefs: unknown) => ipcRenderer.invoke("app.setPreferences", prefs),
     listRecovery: async () => [],
     writeRecovery: (id: string, content: string, meta: Record<string, unknown>) =>

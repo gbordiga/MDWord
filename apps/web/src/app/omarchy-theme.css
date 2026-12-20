@@ -1,0 +1,705 @@
+/* Window chrome follows Omarchy colors.toml. The document page keeps its paper colors. */
+html[data-omarchy-theme] {
+  color-scheme: light;
+}
+html[data-omarchy-theme="dark"] {
+  color-scheme: dark;
+}
+
+html[data-omarchy-theme] .bg-accent.text-white,
+html[data-omarchy-theme] .bg-\[\#2563eb\].text-white,
+html[data-omarchy-theme] .bg-\[\#2f6fed\].text-white {
+  color: var(--md-on-accent);
+}
+
+html[data-omarchy-theme] .bg-\[\#2b2b2b\].text-white {
+  color: var(--md-bg);
+}
+
+html[data-omarchy-theme] .bg-\[\#f6f6f6\] {
+  background-color: var(--md-chrome);
+}
+html[data-omarchy-theme] .bg-\[\#f6f6f6\]\/95 {
+  background-color: color-mix(in srgb, var(--md-chrome) 95%, transparent);
+}
+html[data-omarchy-theme] .bg-\[\#e9e9e9\] {
+  background-color: var(--md-bg);
+}
+html[data-omarchy-theme] .bg-\[\#e9e9e9\]\/70 {
+  background-color: color-mix(in srgb, var(--md-bg) 70%, transparent);
+}
+html[data-omarchy-theme] .bg-\[\#e9e9e9\]\/75 {
+  background-color: color-mix(in srgb, var(--md-bg) 75%, transparent);
+}
+html[data-omarchy-theme] .bg-white {
+  background-color: var(--md-surface);
+}
+html[data-omarchy-theme] .bg-white\/95 {
+  background-color: color-mix(in srgb, var(--md-surface) 95%, transparent);
+}
+html[data-omarchy-theme] .bg-white\/60 {
+  background-color: color-mix(in srgb, var(--md-surface) 60%, transparent);
+}
+html[data-omarchy-theme] .bg-\[\#f2f2f2\] {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .bg-\[\#f5f5f5\] {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .bg-\[\#f7f7f7\] {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .bg-\[\#ececec\] {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .bg-\[\#eeeeee\] {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .bg-\[\#eef2ff\] {
+  background-color: color-mix(in srgb, var(--md-accent) 14%, var(--md-surface));
+}
+html[data-omarchy-theme] .bg-\[\#eef4ff\] {
+  background-color: color-mix(in srgb, var(--md-accent) 14%, var(--md-surface));
+}
+html[data-omarchy-theme] .bg-\[\#f5f8ff\] {
+  background-color: color-mix(in srgb, var(--md-accent) 10%, var(--md-surface));
+}
+html[data-omarchy-theme] .bg-\[\#2563eb\] {
+  background-color: var(--md-accent);
+}
+html[data-omarchy-theme] .bg-\[\#2f6fed\] {
+  background-color: var(--md-accent);
+}
+html[data-omarchy-theme] .bg-\[\#2563eb14\] {
+  background-color: color-mix(in srgb, var(--md-accent) 12%, transparent);
+}
+html[data-omarchy-theme] .bg-\[\#2b2b2b\] {
+  background-color: var(--md-ink);
+}
+html[data-omarchy-theme] .bg-\[\#2b2b2b\]\/\[0\.04\] {
+  background-color: color-mix(in srgb, var(--md-ink) 8%, transparent);
+}
+html[data-omarchy-theme] .bg-\[\#5c5c5c\] {
+  background-color: var(--md-muted);
+}
+html[data-omarchy-theme] .bg-\[\#5c5c5c\]\/80 {
+  background-color: color-mix(in srgb, var(--md-muted) 80%, transparent);
+}
+html[data-omarchy-theme] .bg-\[\#9a9a9a\] {
+  background-color: var(--md-muted);
+}
+html[data-omarchy-theme] .bg-\[\#dedede\] {
+  background-color: var(--md-line);
+}
+html[data-omarchy-theme] .bg-\[\#e7e7e7\] {
+  background-color: var(--md-line);
+}
+html[data-omarchy-theme] .bg-\[\#b42318\] {
+  background-color: var(--md-danger);
+}
+html[data-omarchy-theme] .bg-\[\#1f7a46\] {
+  background-color: var(--md-success);
+}
+html[data-omarchy-theme] .bg-\[\#f79009\] {
+  background-color: var(--md-orange);
+}
+html[data-omarchy-theme] .bg-\[\#ecfdf3\] {
+  background-color: color-mix(in srgb, var(--md-success) 16%, var(--md-surface));
+}
+html[data-omarchy-theme] .bg-\[\#fef3f2\] {
+  background-color: color-mix(in srgb, var(--md-danger) 16%, var(--md-surface));
+}
+html[data-omarchy-theme] .bg-\[\#fffbfa\] {
+  background-color: color-mix(in srgb, var(--md-danger) 10%, var(--md-surface));
+}
+html[data-omarchy-theme] .bg-\[\#fffaeb\] {
+  background-color: color-mix(in srgb, var(--md-warning) 16%, var(--md-surface));
+}
+html[data-omarchy-theme] .bg-\[\#fffbeb\] {
+  background-color: color-mix(in srgb, var(--md-warning) 16%, var(--md-surface));
+}
+html[data-omarchy-theme] .text-\[\#2b2b2b\] {
+  color: var(--md-ink);
+}
+html[data-omarchy-theme] .text-\[\#404040\] {
+  color: var(--md-ink);
+}
+html[data-omarchy-theme] .text-\[\#5c5c5c\] {
+  color: var(--md-muted);
+}
+html[data-omarchy-theme] .text-\[\#6e6e6e\] {
+  color: var(--md-muted);
+}
+html[data-omarchy-theme] .text-\[\#9a9a9a\] {
+  color: var(--md-muted);
+}
+html[data-omarchy-theme] .text-\[\#2563eb\] {
+  color: var(--md-accent);
+}
+html[data-omarchy-theme] .text-\[\#3538cd\] {
+  color: var(--md-accent);
+}
+html[data-omarchy-theme] .text-\[\#b42318\] {
+  color: var(--md-danger);
+}
+html[data-omarchy-theme] .text-\[\#d92d20\] {
+  color: var(--md-danger);
+}
+html[data-omarchy-theme] .text-\[\#912018\] {
+  color: var(--md-danger);
+}
+html[data-omarchy-theme] .text-\[\#027a48\] {
+  color: var(--md-success);
+}
+html[data-omarchy-theme] .text-\[\#05603a\] {
+  color: var(--md-success);
+}
+html[data-omarchy-theme] .text-\[\#067647\] {
+  color: var(--md-success);
+}
+html[data-omarchy-theme] .text-\[\#b54708\] {
+  color: var(--md-warning);
+}
+html[data-omarchy-theme] .text-\[\#92400e\] {
+  color: var(--md-warning);
+}
+html[data-omarchy-theme] .text-\[\#93370d\] {
+  color: var(--md-warning);
+}
+html[data-omarchy-theme] .text-\[\#7a2e0e\] {
+  color: var(--md-warning);
+}
+html[data-omarchy-theme] .placeholder\:text-\[\#9a9a9a\]::placeholder {
+  color: var(--md-muted);
+}
+html[data-omarchy-theme] .border-\[\#e7e7e7\] {
+  border-color: var(--md-line);
+}
+html[data-omarchy-theme] .border-\[\#dedede\] {
+  border-color: var(--md-line);
+}
+html[data-omarchy-theme] .border-\[\#e0e0e0\] {
+  border-color: var(--md-line);
+}
+html[data-omarchy-theme] .border-\[\#eeeeee\] {
+  border-color: var(--md-line);
+}
+html[data-omarchy-theme] .border-\[\#ebebeb\] {
+  border-color: var(--md-line);
+}
+html[data-omarchy-theme] .border-\[\#cdd5df\] {
+  border-color: var(--md-line);
+}
+html[data-omarchy-theme] .border-\[\#f2f2f2\] {
+  border-color: var(--md-line);
+}
+html[data-omarchy-theme] .border-\[\#b2bcd0\] {
+  border-color: var(--md-line);
+}
+html[data-omarchy-theme] .border-\[\#bfd3fe\] {
+  border-color: color-mix(in srgb, var(--md-accent) 40%, var(--md-line));
+}
+html[data-omarchy-theme] .border-\[\#b42318\] {
+  border-color: var(--md-danger);
+}
+html[data-omarchy-theme] .border-\[\#f04438\] {
+  border-color: var(--md-danger);
+}
+html[data-omarchy-theme] .border-\[\#fecaca\] {
+  border-color: color-mix(in srgb, var(--md-danger) 40%, var(--md-line));
+}
+html[data-omarchy-theme] .border-\[\#fecdca\] {
+  border-color: color-mix(in srgb, var(--md-danger) 40%, var(--md-line));
+}
+html[data-omarchy-theme] .border-\[\#fedf89\] {
+  border-color: color-mix(in srgb, var(--md-warning) 45%, var(--md-line));
+}
+html[data-omarchy-theme] .outline-\[\#2563eb\] {
+  outline-color: var(--md-accent);
+}
+html[data-omarchy-theme] .focus-visible\:outline-\[\#2563eb\]:focus-visible {
+  outline-color: var(--md-accent);
+}
+html[data-omarchy-theme] .focus-within\:border-\[\#cfcfcf\]:focus-within {
+  border-color: var(--md-line);
+}
+html[data-omarchy-theme] .focus-within\:ring-\[\#ececec\]:focus-within {
+  --tw-ring-color: var(--md-soft);
+}
+html[data-omarchy-theme] .focus-within\:ring-\[\#fee4e2\]:focus-within {
+  --tw-ring-color: color-mix(in srgb, var(--md-danger) 35%, transparent);
+}
+html[data-omarchy-theme] .hover\:border-\[\#dedede\]:hover {
+  border-color: var(--md-line);
+}
+html[data-omarchy-theme] .hover\:bg-\[\#1e40af\]:hover {
+  background-color: color-mix(in srgb, var(--md-accent) 82%, #000);
+}
+html[data-omarchy-theme] .hover\:bg-\[\#e4e4e4\]:hover {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .hover\:bg-\[\#e6e6e6\]:hover {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .hover\:bg-\[\#e7e7e7\]:hover {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .hover\:bg-\[\#ebebeb\]:hover {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .hover\:bg-\[\#ececec\]:hover {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .hover\:bg-\[\#eeeeee\]:hover {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .hover\:bg-\[\#f2f2f2\]:hover {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .hover\:bg-\[\#f5f5f5\]:hover {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .hover\:bg-\[\#f7f7f7\]:hover {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .hover\:bg-\[\#fee4e2\]:hover {
+  background-color: color-mix(in srgb, var(--md-danger) 18%, var(--md-surface));
+}
+html[data-omarchy-theme] .hover\:bg-\[\#fef3f2\]:hover {
+  background-color: color-mix(in srgb, var(--md-danger) 16%, var(--md-surface));
+}
+html[data-omarchy-theme] .hover\:bg-white:hover {
+  background-color: var(--md-surface);
+}
+html[data-omarchy-theme] .hover\:bg-white\/60:hover {
+  background-color: color-mix(in srgb, var(--md-surface) 60%, transparent);
+}
+html[data-omarchy-theme] .hover\:text-\[\#2b2b2b\]:hover {
+  color: var(--md-ink);
+}
+html[data-omarchy-theme] .hover\:text-\[\#404040\]:hover {
+  color: var(--md-ink);
+}
+html[data-omarchy-theme] .hover\:text-\[\#5c5c5c\]:hover {
+  color: var(--md-muted);
+}
+html[data-omarchy-theme] .hover\:text-\[\#b42318\]:hover {
+  color: var(--md-danger);
+}
+html[data-omarchy-theme] .focus\:bg-white:focus {
+  background-color: var(--md-surface);
+}
+html[data-omarchy-theme] .focus-visible\:text-\[\#5c5c5c\]:focus-visible {
+  color: var(--md-muted);
+}
+html[data-omarchy-theme] .active\:bg-\[\#ececec\]:active {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .disabled\:bg-\[\#dedede\]:disabled {
+  background-color: var(--md-line);
+}
+html[data-omarchy-theme] .disabled\:text-\[\#9a9a9a\]:disabled {
+  color: var(--md-muted);
+}
+html[data-omarchy-theme] .after\:bg-\[\#e7e7e7\]::after {
+  background-color: var(--md-line);
+}
+html[data-omarchy-theme] .hover\:after\:bg-\[\#9a9a9a\]:hover::after {
+  background-color: var(--md-muted);
+}
+
+/* The writing page stays paper, including utilities that sit on the sheet. */
+html[data-omarchy-theme] .page-inner,
+html[data-omarchy-theme] .page-inner.bg-white {
+  color: #222222;
+  background-color: #ffffff;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#f6f6f6\],
+html[data-omarchy-theme] .page-inner.bg-\[\#f6f6f6\] {
+  background-color: #f6f6f6;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#e9e9e9\],
+html[data-omarchy-theme] .page-inner.bg-\[\#e9e9e9\] {
+  background-color: #e9e9e9;
+}
+html[data-omarchy-theme] .page-inner .bg-white,
+html[data-omarchy-theme] .page-inner.bg-white {
+  background-color: #ffffff;
+}
+html[data-omarchy-theme] .page-inner .bg-white\/95,
+html[data-omarchy-theme] .page-inner.bg-white\/95 {
+  background-color: rgb(255 255 255 / 0.95);
+}
+html[data-omarchy-theme] .page-inner .bg-white\/60,
+html[data-omarchy-theme] .page-inner.bg-white\/60 {
+  background-color: rgb(255 255 255 / 0.6);
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#f2f2f2\],
+html[data-omarchy-theme] .page-inner.bg-\[\#f2f2f2\] {
+  background-color: #f2f2f2;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#f5f5f5\],
+html[data-omarchy-theme] .page-inner.bg-\[\#f5f5f5\] {
+  background-color: #f5f5f5;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#f7f7f7\],
+html[data-omarchy-theme] .page-inner.bg-\[\#f7f7f7\] {
+  background-color: #f7f7f7;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#ececec\],
+html[data-omarchy-theme] .page-inner.bg-\[\#ececec\] {
+  background-color: #ececec;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#eeeeee\],
+html[data-omarchy-theme] .page-inner.bg-\[\#eeeeee\] {
+  background-color: #eeeeee;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#eef2ff\],
+html[data-omarchy-theme] .page-inner.bg-\[\#eef2ff\] {
+  background-color: #eef2ff;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#eef4ff\],
+html[data-omarchy-theme] .page-inner.bg-\[\#eef4ff\] {
+  background-color: #eef4ff;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#f5f8ff\],
+html[data-omarchy-theme] .page-inner.bg-\[\#f5f8ff\] {
+  background-color: #f5f8ff;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#2563eb\],
+html[data-omarchy-theme] .page-inner.bg-\[\#2563eb\] {
+  background-color: #2563eb;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#2f6fed\],
+html[data-omarchy-theme] .page-inner.bg-\[\#2f6fed\] {
+  background-color: #2f6fed;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#2563eb14\],
+html[data-omarchy-theme] .page-inner.bg-\[\#2563eb14\] {
+  background-color: #2563eb14;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#2b2b2b\],
+html[data-omarchy-theme] .page-inner.bg-\[\#2b2b2b\] {
+  background-color: #2b2b2b;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#5c5c5c\],
+html[data-omarchy-theme] .page-inner.bg-\[\#5c5c5c\] {
+  background-color: #5c5c5c;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#9a9a9a\],
+html[data-omarchy-theme] .page-inner.bg-\[\#9a9a9a\] {
+  background-color: #9a9a9a;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#dedede\],
+html[data-omarchy-theme] .page-inner.bg-\[\#dedede\] {
+  background-color: #dedede;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#e7e7e7\],
+html[data-omarchy-theme] .page-inner.bg-\[\#e7e7e7\] {
+  background-color: #e7e7e7;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#b42318\],
+html[data-omarchy-theme] .page-inner.bg-\[\#b42318\] {
+  background-color: #b42318;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#1f7a46\],
+html[data-omarchy-theme] .page-inner.bg-\[\#1f7a46\] {
+  background-color: #1f7a46;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#f79009\],
+html[data-omarchy-theme] .page-inner.bg-\[\#f79009\] {
+  background-color: #f79009;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#ecfdf3\],
+html[data-omarchy-theme] .page-inner.bg-\[\#ecfdf3\] {
+  background-color: #ecfdf3;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#fef3f2\],
+html[data-omarchy-theme] .page-inner.bg-\[\#fef3f2\] {
+  background-color: #fef3f2;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#fffbfa\],
+html[data-omarchy-theme] .page-inner.bg-\[\#fffbfa\] {
+  background-color: #fffbfa;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#fffaeb\],
+html[data-omarchy-theme] .page-inner.bg-\[\#fffaeb\] {
+  background-color: #fffaeb;
+}
+html[data-omarchy-theme] .page-inner .bg-\[\#fffbeb\],
+html[data-omarchy-theme] .page-inner.bg-\[\#fffbeb\] {
+  background-color: #fffbeb;
+}
+html[data-omarchy-theme] .page-inner .text-\[\#2b2b2b\],
+html[data-omarchy-theme] .page-inner.text-\[\#2b2b2b\] {
+  color: #2b2b2b;
+}
+html[data-omarchy-theme] .page-inner .text-\[\#404040\],
+html[data-omarchy-theme] .page-inner.text-\[\#404040\] {
+  color: #404040;
+}
+html[data-omarchy-theme] .page-inner .text-\[\#5c5c5c\],
+html[data-omarchy-theme] .page-inner.text-\[\#5c5c5c\] {
+  color: #5c5c5c;
+}
+html[data-omarchy-theme] .page-inner .text-\[\#6e6e6e\],
+html[data-omarchy-theme] .page-inner.text-\[\#6e6e6e\] {
+  color: #6e6e6e;
+}
+html[data-omarchy-theme] .page-inner .text-\[\#9a9a9a\],
+html[data-omarchy-theme] .page-inner.text-\[\#9a9a9a\] {
+  color: #9a9a9a;
+}
+html[data-omarchy-theme] .page-inner .text-\[\#2563eb\],
+html[data-omarchy-theme] .page-inner.text-\[\#2563eb\] {
+  color: #2563eb;
+}
+html[data-omarchy-theme] .page-inner .text-\[\#3538cd\],
+html[data-omarchy-theme] .page-inner.text-\[\#3538cd\] {
+  color: #3538cd;
+}
+html[data-omarchy-theme] .page-inner .text-\[\#b42318\],
+html[data-omarchy-theme] .page-inner.text-\[\#b42318\] {
+  color: #b42318;
+}
+html[data-omarchy-theme] .page-inner .text-\[\#d92d20\],
+html[data-omarchy-theme] .page-inner.text-\[\#d92d20\] {
+  color: #d92d20;
+}
+html[data-omarchy-theme] .page-inner .text-\[\#912018\],
+html[data-omarchy-theme] .page-inner.text-\[\#912018\] {
+  color: #912018;
+}
+html[data-omarchy-theme] .page-inner .text-\[\#027a48\],
+html[data-omarchy-theme] .page-inner.text-\[\#027a48\] {
+  color: #027a48;
+}
+html[data-omarchy-theme] .page-inner .text-\[\#05603a\],
+html[data-omarchy-theme] .page-inner.text-\[\#05603a\] {
+  color: #05603a;
+}
+html[data-omarchy-theme] .page-inner .text-\[\#067647\],
+html[data-omarchy-theme] .page-inner.text-\[\#067647\] {
+  color: #067647;
+}
+html[data-omarchy-theme] .page-inner .text-\[\#b54708\],
+html[data-omarchy-theme] .page-inner.text-\[\#b54708\] {
+  color: #b54708;
+}
+html[data-omarchy-theme] .page-inner .text-\[\#92400e\],
+html[data-omarchy-theme] .page-inner.text-\[\#92400e\] {
+  color: #92400e;
+}
+html[data-omarchy-theme] .page-inner .text-\[\#93370d\],
+html[data-omarchy-theme] .page-inner.text-\[\#93370d\] {
+  color: #93370d;
+}
+html[data-omarchy-theme] .page-inner .text-\[\#7a2e0e\],
+html[data-omarchy-theme] .page-inner.text-\[\#7a2e0e\] {
+  color: #7a2e0e;
+}
+html[data-omarchy-theme] .page-inner .placeholder\:text-\[\#9a9a9a\]::placeholder,
+html[data-omarchy-theme] .page-inner.placeholder\:text-\[\#9a9a9a\]::placeholder {
+  color: #9a9a9a;
+}
+html[data-omarchy-theme] .page-inner .border-\[\#e7e7e7\],
+html[data-omarchy-theme] .page-inner.border-\[\#e7e7e7\] {
+  border-color: #e7e7e7;
+}
+html[data-omarchy-theme] .page-inner .border-\[\#dedede\],
+html[data-omarchy-theme] .page-inner.border-\[\#dedede\] {
+  border-color: #dedede;
+}
+html[data-omarchy-theme] .page-inner .border-\[\#e0e0e0\],
+html[data-omarchy-theme] .page-inner.border-\[\#e0e0e0\] {
+  border-color: #e0e0e0;
+}
+html[data-omarchy-theme] .page-inner .border-\[\#eeeeee\],
+html[data-omarchy-theme] .page-inner.border-\[\#eeeeee\] {
+  border-color: #eeeeee;
+}
+html[data-omarchy-theme] .page-inner .border-\[\#ebebeb\],
+html[data-omarchy-theme] .page-inner.border-\[\#ebebeb\] {
+  border-color: #ebebeb;
+}
+html[data-omarchy-theme] .page-inner .border-\[\#cdd5df\],
+html[data-omarchy-theme] .page-inner.border-\[\#cdd5df\] {
+  border-color: #cdd5df;
+}
+html[data-omarchy-theme] .page-inner .border-\[\#f2f2f2\],
+html[data-omarchy-theme] .page-inner.border-\[\#f2f2f2\] {
+  border-color: #f2f2f2;
+}
+html[data-omarchy-theme] .page-inner .border-\[\#b2bcd0\],
+html[data-omarchy-theme] .page-inner.border-\[\#b2bcd0\] {
+  border-color: #b2bcd0;
+}
+html[data-omarchy-theme] .page-inner .border-\[\#bfd3fe\],
+html[data-omarchy-theme] .page-inner.border-\[\#bfd3fe\] {
+  border-color: #bfd3fe;
+}
+html[data-omarchy-theme] .page-inner .border-\[\#b42318\],
+html[data-omarchy-theme] .page-inner.border-\[\#b42318\] {
+  border-color: #b42318;
+}
+html[data-omarchy-theme] .page-inner .border-\[\#f04438\],
+html[data-omarchy-theme] .page-inner.border-\[\#f04438\] {
+  border-color: #f04438;
+}
+html[data-omarchy-theme] .page-inner .border-\[\#fecaca\],
+html[data-omarchy-theme] .page-inner.border-\[\#fecaca\] {
+  border-color: #fecaca;
+}
+html[data-omarchy-theme] .page-inner .border-\[\#fecdca\],
+html[data-omarchy-theme] .page-inner.border-\[\#fecdca\] {
+  border-color: #fecdca;
+}
+html[data-omarchy-theme] .page-inner .border-\[\#fedf89\],
+html[data-omarchy-theme] .page-inner.border-\[\#fedf89\] {
+  border-color: #fedf89;
+}
+html[data-omarchy-theme] .page-inner .outline-\[\#2563eb\],
+html[data-omarchy-theme] .page-inner.outline-\[\#2563eb\] {
+  outline-color: #2563eb;
+}
+html[data-omarchy-theme] .page-inner .focus-visible\:outline-\[\#2563eb\]:focus-visible,
+html[data-omarchy-theme] .page-inner.focus-visible\:outline-\[\#2563eb\]:focus-visible {
+  outline-color: #2563eb;
+}
+html[data-omarchy-theme] .page-inner .focus-within\:border-\[\#cfcfcf\]:focus-within,
+html[data-omarchy-theme] .page-inner.focus-within\:border-\[\#cfcfcf\]:focus-within {
+  border-color: #cfcfcf;
+}
+html[data-omarchy-theme] .page-inner .focus-within\:ring-\[\#ececec\]:focus-within,
+html[data-omarchy-theme] .page-inner.focus-within\:ring-\[\#ececec\]:focus-within {
+  --tw-ring-color: #ececec;
+}
+html[data-omarchy-theme] .page-inner .focus-within\:ring-\[\#fee4e2\]:focus-within,
+html[data-omarchy-theme] .page-inner.focus-within\:ring-\[\#fee4e2\]:focus-within {
+  --tw-ring-color: #fee4e2;
+}
+html[data-omarchy-theme] .page-inner .hover\:border-\[\#dedede\]:hover,
+html[data-omarchy-theme] .page-inner.hover\:border-\[\#dedede\]:hover {
+  border-color: #dedede;
+}
+html[data-omarchy-theme] .page-inner .hover\:bg-\[\#1e40af\]:hover,
+html[data-omarchy-theme] .page-inner.hover\:bg-\[\#1e40af\]:hover {
+  background-color: #1e40af;
+}
+html[data-omarchy-theme] .page-inner .hover\:bg-\[\#e4e4e4\]:hover,
+html[data-omarchy-theme] .page-inner.hover\:bg-\[\#e4e4e4\]:hover {
+  background-color: #e4e4e4;
+}
+html[data-omarchy-theme] .page-inner .hover\:bg-\[\#e6e6e6\]:hover,
+html[data-omarchy-theme] .page-inner.hover\:bg-\[\#e6e6e6\]:hover {
+  background-color: #e6e6e6;
+}
+html[data-omarchy-theme] .page-inner .hover\:bg-\[\#e7e7e7\]:hover,
+html[data-omarchy-theme] .page-inner.hover\:bg-\[\#e7e7e7\]:hover {
+  background-color: #e7e7e7;
+}
+html[data-omarchy-theme] .page-inner .hover\:bg-\[\#ebebeb\]:hover,
+html[data-omarchy-theme] .page-inner.hover\:bg-\[\#ebebeb\]:hover {
+  background-color: #ebebeb;
+}
+html[data-omarchy-theme] .page-inner .hover\:bg-\[\#ececec\]:hover,
+html[data-omarchy-theme] .page-inner.hover\:bg-\[\#ececec\]:hover {
+  background-color: #ececec;
+}
+html[data-omarchy-theme] .page-inner .hover\:bg-\[\#eeeeee\]:hover,
+html[data-omarchy-theme] .page-inner.hover\:bg-\[\#eeeeee\]:hover {
+  background-color: #eeeeee;
+}
+html[data-omarchy-theme] .page-inner .hover\:bg-\[\#f2f2f2\]:hover,
+html[data-omarchy-theme] .page-inner.hover\:bg-\[\#f2f2f2\]:hover {
+  background-color: #f2f2f2;
+}
+html[data-omarchy-theme] .page-inner .hover\:bg-\[\#f5f5f5\]:hover,
+html[data-omarchy-theme] .page-inner.hover\:bg-\[\#f5f5f5\]:hover {
+  background-color: #f5f5f5;
+}
+html[data-omarchy-theme] .page-inner .hover\:bg-\[\#f7f7f7\]:hover,
+html[data-omarchy-theme] .page-inner.hover\:bg-\[\#f7f7f7\]:hover {
+  background-color: #f7f7f7;
+}
+html[data-omarchy-theme] .page-inner .hover\:bg-\[\#fee4e2\]:hover,
+html[data-omarchy-theme] .page-inner.hover\:bg-\[\#fee4e2\]:hover {
+  background-color: #fee4e2;
+}
+html[data-omarchy-theme] .page-inner .hover\:bg-\[\#fef3f2\]:hover,
+html[data-omarchy-theme] .page-inner.hover\:bg-\[\#fef3f2\]:hover {
+  background-color: #fef3f2;
+}
+html[data-omarchy-theme] .page-inner .hover\:bg-white:hover,
+html[data-omarchy-theme] .page-inner.hover\:bg-white:hover {
+  background-color: #ffffff;
+}
+html[data-omarchy-theme] .page-inner .hover\:bg-white\/60:hover,
+html[data-omarchy-theme] .page-inner.hover\:bg-white\/60:hover {
+  background-color: rgb(255 255 255 / 0.6);
+}
+html[data-omarchy-theme] .page-inner .hover\:text-\[\#2b2b2b\]:hover,
+html[data-omarchy-theme] .page-inner.hover\:text-\[\#2b2b2b\]:hover {
+  color: #2b2b2b;
+}
+html[data-omarchy-theme] .page-inner .hover\:text-\[\#404040\]:hover,
+html[data-omarchy-theme] .page-inner.hover\:text-\[\#404040\]:hover {
+  color: #404040;
+}
+html[data-omarchy-theme] .page-inner .hover\:text-\[\#5c5c5c\]:hover,
+html[data-omarchy-theme] .page-inner.hover\:text-\[\#5c5c5c\]:hover {
+  color: #5c5c5c;
+}
+html[data-omarchy-theme] .page-inner .hover\:text-\[\#b42318\]:hover,
+html[data-omarchy-theme] .page-inner.hover\:text-\[\#b42318\]:hover {
+  color: #b42318;
+}
+html[data-omarchy-theme] .page-inner .focus\:bg-white:focus,
+html[data-omarchy-theme] .page-inner.focus\:bg-white:focus {
+  background-color: #ffffff;
+}
+html[data-omarchy-theme] .page-inner .focus-visible\:text-\[\#5c5c5c\]:focus-visible,
+html[data-omarchy-theme] .page-inner.focus-visible\:text-\[\#5c5c5c\]:focus-visible {
+  color: #5c5c5c;
+}
+html[data-omarchy-theme] .page-inner .active\:bg-\[\#ececec\]:active,
+html[data-omarchy-theme] .page-inner.active\:bg-\[\#ececec\]:active {
+  background-color: #ececec;
+}
+html[data-omarchy-theme] .page-inner .disabled\:bg-\[\#dedede\]:disabled,
+html[data-omarchy-theme] .page-inner.disabled\:bg-\[\#dedede\]:disabled {
+  background-color: #dedede;
+}
+html[data-omarchy-theme] .page-inner .disabled\:text-\[\#9a9a9a\]:disabled,
+html[data-omarchy-theme] .page-inner.disabled\:text-\[\#9a9a9a\]:disabled {
+  color: #9a9a9a;
+}
+html[data-omarchy-theme] .page-inner .after\:bg-\[\#e7e7e7\]::after,
+html[data-omarchy-theme] .page-inner.after\:bg-\[\#e7e7e7\]::after {
+  background-color: #e7e7e7;
+}
+html[data-omarchy-theme] .page-inner .hover\:after\:bg-\[\#9a9a9a\]:hover::after,
+html[data-omarchy-theme] .page-inner.hover\:after\:bg-\[\#9a9a9a\]:hover::after {
+  background-color: #9a9a9a;
+}
+
+html[data-omarchy-theme] .cm-editor {
+  background: var(--md-surface);
+  color: var(--md-ink);
+}
+html[data-omarchy-theme] .cm-gutters {
+  background: var(--md-chrome);
+  color: var(--md-muted);
+  border-right: 1px solid var(--md-line);
+}
+html[data-omarchy-theme] .cm-activeLine,
+html[data-omarchy-theme] .cm-activeLineGutter {
+  background: color-mix(in srgb, var(--md-accent) 14%, transparent);
+}
+html[data-omarchy-theme="dark"] .cm-content {
+  caret-color: var(--md-ink);
+}
+html[data-omarchy-theme="dark"] .cm-editor .ͼb,
+html[data-omarchy-theme="dark"] .cm-line {
+  color: var(--md-ink);
+}

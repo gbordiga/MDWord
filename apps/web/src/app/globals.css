@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./omarchy-theme.css";
 @source "../../../../packages/ui/src";
 
 @custom-variant chrome-desktop (&:where(html[data-chrome="desktop"], html[data-chrome="desktop"] *));
@@ -6,9 +7,9 @@
 
 @theme {
   --color-paper: #ffffff;
-  --color-workspace: #e9e9e9;
-  --color-ink: #2b2b2b;
-  --color-accent: #2563eb;
+  --color-workspace: var(--md-bg);
+  --color-ink: var(--md-ink);
+  --color-accent: var(--md-accent);
   --shadow-page: 0 1px 1px rgb(0 0 0 / 4%), 0 10px 24px rgb(0 0 0 / 6%);
 }
 
@@ -20,6 +21,13 @@
   --md-muted: #6e6e6e;
   --md-line: #e7e7e7;
   --md-accent: #2563eb;
+  --md-selection: #dbe7ff;
+  --md-danger: #b42318;
+  --md-success: #1f7a46;
+  --md-warning: #b54708;
+  --md-orange: #d97706;
+  --md-on-accent: #ffffff;
+  --md-soft: #ececec;
   --app-height: 100dvh;
   --app-offset-top: 0px;
   --ui-scale: 1;
@@ -125,7 +133,7 @@ html.keyboard-open .mdword-app {
 /* Keyboard focus ring for controls. Programmatic focus on containers
    (`tabindex="-1"`, e.g. a dialog panel) must not draw one. */
 *:focus-visible:not([tabindex="-1"]) {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--md-accent);
   outline-offset: 2px;
 }
 
@@ -1269,8 +1277,8 @@ html[data-chrome="mobile"] .ProseMirror {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #e9e9e9;
-  color: #2b2b2b;
+  background: var(--md-bg);
+  color: var(--md-ink);
   font-family: Inter, "Segoe UI", system-ui, sans-serif;
 }
 
@@ -1280,8 +1288,8 @@ html[data-chrome="mobile"] .ProseMirror {
   align-items: center;
   gap: 14px;
   padding: 28px 32px;
-  background: #ffffff;
-  border: 1px solid #e7e7e7;
+  background: var(--md-surface);
+  border: 1px solid var(--md-line);
   border-radius: 12px;
   box-shadow: 0 1px 1px rgb(0 0 0 / 4%), 0 10px 24px rgb(0 0 0 / 6%);
 }
@@ -1294,7 +1302,7 @@ html[data-chrome="mobile"] .ProseMirror {
 
 .md-boot-copy {
   font-size: 13px;
-  color: #6e6e6e;
+  color: var(--md-muted);
 }
 
 html.mdword-ready .md-boot {
