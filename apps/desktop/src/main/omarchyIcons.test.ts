@@ -36,19 +36,36 @@ describe("Omarchy themed icons", () => {
     await mkdir(scalable, { recursive: true });
     await mkdir(sized, { recursive: true });
     await writeFile(path.join(scalable, "MDWord.svg"), "<svg>mdword</svg>");
-    await writeFile(path.join(scalable, "mdword.svg"), "<svg>someone else</svg>");
+    await writeFile(path.join(scalable, "Other.svg"), "<svg>someone else</svg>");
     await writeFile(path.join(sized, "MDWord.png"), "png");
-    const themeIcon = path.join(home, "theme.svg");
-    await writeFile(themeIcon, "<svg>theme</svg>");
-    await symlink(themeIcon, path.join(scalable, "linked.svg"));
     try {
       await expect(
         releaseOmarchyIconName({ iconFiles: [{ size: 48, source: png }], svgSource: source, templates: {} }, {}, home)
       ).resolves.toBe(true);
       await expect(readFile(path.join(scalable, "MDWord.svg"), "utf8")).rejects.toThrow();
       await expect(readFile(path.join(sized, "MDWord.png"), "utf8")).rejects.toThrow();
+      await expect(readFile(path.join(scalable, "Other.svg"), "utf8")).resolves.toBe("<svg>someone else</svg>");
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+
+  it.skipIf(process.platform === "win32")("leaves an Omarchy icon link and a different lowercase copy", async () => {
+    const home = await tempHome();
+    const source = path.join(home, "icon.svg");
+    const png = path.join(home, "icon.png");
+    await writeFile(source, "<svg>mdword</svg>");
+    await writeFile(png, "png");
+    const scalable = path.join(home, ".local", "share", "icons", "hicolor", "scalable", "apps");
+    await mkdir(scalable, { recursive: true });
+    const themeIcon = path.join(home, "theme.svg");
+    await writeFile(themeIcon, "<svg>theme</svg>");
+    await symlink(themeIcon, path.join(scalable, "MDWord.svg"));
+    await writeFile(path.join(scalable, "mdword.svg"), "<svg>someone else</svg>");
+    try {
+      await releaseOmarchyIconName({ iconFiles: [{ size: 48, source: png }], svgSource: source, templates: {} }, {}, home);
+      expect((await lstat(path.join(scalable, "MDWord.svg"))).isSymbolicLink()).toBe(true);
       await expect(readFile(path.join(scalable, "mdword.svg"), "utf8")).resolves.toBe("<svg>someone else</svg>");
-      expect((await lstat(path.join(scalable, "linked.svg"))).isSymbolicLink()).toBe(true);
     } finally {
       await rm(home, { recursive: true, force: true });
     }
