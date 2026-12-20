@@ -36,4 +36,10 @@ describe("Omarchy theme boot", () => {
     expect(css).toContain('.aria-pressed\\:bg-\\[\\#ececec\\][aria-pressed="true"]');
     expect(css).toContain(".file\\:bg-\\[\\#eeeeee\\]::file-selector-button");
   });
+
+  it("keeps --md-on-accent on disabled accent buttons unless they switch to disabled:bg-[#dedede]", () => {
+    const css = readFileSync(path.resolve(__dirname, "../app/omarchy-theme.css"), "utf8");
+    expect(css).not.toContain(".bg-accent.text-white:disabled");
+    expect(css).toContain(".bg-accent.text-white.disabled\\:bg-\\[\\#dedede\\]:disabled");
+  });
 });

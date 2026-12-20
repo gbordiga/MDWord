@@ -11,9 +11,9 @@ html[data-omarchy-theme] .bg-\[\#2563eb\].text-white,
 html[data-omarchy-theme] .bg-\[\#2f6fed\].text-white {
   color: var(--md-on-accent);
 }
-html[data-omarchy-theme] .bg-accent.text-white:disabled,
-html[data-omarchy-theme] .bg-\[\#2563eb\].text-white:disabled,
-html[data-omarchy-theme] .bg-\[\#2f6fed\].text-white:disabled {
+html[data-omarchy-theme] .bg-accent.text-white.disabled\:bg-\[\#dedede\]:disabled,
+html[data-omarchy-theme] .bg-\[\#2563eb\].text-white.disabled\:bg-\[\#dedede\]:disabled,
+html[data-omarchy-theme] .bg-\[\#2f6fed\].text-white.disabled\:bg-\[\#dedede\]:disabled {
   color: var(--md-ink);
 }
 
