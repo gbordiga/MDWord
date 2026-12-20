@@ -43,6 +43,7 @@ import {
 const isDev = !app.isPackaged;
 let pendingPrintHtml: string | null = null;
 let printWindow: BrowserWindow | null = null;
+let allowPrintWindowClose = false;
 
 function staticRoots(): string[] {
   if (isDev) {
@@ -486,8 +487,10 @@ function createWindow(): void {
     mainWindow?.webContents.send("app.print");
   });
   mainWindow.on("closed", () => {
+    allowPrintWindowClose = true;
     if (printWindow && !printWindow.isDestroyed()) printWindow.close();
     mainWindow = null;
+    allowPrintWindowClose = false;
   });
 }
 
@@ -553,6 +556,8 @@ app.on("before-quit", () => {
   stopOmarchyThemeWatch?.();
   stopOmarchyThemeWatch = null;
   killRunningShell();
+  allowPrintWindowClose = true;
+  if (printWindow && !printWindow.isDestroyed()) printWindow.close();
   if (!closeConfirmed) quitAfterClose = true;
 });
 
@@ -988,7 +993,7 @@ function registerIpc(): void {
     let win: BrowserWindow | null = null;
     let showedPrintWindow = false;
     const preventClose = (event: Electron.Event) => {
-      event.preventDefault();
+      if (!allowPrintWindowClose) event.preventDefault();
     };
     try {
       win = getPrintWindow();
@@ -998,6 +1003,7 @@ function registerIpc(): void {
         `document.title = ${JSON.stringify(title)}`
       );
       if (process.platform === "linux") {
+        allowPrintWindowClose = false;
         win.on("close", preventClose);
         win.showInactive();
         showedPrintWindow = true;
