@@ -16,7 +16,11 @@ describe("Linux pacman extras", () => {
       stagePacmanExtra(stageDir, appOutDir, path.resolve(__dirname, "../../.."));
 
       expect((await lstat(path.join(stageDir, "usr/bin/mdword"))).isSymbolicLink()).toBe(true);
-      await expect(readlink(path.join(stageDir, "usr/bin/mdword"))).resolves.toBe("/opt/MDWord/MDWord");
+      // Windows readlink prefixes the current drive: D:\opt\MDWord\MDWord.
+      const linkTarget = (await readlink(path.join(stageDir, "usr/bin/mdword")))
+        .replaceAll("\\", "/")
+        .replace(/^[A-Za-z]:/, "");
+      expect(linkTarget).toBe("/opt/MDWord/MDWord");
       await expect(readFile(path.join(stageDir, "usr/share/mime/packages/mdword.xml"), "utf8")).resolves.toBe(
         LINUX_PACKAGE_MIME
       );
