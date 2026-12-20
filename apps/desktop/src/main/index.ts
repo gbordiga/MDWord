@@ -987,6 +987,7 @@ function registerIpc(): void {
         `document.title = ${JSON.stringify(title)}`
       );
       if (process.platform === "linux") {
+        win.setClosable(false);
         win.showInactive();
         showedPrintWindow = true;
       }
@@ -996,6 +997,7 @@ function registerIpc(): void {
     } finally {
       if (showedPrintWindow && win && !win.isDestroyed()) {
         win.hide();
+        win.setClosable(true);
       }
       pendingPrintHtml = null;
     }
