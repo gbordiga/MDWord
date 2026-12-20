@@ -111,6 +111,9 @@ export function linuxSettingsCommands(env: NodeJS.ProcessEnv): SettingsCommand[]
   if (desktop.includes("cinnamon")) return [...cinnamon, ...gnome];
   if (desktop.includes("mate")) return [...mate, ...gnome];
   if (desktop.includes("gnome") || desktop.includes("unity")) return [...gnome, ...kde, ...xfce];
+  // Hyprland, including Omarchy, has no desktop settings panel for default apps.
+  // xdg-mime is the change; opening a missing GNOME panel would do nothing.
+  if (desktop.includes("hyprland")) return [];
   return [...gnome, ...kde, ...xfce, ...cinnamon];
 }
 
@@ -127,12 +130,115 @@ export function linuxDesktopEntry(exePath: string, iconPath?: string): string {
     "Comment=Write like Word. Save as Markdown.",
     `Exec=${quoteDesktopExec(exePath)} %f`,
     "MimeType=text/markdown;text/x-markdown;",
-    "Categories=Office;TextEditor;",
+    "Categories=Office;WordProcessor;",
     "StartupWMClass=mdword",
     "Terminal=false"
   ];
   if (iconPath) lines.push(`Icon=${iconPath}`);
   return `${lines.join("\n")}\n`;
+}
+
+/** Binary path from a desktop entry's Exec line, without field codes. */
+export function desktopExecBinary(entry: string): string | null {
+  const line = entry.split(/\r?\n/).find((row) => row.startsWith("Exec="));
+  if (!line) return null;
+  let value = line.slice("Exec=".length).trim();
+  if (!value) return null;
+  if (value.startsWith('"')) {
+    let binary = "";
+    for (let index = 1; index < value.length; index += 1) {
+      const char = value[index];
+      if (char === "\\" && index + 1 < value.length) {
+        binary += value[index + 1];
+        index += 1;
+        continue;
+      }
+      if (char === '"') return binary || null;
+      binary += char;
+    }
+    return null;
+  }
+  const binary = value.split(/\s+/)[0] ?? "";
+  return binary && !binary.startsWith("%") ? binary : null;
+}
+
+/** A desktop entry MDWord wrote for itself, as opposed to one the user edited. */
+export function isGeneratedMdwordDesktop(entry: string): boolean {
+  const lines = entry.split(/\r?\n/);
+  return (
+    lines.includes("Name=MDWord") &&
+    lines.some((line) => line === "StartupWMClass=mdword" || line === "StartupWMClass=MDWord") &&
+    lines.some((line) => line.startsWith("MimeType=") && line.includes("text/markdown"))
+  );
+}
+
+export function systemDesktopFiles(): string[] {
+  return [
+    "/usr/local/share/applications/mdword.desktop",
+    "/usr/share/applications/mdword.desktop"
+  ];
+}
+
+async function readText(file: string): Promise<string | null> {
+  try {
+    return await fs.readFile(file, "utf8");
+  } catch {
+    return null;
+  }
+}
+
+async function resolvedPath(file: string): Promise<string> {
+  try {
+    return await fs.realpath(file);
+  } catch {
+    return path.resolve(file);
+  }
+}
+
+async function systemDesktopLaunches(exePath: string, files: readonly string[]): Promise<boolean> {
+  const current = await resolvedPath(exePath);
+  for (const file of files) {
+    const entry = await readText(file);
+    if (!entry) continue;
+    const binary = desktopExecBinary(entry);
+    if (!binary) continue;
+    if ((await resolvedPath(binary)) === current) return true;
+  }
+  return false;
+}
+
+export type LinuxDesktopSync = {
+  exePath: string;
+  iconPath?: string;
+  dataHome?: string;
+  systemDesktopFiles?: readonly string[];
+};
+
+/**
+ * Keep one launcher entry. A packaged install already ships mdword.desktop, and a
+ * user copy of the same entry would hide it, including the themed icon. An
+ * entry the user edited is left alone. Development builds have no system entry,
+ * so they still write one under the user applications directory.
+ */
+export async function syncLinuxDesktopEntry(options: LinuxDesktopSync): Promise<"system" | "user"> {
+  const dataHome = options.dataHome ?? linuxDataHome();
+  const applications = path.join(dataHome, "applications");
+  const userDesktop = path.join(applications, LINUX_DESKTOP_FILE);
+  const systemFiles = options.systemDesktopFiles ?? systemDesktopFiles();
+  await fs.mkdir(applications, { recursive: true });
+
+  if (await systemDesktopLaunches(options.exePath, systemFiles)) {
+    const existing = await readText(userDesktop);
+    if (existing && isGeneratedMdwordDesktop(existing)) {
+      await fs.unlink(userDesktop);
+      await execFileAsync("update-desktop-database", [applications], { windowsHide: true }).catch(() => undefined);
+    }
+    return "system";
+  }
+
+  await fs.writeFile(userDesktop, linuxDesktopEntry(options.exePath, options.iconPath), "utf8");
+  await execFileAsync("update-desktop-database", [applications], { windowsHide: true }).catch(() => undefined);
+  return "user";
 }
 
 export function linuxMimePackageXml(): string {
@@ -306,13 +412,10 @@ export async function installLinuxAppIcons(
 
 async function installLinuxAssociation(exePath: string, iconPath?: string): Promise<void> {
   const dataHome = linuxDataHome();
-  const applications = path.join(dataHome, "applications");
   const mimePackages = path.join(dataHome, "mime", "packages");
-  await fs.mkdir(applications, { recursive: true });
+  await syncLinuxDesktopEntry({ exePath, iconPath, dataHome });
   await fs.mkdir(mimePackages, { recursive: true });
-  await fs.writeFile(path.join(applications, LINUX_DESKTOP_FILE), linuxDesktopEntry(exePath, iconPath), "utf8");
   await fs.writeFile(path.join(mimePackages, "mdword.xml"), linuxMimePackageXml(), "utf8");
-  await execFileAsync("update-desktop-database", [applications], { windowsHide: true }).catch(() => undefined);
   await execFileAsync("update-mime-database", [path.join(dataHome, "mime")], { windowsHide: true }).catch(() => undefined);
 }
 
