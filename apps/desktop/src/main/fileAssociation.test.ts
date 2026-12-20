@@ -175,7 +175,7 @@ describe("markdown file association helpers", () => {
         })
       ).resolves.toBe("user");
       const written = await readFile(path.join(dataHome, "applications", "mdword.desktop"), "utf8");
-      expect(written).toContain(`Exec=${exe} %f`);
+      expect(written).toContain(`Exec=${quoteDesktopExec(exe)} %f`);
       expect(written).toContain("StartupWMClass=mdword");
     } finally {
       await rm(root, { recursive: true, force: true });
