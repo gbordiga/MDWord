@@ -17,7 +17,8 @@ import {
   displayLineForSourceLine,
   documentChangeHunks,
   placeChangePeekY,
-  visualIndexesForBlocks
+  visualIndexesForBlocks,
+  type VisualBlock
 } from "@/lib/changeBars";
 import { getSourceView } from "@/lib/sourceView";
 
@@ -57,19 +58,30 @@ function relativeRect(root: DOMRect, rect: DOMRect) {
   };
 }
 
-function nodeText(node: unknown): string {
-  if (!node || typeof node !== "object") return "";
-  const record = node as { text?: unknown; value?: unknown; content?: unknown; children?: unknown };
-  if (typeof record.text === "string") return record.text;
-  if (typeof record.value === "string") return record.value;
-  const kids = Array.isArray(record.content) ? record.content : Array.isArray(record.children) ? record.children : [];
-  return kids.map((child) => nodeText(child)).join("");
+function isEmptyAstParagraph(node: unknown): boolean {
+  if (!node || typeof node !== "object") return false;
+  const record = node as { type?: unknown; children?: unknown };
+  if (record.type !== "paragraph") return false;
+  const children = Array.isArray(record.children) ? record.children : [];
+  return children.every((child) => {
+    if (!child || typeof child !== "object") return false;
+    const childRecord = child as { type?: unknown; value?: unknown };
+    return childRecord.type === "text" && typeof childRecord.value === "string" && childRecord.value.trim() === "";
+  });
 }
 
-function editorChildTexts(editor: Editor): string[] {
-  const texts: string[] = [];
-  editor.state.doc.forEach((node) => texts.push(node.textContent));
-  return texts;
+function editorVisualBlocks(editor: Editor): VisualBlock[] {
+  const blocks: VisualBlock[] = [];
+  editor.state.doc.forEach((node) => {
+    let emptyParagraph = node.type.name === "paragraph" && node.textContent.trim() === "";
+    if (emptyParagraph) {
+      node.forEach((child) => {
+        if (!child.isText) emptyParagraph = false;
+      });
+    }
+    blocks.push({ emptyParagraph });
+  });
+  return blocks;
 }
 
 /** Place the bar beside the page, left of the overview marks and the scrollbar. */
@@ -250,6 +262,10 @@ export function ChangeBars({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const activeIndex = hunks.findIndex((hunk) => hunk.id === activeId);
+  const projection = useMemo(
+    () => (visible && surface === "document" ? visualProjection(model.ast) : null),
+    [visible, surface, model.ast]
+  );
 
   useLayoutEffect(() => {
     if (!visible) {
@@ -261,28 +277,28 @@ export function ChangeBars({
     const scroll = scrollRef.current;
     if (!root || !scroll) return;
 
+    const lineTotal = sourceLineCount(model.source);
+    const aligned =
+      surface === "document" && editor && projection && editor.state.doc.childCount !== projection.origins.length
+        ? alignVisualBlocks(
+            editorVisualBlocks(editor),
+            (projection.ast.children ?? []).map((node) => ({ emptyParagraph: isEmptyAstParagraph(node) }))
+          )
+        : null;
+    const mapMarkdown = (start: number, end: number): number[] => {
+      if (!projection) return [];
+      const projected = visualIndexesForBlocks(projection.origins, start, end);
+      if (!aligned) return projected;
+      return [...new Set(projected.map((index) => aligned[index] ?? index))];
+    };
+
     const measure = () => {
       const rootBox = root.getBoundingClientRect();
       const sourceScroll = surface === "source" ? getSourceView()?.scrollDOM : null;
       const scroller = sourceScroll ?? scroll;
       const scrollBox = scroller.getBoundingClientRect();
       const scrollbar = Math.max(0, scroller.offsetWidth - scroller.clientWidth);
-      const lineTotal = sourceLineCount(model.source);
       const next: PlacedMark[] = [];
-      const projection = surface === "document" ? visualProjection(model.ast) : null;
-      const aligned =
-        surface === "document" && editor && projection && editor.state.doc.childCount !== projection.origins.length
-          ? alignVisualBlocks(
-              editorChildTexts(editor),
-              (projection.ast.children ?? []).map((node) => nodeText(node))
-            )
-          : null;
-      const mapMarkdown = (start: number, end: number): number[] => {
-        if (!projection) return [];
-        const projected = visualIndexesForBlocks(projection.origins, start, end);
-        if (!aligned) return projected;
-        return [...new Set(projected.map((index) => aligned[index] ?? index))];
-      };
       setClip({
         top: scrollBox.top - rootBox.top,
         left: scrollBox.left - rootBox.left,
@@ -308,6 +324,7 @@ export function ChangeBars({
           const height = hunk.afterLineCount === 0 ? 0 : Math.max(8, endBlock.bottom - startBlock.top);
           const gutters = view.scrollDOM.querySelector(".cm-gutters")?.getBoundingClientRect();
           const left = Math.max(CHANGE_BAR_GAP, (gutters?.right ?? scrollBox.left) - rootBox.left + 2);
+          const highlightLeft = left + CHANGE_BAR_HIT;
           next.push({
             hunk,
             top,
@@ -316,11 +333,8 @@ export function ChangeBars({
             highlight: [
               {
                 top,
-                left: (gutters?.right ?? scrollBox.left) - rootBox.left + CHANGE_BAR_HIT,
-                width: Math.max(
-                  0,
-                  scrollBox.right - scrollbar - CHANGE_MARK - 10 - ((gutters?.right ?? scrollBox.left) + CHANGE_BAR_HIT)
-                ),
+                left: highlightLeft,
+                width: Math.max(0, scrollBox.right - scrollbar - CHANGE_MARK - 10 - (rootBox.left + highlightLeft)),
                 height: Math.max(8, height)
               }
             ]
@@ -417,7 +431,7 @@ export function ChangeBars({
       window.removeEventListener("resize", onScroll);
       observer.disconnect();
     };
-  }, [visible, hunks, model, surface, editor, rootRef, scrollRef, revision]);
+  }, [visible, hunks, model, projection, surface, editor, rootRef, scrollRef, revision]);
 
   useEffect(() => {
     if (activeId && !hunks.some((hunk) => hunk.id === activeId)) setActiveId(null);

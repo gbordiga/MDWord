@@ -151,29 +151,27 @@ export function visualIndexesForBlocks(
   return indexes;
 }
 
-function normalizedBlockText(text: string): string {
-  return text.replace(/\s+/g, " ").trim();
-}
+export type VisualBlock = {
+  emptyParagraph: boolean;
+};
 
 /**
  * Match projected blocks to the live editor. Empty paragraphs can stay in the
  * editor after Markdown has folded them away, so the indexes drift apart.
  */
-export function alignVisualBlocks(editorTexts: string[], blockTexts: string[]): number[] {
+export function alignVisualBlocks(editorBlocks: VisualBlock[], projectedBlocks: VisualBlock[]): number[] {
   const indexes: number[] = [];
   let cursor = 0;
-  for (const block of blockTexts) {
-    const want = normalizedBlockText(block);
+  for (const block of projectedBlocks) {
     while (
-      cursor < editorTexts.length - 1 &&
-      normalizedBlockText(editorTexts[cursor] ?? "") !== want &&
-      normalizedBlockText(editorTexts[cursor] ?? "") === "" &&
-      want !== ""
+      cursor < editorBlocks.length - 1 &&
+      editorBlocks[cursor]?.emptyParagraph &&
+      !block.emptyParagraph
     ) {
       cursor += 1;
     }
-    indexes.push(Math.min(cursor, Math.max(0, editorTexts.length - 1)));
-    if (cursor < editorTexts.length) cursor += 1;
+    indexes.push(Math.min(cursor, Math.max(0, editorBlocks.length - 1)));
+    if (cursor < editorBlocks.length) cursor += 1;
   }
   return indexes;
 }

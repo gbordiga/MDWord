@@ -30,10 +30,34 @@ describe("visual block mapping", () => {
   it("skips empty editor paragraphs that Markdown folded away", () => {
     expect(
       alignVisualBlocks(
-        ["Changed heading", "", "", "Long edit near the end"],
-        ["Changed heading", "Long edit near the end"]
+        [
+          { emptyParagraph: false },
+          { emptyParagraph: true },
+          { emptyParagraph: true },
+          { emptyParagraph: false }
+        ],
+        [{ emptyParagraph: false }, { emptyParagraph: false }]
       )
     ).toEqual([0, 3]);
+  });
+
+  it("keeps empty-text non-paragraph blocks like images and rules aligned across blank paragraphs", () => {
+    expect(
+      alignVisualBlocks(
+        [
+          { emptyParagraph: false },
+          { emptyParagraph: true },
+          { emptyParagraph: false },
+          { emptyParagraph: true },
+          { emptyParagraph: false }
+        ],
+        [
+          { emptyParagraph: false },
+          { emptyParagraph: false },
+          { emptyParagraph: false }
+        ]
+      )
+    ).toEqual([0, 2, 4]);
   });
 });
 
