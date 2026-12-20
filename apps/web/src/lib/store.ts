@@ -359,7 +359,14 @@ export const useApp = create<AppState>((set, get) => {
     }
   };
 
-  const beginBusy = (busy: BusyState) => set({ busy });
+  let busyGeneration = 0;
+  const beginBusy = (busy: BusyState): (() => void) => {
+    const generation = ++busyGeneration;
+    set({ busy });
+    return () => {
+      if (generation === busyGeneration) set({ busy: null });
+    };
+  };
 
   const fail = (message: string) => set({ errorMessage: message });
   const succeed = () => {
@@ -1262,7 +1269,7 @@ export const useApp = create<AppState>((set, get) => {
   exportPdf: async () => {
     flushVisualEdits();
     flushSourceEdits();
-    beginBusy({ kind: "export", label: "Preparing PDF…", blocking: true });
+    const endBusy = beginBusy({ kind: "export", label: "Preparing PDF…", blocking: true });
     await yieldPaint();
     try {
       const prepared = await preparePrintHtml(get());
@@ -1275,13 +1282,13 @@ export const useApp = create<AppState>((set, get) => {
       console.error("Could not export PDF", error);
       fail("Could not export the PDF.");
     } finally {
-      set({ busy: null });
+      endBusy();
     }
   },
   exportDocx: async () => {
     flushVisualEdits();
     flushSourceEdits();
-    beginBusy({ kind: "export", label: "Preparing DOCX…", blocking: true });
+    const endBusy = beginBusy({ kind: "export", label: "Preparing DOCX…", blocking: true });
     await yieldPaint();
     try {
       const state = get();
@@ -1290,7 +1297,7 @@ export const useApp = create<AppState>((set, get) => {
         path: state.path,
         workspaceRoot: state.workspace?.root ?? null
       });
-      set({ busy: null });
+      endBusy();
       const saved = await getHost().export.docx(prepared.bytes, {
         suggestedName: prepared.suggestedName,
         sourcePath: state.path
@@ -1299,12 +1306,12 @@ export const useApp = create<AppState>((set, get) => {
     } catch (error) {
       console.error("Could not export DOCX", error);
       fail("Could not export the DOCX.");
-      set({ busy: null });
+      endBusy();
     }
   },
   printDocument: async () => {
     if (get().busy?.blocking) return;
-    beginBusy({
+    const endBusy = beginBusy({
       kind: "export",
       label: getHost().platform === "electron" && /Linux/i.test(navigator.userAgent) ? "Print preview…" : "Preparing print…",
       blocking: true
@@ -1324,17 +1331,17 @@ export const useApp = create<AppState>((set, get) => {
       console.error("Could not print document", error);
       fail("Could not print the document.");
     } finally {
-      set({ busy: null });
+      endBusy();
     }
   },
   exportHtml: async () => {
     flushVisualEdits();
     flushSourceEdits();
-    beginBusy({ kind: "export", label: "Preparing HTML…", blocking: true });
+    const endBusy = beginBusy({ kind: "export", label: "Preparing HTML…", blocking: true });
     await yieldPaint();
     try {
       const prepared = await preparePrintHtml(get());
-      set({ busy: null });
+      endBusy();
       const saved = await getHost().files.saveAs(
         prepared.html,
         (prepared.path ?? "document").replace(/\.md$/, "") + ".html"
@@ -1343,7 +1350,7 @@ export const useApp = create<AppState>((set, get) => {
     } catch (error) {
       console.error("Could not export HTML", error);
       fail("Could not export the HTML.");
-      set({ busy: null });
+      endBusy();
     }
   },
   patchMdoc: (mdoc) => {
