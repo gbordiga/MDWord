@@ -39,6 +39,11 @@ import { prepareOmarchyDesktopIcon } from "./omarchyIcons";
 import { readOmarchyWindowTheme, watchOmarchyWindowTheme } from "./omarchyTheme";
 import { readOmarchyChromeStyle, watchOmarchyChromeStyle } from "./omarchyChrome";
 import { readHyprlandRounding, watchHyprlandRounding } from "./omarchyRounding";
+import {
+  enableLinuxPortalFileDialogs,
+  showOpenFileDialog,
+  showSaveFileDialog
+} from "./linuxFileDialogs";
 import type { OmarchyChromeStyle, OmarchyWindowTheme } from "@mdword/shared";
 import { killRunningShell, registerShellIpc } from "./shell";
 import {
@@ -470,6 +475,7 @@ if (process.platform === "win32") {
   app.setAppUserModelId("app.mdword.desktop");
 }
 if (process.platform === "linux") {
+  enableLinuxPortalFileDialogs();
   app.setName("MDWord");
   app.setDesktopName(LINUX_DESKTOP_FILE);
   // Must run before app ready: otherwise Hyprland leaves safeStorage on basic_text.
@@ -666,7 +672,7 @@ function registerIpc(): void {
   registerShellIpc((root) => projectRoots.has(path.resolve(root)));
   const filesOpen = z.object({});
   ipcMain.handle("files.open", async () => {
-    const result = await dialog.showOpenDialog({
+    const result = await showOpenFileDialog(dialog.showOpenDialog.bind(dialog), mainWindow, {
       properties: ["openFile"],
       filters: [{ name: "Markdown", extensions: ["md", "markdown", "mdown", "mkd"] }]
     });
@@ -698,7 +704,7 @@ function registerIpc(): void {
 
   ipcMain.handle("files.saveAs", async (_e, payload: unknown) => {
     const parsed = z.object({ content: z.string(), suggestedName: z.string().optional() }).parse(payload);
-    const result = await dialog.showSaveDialog({
+    const result = await showSaveFileDialog(dialog.showSaveDialog.bind(dialog), mainWindow, {
       defaultPath: parsed.suggestedName,
       filters: [{ name: "Markdown", extensions: ["md"] }]
     });
@@ -710,7 +716,9 @@ function registerIpc(): void {
   });
 
   ipcMain.handle("files.openFolder", async () => {
-    const result = await dialog.showOpenDialog({ properties: ["openDirectory"] });
+    const result = await showOpenFileDialog(dialog.showOpenDialog.bind(dialog), mainWindow, {
+      properties: ["openDirectory"]
+    });
     if (result.canceled || !result.filePaths[0]) return null;
     const root = result.filePaths[0];
     allowedRoots.add(root);
@@ -1044,9 +1052,7 @@ function registerIpc(): void {
           filters: [{ name: "PDF", extensions: ["pdf"] }],
           defaultPath
         };
-        const save = mainWindow
-          ? await dialog.showSaveDialog(mainWindow, saveOptions)
-          : await dialog.showSaveDialog(saveOptions);
+        const save = await showSaveFileDialog(dialog.showSaveDialog.bind(dialog), mainWindow, saveOptions);
         const pdf = await pdfPromise;
         if (!save.canceled && save.filePath) await fs.writeFile(save.filePath, pdf);
         return pdf;
@@ -1071,9 +1077,7 @@ function registerIpc(): void {
       filters: [{ name: "Word Document", extensions: ["docx"] }],
       defaultPath
     };
-    const save = mainWindow
-      ? await dialog.showSaveDialog(mainWindow, saveOptions)
-      : await dialog.showSaveDialog(saveOptions);
+    const save = await showSaveFileDialog(dialog.showSaveDialog.bind(dialog), mainWindow, saveOptions);
     if (save.canceled || !save.filePath) return false;
     await fs.writeFile(save.filePath, Buffer.from(parsed.bytes.buffer, parsed.bytes.byteOffset, parsed.bytes.byteLength));
     return true;

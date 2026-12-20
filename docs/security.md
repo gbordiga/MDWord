@@ -60,6 +60,7 @@ Optional; inert until the user connects an OpenRouter key and accepts the privac
 
 - **Omarchy theme:** the main process reads only the active `colors.toml` under the Omarchy current-theme directory, accepts a bounded file of hex colors, and sends that palette to the renderer. The renderer does not receive a filesystem path.
 - **Hyprland rounding:** the main process asks `hyprctl` for `decoration:rounding`, accepts an integer from 0 to 64, and sends that number to the renderer. The renderer does not receive a socket path.
+- **File dialogs** on Linux ask GTK for the desktop portal before the app is ready. The chosen path still goes through the same open and save checks as a dialog that stays inside the process.
 - **Recent files** are written only by the main process when the user opens or saves
   a file. `files.openRecent` reopens a path only if it is already in that list, so
   `allowedRoots` is never widened by the renderer. `app.setPreferences` strips
