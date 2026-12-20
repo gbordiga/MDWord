@@ -53,6 +53,7 @@ html[data-omarchy-chrome] {
 }
 
 /* Hyprland rounds the window; chrome controls follow that radius. */
+html[data-hyprland-rounding] .md-ui-scale:is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl),
 html[data-hyprland-rounding] .md-ui-scale :is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl),
 html[data-hyprland-rounding] .md-boot-card {
   border-radius: var(--md-radius);
@@ -66,15 +67,22 @@ html[data-hyprland-rounding] .md-ui-scale .rounded-t-md {
   border-radius: var(--md-radius-small) var(--md-radius-small) 0 0;
 }
 
+html[data-hyprland-rounding] .md-ui-scale.rounded-t-2xl,
 html[data-hyprland-rounding] .md-ui-scale .rounded-t-2xl {
   border-top-left-radius: var(--md-radius);
   border-top-right-radius: var(--md-radius);
 }
 
 @media (min-width: 640px) {
+  html[data-hyprland-rounding] .md-ui-scale.sm\:rounded-xl,
   html[data-hyprland-rounding] .md-ui-scale .sm\:rounded-xl {
     border-radius: var(--md-radius);
   }
+}
+
+html[data-hyprland-rounding][data-chrome="desktop"] .md-ui-scale.chrome-desktop\:rounded-xl,
+html[data-hyprland-rounding][data-chrome="desktop"] .md-ui-scale .chrome-desktop\:rounded-xl {
+  border-radius: var(--md-radius);
 }
 
 /* The writing page and its metadata card keep the document corners. */
