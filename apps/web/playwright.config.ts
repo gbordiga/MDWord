@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
   timeout: 60_000,
+  fullyParallel: Boolean(process.env.CI),
+  workers: process.env.CI ? 4 : undefined,
   use: {
     baseURL: "http://127.0.0.1:3000",
     trace: "on-first-retry"
