@@ -104,9 +104,13 @@ pacman:
   # electron-builder writes pkgdesc as synopsis, a newline, then description.
   # A later fpm --description replaces that. The staged tree adds the launcher,
   # MIME globs, scalable icon, and licenses before the artifact is hashed.
+  # Pacman runs post_upgrade on `pacman -U` of a newer version; fpm maps that
+  # from --after-upgrade, which electron-builder does not set on its own.
   fpm:
     - --description
     - Write like Word. Save as Markdown.
+    - --after-upgrade
+    - scripts/pacman-after-install.sh
     - release/pacman-extra/=/
   depends:
     - gtk3
