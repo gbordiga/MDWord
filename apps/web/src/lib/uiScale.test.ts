@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { clampUiScale, composedUiScale, desktopMinimumWidth, nextUiScale, parseUiScale, titleBarOverlayHeight, uiScaleShortcut } from "./uiScale";
 
 describe("ui scale", () => {
-  it("steps the interface scale and stays within 80%–150%", () => {
+  it("steps the interface scale and stays within 50%–150%", () => {
     expect(nextUiScale(1, 1)).toBe(1.1);
     expect(nextUiScale(1, -1)).toBe(0.9);
-    expect(clampUiScale(0.2)).toBe(0.8);
+    expect(nextUiScale(0.8, -1)).toBe(0.7);
+    expect(clampUiScale(0.2)).toBe(0.5);
     expect(clampUiScale(3)).toBe(1.5);
   });
 
@@ -35,6 +36,7 @@ describe("ui scale", () => {
   });
 
   it("widens the minimum window with the interface scale and caption buttons", () => {
+    expect(desktopMinimumWidth(0.5)).toBe(250);
     expect(desktopMinimumWidth(0.8)).toBe(400);
     expect(desktopMinimumWidth(1)).toBe(500);
     expect(desktopMinimumWidth(1.5)).toBe(750);

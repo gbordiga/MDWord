@@ -48,7 +48,9 @@ test("Ctrl+ and Ctrl- scale interface fonts and icons without changing document 
 
   await page.keyboard.press("Control+Minus");
   await page.keyboard.press("Control+Minus");
-  await expect.poll(async () => (await chromeMetrics(page)).uiScale).toBe("0.9");
+  await page.keyboard.press("Control+Minus");
+  await page.keyboard.press("Control+Minus");
+  await expect.poll(async () => (await chromeMetrics(page)).uiScale).toBe("0.7");
   const smaller = await chromeMetrics(page);
   expect(smaller.iconWidth).toBeLessThan(before.iconWidth);
   expect(smaller.assistantHeight).toBeLessThan(before.assistantHeight);
