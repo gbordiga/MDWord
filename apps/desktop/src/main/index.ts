@@ -979,6 +979,9 @@ function registerIpc(): void {
       : { silent: false, printBackground: true, ...(pageSize ? { pageSize } : {}) };
     let win: BrowserWindow | null = null;
     let showedPrintWindow = false;
+    const preventClose = (event: Electron.Event) => {
+      event.preventDefault();
+    };
     try {
       win = getPrintWindow();
       await loadPrintDocument(win);
@@ -987,7 +990,7 @@ function registerIpc(): void {
         `document.title = ${JSON.stringify(title)}`
       );
       if (process.platform === "linux") {
-        win.setClosable(false);
+        win.on("close", preventClose);
         win.showInactive();
         showedPrintWindow = true;
       }
@@ -995,9 +998,10 @@ function registerIpc(): void {
       // earlier makes a reload during printing return "No print document".
       await printWithDialog(win, options);
     } finally {
-      if (showedPrintWindow && win && !win.isDestroyed()) {
-        win.hide();
-        win.setClosable(true);
+      if (win && !win.isDestroyed()) {
+        win.off("close", preventClose);
+        if (showedPrintWindow) win.hide();
+        if (!mainWindow) win.close();
       }
       pendingPrintHtml = null;
     }
