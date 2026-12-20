@@ -75,6 +75,40 @@ export function pacmanOwnsFile(exitCode: number | null, stdout: string): boolean
   return stdout.trim().length > 0;
 }
 
+/**
+ * Package name from `pacman -Qo` with `LC_ALL=C`.
+ * Example: `/opt/MDWord/MDWord is owned by mdword 0.8.11-1`
+ */
+export function pacmanOwnerName(exitCode: number | null, stdout: string): string | null {
+  if (exitCode !== 0) return null;
+  const match = stdout.match(/\bis owned by ([^\s]+)/);
+  return match?.[1] ?? null;
+}
+
+/**
+ * True when `pacman -Qn <name>` finds the installed package in a sync database.
+ * A GitHub `.pacman` installed with `pacman -U` is foreign, so this stays false
+ * and GitHub Releases remain the update source.
+ */
+export function pacmanPackageIsNative(exitCode: number | null, stdout: string, packageName: string): boolean {
+  if (exitCode !== 0) return false;
+  const name = packageName.trim();
+  if (!name) return false;
+  return stdout.split(/\r?\n/).some((line) => line.trim().split(/\s+/)[0] === name);
+}
+
+/** Leave GitHub updates only when a sync repository can replace this install. */
+export function pacmanRepoOwnsInstall(input: {
+  ownerExitCode: number | null;
+  ownerStdout: string;
+  nativeExitCode: number | null;
+  nativeStdout: string;
+}): boolean {
+  const owner = pacmanOwnerName(input.ownerExitCode, input.ownerStdout);
+  if (!owner) return false;
+  return pacmanPackageIsNative(input.nativeExitCode, input.nativeStdout, owner);
+}
+
 /** True when `latest-linux.yml` names the pacman installer the updater downloads. */
 export function linuxMetadataListsPacman(metadata: string, version: string): boolean {
   const file = `MDWord-${version}.pacman`;
