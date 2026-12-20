@@ -323,21 +323,11 @@ function AppShellInner({
       <UpdateBanner />
       <div className="relative flex min-h-0 min-w-0 flex-1">
         <WorkspaceSplit leftOpen={leftOpen} rightOpen={rightOpen}>
-          <div
-            className={`relative flex h-full min-h-0 min-w-0 ${
-              view === "split" ? "flex-col chrome-desktop:flex-row" : ""
-            }`}
-          >
+          <div className="relative flex h-full min-h-0 min-w-0">
             <FindBar />
             {view !== "source" && <VisualEditor editorRef={editorRef} onEditor={setEditor} />}
             {view !== "document" && (
-              <div
-                className={
-                  view === "split"
-                    ? "min-h-0 min-w-0 flex-1 border-t border-[#e7e7e7] chrome-desktop:w-1/2 chrome-desktop:border-l chrome-desktop:border-t-0"
-                    : "min-h-0 min-w-0 flex-1"
-                }
-              >
+              <div className="min-h-0 min-w-0 flex-1">
                 <SourcePane />
               </div>
             )}

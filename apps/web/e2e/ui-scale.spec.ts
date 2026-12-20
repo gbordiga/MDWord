@@ -9,7 +9,7 @@ async function openEditor(page: Page) {
 async function chromeMetrics(page: Page) {
   return page.evaluate(() => {
     const ribbon = document.querySelector("[data-testid='desktop-ribbon']") as HTMLElement | null;
-    const icon = document.querySelector("[data-testid='topbar-new'] svg") as SVGElement | null;
+    const icon = document.querySelector("[data-testid='topbar-undo'] svg") as SVGElement | null;
     const documentText = document.querySelector(".ProseMirror h1, .ProseMirror p") as HTMLElement | null;
     const assistant = document.querySelector("[data-testid='topbar-assistant']") as HTMLElement | null;
     const properties = document.querySelector("[data-testid='frontmatter-inline']") as HTMLElement | null;
@@ -48,7 +48,9 @@ test("Ctrl+ and Ctrl- scale interface fonts and icons without changing document 
 
   await page.keyboard.press("Control+Minus");
   await page.keyboard.press("Control+Minus");
-  await expect.poll(async () => (await chromeMetrics(page)).uiScale).toBe("0.9");
+  await page.keyboard.press("Control+Minus");
+  await page.keyboard.press("Control+Minus");
+  await expect.poll(async () => (await chromeMetrics(page)).uiScale).toBe("0.7");
   const smaller = await chromeMetrics(page);
   expect(smaller.iconWidth).toBeLessThan(before.iconWidth);
   expect(smaller.assistantHeight).toBeLessThan(before.assistantHeight);

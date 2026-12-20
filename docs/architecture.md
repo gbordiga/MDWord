@@ -52,7 +52,7 @@ Markdown source (canonical)
             model.source
 ```
 
-There is **one** document model. Document, Source, and Split are views of it.
+There is **one** document model. Document and Source are views of it.
 
 - **Source** edits `model.source` and re-parses.
 - **Document** writes a textual patch: unchanged block spans are copied; dirty blocks are serialized and spliced.

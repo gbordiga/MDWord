@@ -1,6 +1,6 @@
 import { getHost } from "./host";
 
-export const MIN_UI_SCALE = 0.8;
+export const MIN_UI_SCALE = 0.5;
 export const MAX_UI_SCALE = 1.5;
 export const UI_SCALE_STEP = 0.1;
 export const DEFAULT_UI_SCALE = 1;
@@ -64,7 +64,7 @@ export function composedUiScale(scale: number, chromeScale = chromeTextScale()):
 }
 
 export function titleBarOverlayHeight(scale: number): number {
-  return Math.min(64, Math.max(32, Math.round(TITLEBAR_HEIGHT * scale)));
+  return Math.min(64, Math.max(20, Math.round(TITLEBAR_HEIGHT * scale)));
 }
 
 export function desktopMinimumWidth(scale: number, captionWidth = 0, titlebarLeft = 0): number {

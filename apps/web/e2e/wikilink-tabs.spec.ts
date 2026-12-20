@@ -90,7 +90,7 @@ test("switching parent and target tabs keeps their contents apart", async ({ pag
   await expect(page.locator(".ProseMirror")).not.toContainText("See");
 });
 
-test("wikilink target stays correct in source and split views", async ({ page }) => {
+test("wikilink target stays correct in source view", async ({ page }) => {
   await seedWikiWorkspace(page);
   await page.getByTestId("wikilink").click({ modifiers: ["Control"] });
   await expect(page.locator(".ProseMirror")).toContainText("Unique child body");
@@ -99,8 +99,4 @@ test("wikilink target stays correct in source and split views", async ({ page })
   await expect(page.getByTestId("source-editor")).toBeVisible();
   await expect(page.locator(".cm-editor")).toContainText("Unique child body");
   await expect(page.locator(".cm-editor")).not.toContainText("See [[Target]]");
-
-  await page.evaluate(() => window.__MDWORD_APP__!.getState().setView("split"));
-  await expect(page.locator(".ProseMirror")).toContainText("Unique child body");
-  await expect(page.locator(".cm-editor")).toContainText("Unique child body");
 });

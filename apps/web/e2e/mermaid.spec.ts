@@ -24,7 +24,8 @@ test("PDF export inlines a rendered Mermaid SVG", async ({ page }) => {
   await page.getByTestId("insert-mermaid").click();
   await expect(prose.getByTestId("doc-mermaid").locator("svg")).toBeVisible({ timeout: 15_000 });
   await page.getByRole("button", { name: "File", exact: true }).click();
-  await page.getByLabel("Export PDF", { exact: true }).click();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Export PDF", exact: true }).click();
   await page.waitForFunction(
     () => Boolean((window as Window & { __MDWORD_LAST_EXPORT_HTML__?: string }).__MDWORD_LAST_EXPORT_HTML__),
     null,
@@ -59,7 +60,8 @@ test("Mermaid diagram font size follows the document font size setting", async (
   await expect(svg.locator("style")).toContainText("font-size:12px", { timeout: 15_000 });
 
   await page.getByRole("button", { name: "File", exact: true }).click();
-  await page.getByLabel("Export PDF", { exact: true }).click();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Export PDF", exact: true }).click();
   await page.waitForFunction(
     () => Boolean((window as Window & { __MDWORD_LAST_EXPORT_HTML__?: string }).__MDWORD_LAST_EXPORT_HTML__),
     null,

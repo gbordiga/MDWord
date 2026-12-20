@@ -34,7 +34,7 @@ Opens files in any text editor or on GitHub. Needs the document to remain intell
 4. Set page size, orientation, margins, typography, header, and footer.
 5. Save as `report.md`; reopen in a text editor; the Markdown is clean.
 6. Reopen in MDWord; the visual document matches.
-7. Edit in Source or Split mode; return to Document mode; changes appear.
+7. Edit in Source mode; return to Document mode; changes appear.
 8. See unsaved edits as margin bars in Document and Source, inspect one change, and revert that change. The Markdown file stays unchanged.
 9. Open a folder as a workspace; create wikilinks; search; see backlinks.
 10. Export PDF and HTML with pages, margins, headers/footers, and numbering.
@@ -60,7 +60,7 @@ See the Definition of Done in the master prompt. In short:
 - File: New, Open, Save, Save As, recent files, open folder
 - Editing: paragraphs, headings, emphasis, lists, links, tables (GFM + MyST `:widths:` / caption), images, figures, blockquote, callouts (all spec kinds + title), code, math, cite/ref/footnote chips, wikilinks, page breaks
 - MyST + YAML frontmatter + `mdoc` namespace
-- Document / Source / Split
+- Document / Source
 - Page layout: size, margins, orientation, font, header/footer, page numbers
 - Workspace: folder, wikilink, search, backlinks
 - Export: PDF, HTML

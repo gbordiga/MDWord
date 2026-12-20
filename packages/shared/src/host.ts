@@ -1,7 +1,7 @@
 import type { ShellHostApi } from "./shell";
 import type { UpdateStatus } from "./updates";
 
-export type ViewMode = "document" | "source" | "split";
+export type ViewMode = "document" | "source";
 
 function errorName(error: unknown): string {
   if (!error || typeof error !== "object") return "";

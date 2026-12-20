@@ -19,22 +19,17 @@ import {
   Quote,
   Minus,
   Search,
-  Files,
   ListTree,
   FilePlus,
   Save,
   SaveAll,
-  FileDown,
-  FileCode,
   Printer,
   StickyNote,
   SquareCode,
   FileText,
-  Columns2,
   ZoomIn,
   ZoomOut,
   PanelLeft,
-  SlidersHorizontal,
   Sparkles,
   Scissors,
   Workflow,
@@ -67,6 +62,7 @@ import { MarkdownAssociationButton } from "./MarkdownAssociationControl";
 import { OpenFileMenu } from "./OpenFileMenu";
 import { OpenProjectMenu } from "./OpenProjectMenu";
 import { ImportImagesControl } from "./ImportImagesControl";
+import { ExportMenu } from "./ExportMenu";
 import { RibbonScroller } from "./RibbonScroller";
 
 const MAIN_TABS: { id: RibbonTab; label: string }[] = [
@@ -225,15 +221,7 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
             >
               <Printer size={16} /> Print
             </Btn>
-            <Btn title="Export PDF" onClick={() => void actions.exportPdf()} busy={busy?.kind === "export"} disabled={fileBusy}>
-              <FileDown size={16} /> Export PDF
-            </Btn>
-            <Btn title="Export DOCX" onClick={() => void actions.exportDocx()} busy={busy?.kind === "export"} disabled={fileBusy}>
-              <FileText size={16} /> Export DOCX
-            </Btn>
-            <Btn title="Export HTML" onClick={() => void actions.exportHtml()} disabled={fileBusy}>
-              <FileCode size={16} /> Export HTML
-            </Btn>
+            <ExportMenu busy={busy?.kind === "export"} disabled={fileBusy} />
             {updatesSupported ? (
               <>
                 <Divider />
@@ -476,9 +464,6 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
                 ))}
               </select>
             ) : null}
-            <span className="px-1 text-[11px] text-[#6e6e6e]">
-              Updates automatically from headings. Not inserted into the document body.
-            </span>
           </>
         )}
         {ribbon === "view" && (
@@ -489,23 +474,11 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
             <Btn title="Source" pressed={actions.view === "source"} onClick={() => actions.setView("source")}>
               <Code size={16} /> Source
             </Btn>
-            <Btn title="Split" pressed={actions.view === "split"} onClick={() => actions.setView("split")}>
-              <Columns2 size={16} /> Split
-            </Btn>
             <Divider />
-            <Btn title="Outline" onClick={() => actions.setLeft("outline")}>
-              <ListTree size={16} />
-            </Btn>
-            <Btn title="Files" onClick={() => actions.setLeft("files")}>
-              <Files size={16} />
-            </Btn>
             <Btn title="Search project" onClick={() => actions.setLeft("search")}>
               <Search size={16} />
             </Btn>
             <Divider />
-            <Btn title="Find in document" shortcut="find" testId="open-find" onClick={() => actions.setFind(true)}>
-              <Search size={16} /> Find
-            </Btn>
             <Btn
               title="Show changes since the last save"
               testId="show-changes"
@@ -527,9 +500,6 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
             <Divider />
             <Btn title="Toggle left sidebar" onClick={actions.toggleLeft}>
               <PanelLeft size={16} /> Sidebar
-            </Btn>
-            <Btn title="Toggle properties" onClick={actions.toggleProperties}>
-              <SlidersHorizontal size={16} /> Properties
             </Btn>
             {assistantSupported() ? (
               <Btn title="Toggle assistant" onClick={() => actions.showRightPanel("assistant")}>
