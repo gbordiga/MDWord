@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { CircleAlert, CircleCheck, X } from "lucide-react";
 import { useApp } from "@/lib/store";
 
 /** Non-blocking notices: failures (alert) and confirmations (status). */
@@ -14,7 +14,7 @@ export function ErrorBanner() {
   return (
     <>
       {message ? (
-        <Banner
+        <Toast
           tone="error"
           testId="app-error"
           role="alert"
@@ -23,7 +23,7 @@ export function ErrorBanner() {
         />
       ) : null}
       {notice ? (
-        <Banner
+        <Toast
           tone="notice"
           testId="app-notice"
           role="status"
@@ -35,7 +35,7 @@ export function ErrorBanner() {
   );
 }
 
-function Banner({
+function Toast({
   tone,
   testId,
   role,
@@ -53,23 +53,25 @@ function Banner({
     <div
       role={role}
       data-testid={testId}
-      className={`md-ui-scale flex shrink-0 items-center gap-2 border-b px-3 py-1.5 text-[13px] leading-5 ${
-        isError
-          ? "border-[#fecaca] bg-[#fef3f2] text-[#b42318]"
-          : "border-[#e7e7e7] bg-[#f5f5f5] text-[#404040]"
-      }`}
+      className="md-toast md-ui-scale pointer-events-auto flex items-start gap-2.5 rounded-xl border border-[#e7e7e7] bg-white px-3 py-2.5 text-[13px] leading-5 text-[#2b2b2b] shadow-[0_8px_24px_rgb(16_24_40_/_16%)]"
     >
-      <span className="min-w-0 flex-1">{text}</span>
+      <span
+        className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+          isError ? "bg-[#fef3f2] text-[#b42318]" : "bg-[#ecfdf3] text-[#1f7a46]"
+        }`}
+        aria-hidden
+      >
+        {isError ? <CircleAlert size={14} /> : <CircleCheck size={14} />}
+      </span>
+      <span className="min-w-0 flex-1 pt-0.5">{text}</span>
       <button
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss"
         title="Dismiss"
-        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-          isError ? "hover:bg-[#fee4e2]" : "hover:bg-[#eeeeee]"
-        }`}
+        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#6e6e6e] hover:bg-[#f2f2f2] hover:text-[#2b2b2b]"
       >
-        <X size={16} />
+        <X size={14} />
       </button>
     </div>
   );

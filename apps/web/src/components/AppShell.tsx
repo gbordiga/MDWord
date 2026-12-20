@@ -11,9 +11,8 @@ import { CommandPalette } from "./CommandPalette";
 import { DesktopTopBar } from "./DesktopTopBar";
 import { MobileFormatBar, MobileSheets, MobileTabBar, MobileTopBar } from "./MobileChrome";
 import { FindBar } from "./FindBar";
-import { ErrorBanner } from "./ErrorBanner";
 import { ExternalChangeDialog } from "./ExternalChangeDialog";
-import { UpdateBanner } from "./UpdateBanner";
+import { ToastHost } from "./ToastHost";
 import { LinkBubble } from "./LinkBubble";
 import { EditorContextMenu } from "./EditorContextMenu";
 import { LinkDialog } from "./LinkDialog";
@@ -329,8 +328,7 @@ function AppShellInner({
       <DesktopTopBar />
       <Ribbon editor={editor} />
       <MobileFormatBar editor={editor} />
-      <ErrorBanner />
-      <UpdateBanner />
+      <ToastHost />
       <div className="relative flex min-h-0 min-w-0 flex-1">
         <WorkspaceSplit leftOpen={leftOpen} rightOpen={rightOpen}>
           <div className="relative flex h-full min-h-0 min-w-0">

@@ -1421,8 +1421,65 @@ html.mdword-ready .md-boot {
   overflow: hidden;
 }
 
+/* Floating notices sit above the status bar and the mobile tab bar. */
+.md-toast-stack {
+  position: fixed;
+  z-index: 85;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(
+    12px + env(safe-area-inset-bottom) + (100dvh - var(--app-offset-top, 0px) - var(--app-height, 100dvh))
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+html[data-chrome="desktop"] .md-toast-stack {
+  bottom: calc(12px + 1.75rem * var(--ui-scale, 1));
+}
+
+html[data-chrome="mobile"] .md-toast-stack {
+  bottom: calc(
+    12px + 3rem * var(--ui-scale, 1) + env(safe-area-inset-bottom) +
+      (100dvh - var(--app-offset-top, 0px) - var(--app-height, 100dvh))
+  );
+}
+
+html.keyboard-open[data-chrome="mobile"] .md-toast-stack {
+  bottom: calc(
+    12px + env(safe-area-inset-bottom) + (100dvh - var(--app-offset-top, 0px) - var(--app-height, 100dvh))
+  );
+}
+
+.md-toast {
+  width: max-content;
+  max-width: min(24rem, calc((100vw - 24px) / var(--ui-scale, 1)));
+  animation: md-toast-in 160ms ease-out;
+}
+
+@keyframes md-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-toast {
+    animation: none;
+  }
+}
+
 @media print {
-  .md-change-ui {
+  .md-change-ui,
+  .md-toast-stack {
     display: none !important;
   }
 }
