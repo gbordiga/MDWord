@@ -26,6 +26,7 @@ import {
   writeMarkdownAssociation
 } from "./fileAssociation";
 import { registerAssistantIpc } from "./assistant";
+import { printCanceled, usesSystemPrintDialog } from "./printJob";
 import { linuxPasswordStore } from "./assistantCore";
 import { prepareOmarchyDesktopIcon } from "./omarchyIcons";
 import { readOmarchyWindowTheme, watchOmarchyWindowTheme } from "./omarchyTheme";
@@ -42,6 +43,7 @@ import {
 const isDev = !app.isPackaged;
 let pendingPrintHtml: string | null = null;
 let printWindow: BrowserWindow | null = null;
+let allowPrintWindowClose = false;
 
 function staticRoots(): string[] {
   if (isDev) {
@@ -92,12 +94,28 @@ function getPrintWindow(): BrowserWindow {
     show: false,
     skipTaskbar: true,
     paintWhenInitiallyHidden: true,
+    // The Linux print dialog is transient for its parent. A hidden window with
+    // no parent leaves the dialog without a window to attach to.
+    ...(mainWindow ? { parent: mainWindow } : {}),
     webPreferences: { sandbox: true, contextIsolation: true }
   });
   printWindow.on("closed", () => {
     printWindow = null;
   });
   return printWindow;
+}
+
+function printWithDialog(
+  win: BrowserWindow,
+  options: Electron.WebContentsPrintOptions
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    win.webContents.print(options, (success, failureReason) => {
+      const reason = failureReason ?? "";
+      if (success || printCanceled(reason)) resolve();
+      else reject(new Error(reason || "Print failed"));
+    });
+  });
 }
 
 async function loadPrintDocument(win: BrowserWindow): Promise<void> {
@@ -469,8 +487,10 @@ function createWindow(): void {
     mainWindow?.webContents.send("app.print");
   });
   mainWindow.on("closed", () => {
+    allowPrintWindowClose = true;
     if (printWindow && !printWindow.isDestroyed()) printWindow.close();
     mainWindow = null;
+    allowPrintWindowClose = false;
   });
 }
 
@@ -536,6 +556,8 @@ app.on("before-quit", () => {
   stopOmarchyThemeWatch?.();
   stopOmarchyThemeWatch = null;
   killRunningShell();
+  allowPrintWindowClose = true;
+  if (printWindow && !printWindow.isDestroyed()) printWindow.close();
   if (!closeConfirmed) quitAfterClose = true;
 });
 
@@ -965,18 +987,36 @@ function registerIpc(): void {
       parsed.pageWidthMicrons && parsed.pageHeightMicrons
         ? { width: parsed.pageWidthMicrons, height: parsed.pageHeightMicrons }
         : undefined;
+    const options: Electron.WebContentsPrintOptions = usesSystemPrintDialog(process.platform)
+      ? {}
+      : { silent: false, printBackground: true, ...(pageSize ? { pageSize } : {}) };
+    let win: BrowserWindow | null = null;
+    let showedPrintWindow = false;
+    const preventClose = (event: Electron.Event) => {
+      if (!allowPrintWindowClose) event.preventDefault();
+    };
     try {
-      const win = getPrintWindow();
+      win = getPrintWindow();
       await loadPrintDocument(win);
       const title = sanitizeExportFileName(parsed.suggestedName?.replace(/\.pdf$/i, "") || "document");
       await win.webContents.executeJavaScript(
         `document.title = ${JSON.stringify(title)}`
       );
-      win.webContents.print(
-        { silent: false, printBackground: true, ...(pageSize ? { pageSize } : {}) },
-        () => undefined
-      );
+      if (process.platform === "linux") {
+        allowPrintWindowClose = false;
+        win.on("close", preventClose);
+        win.showInactive();
+        showedPrintWindow = true;
+      }
+      // Keep the print document available until the dialog closes. Clearing it
+      // earlier makes a reload during printing return "No print document".
+      await printWithDialog(win, options);
     } finally {
+      if (win && !win.isDestroyed()) {
+        win.off("close", preventClose);
+        if (showedPrintWindow) win.hide();
+        if (!mainWindow) win.close();
+      }
       pendingPrintHtml = null;
     }
   });

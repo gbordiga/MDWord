@@ -517,6 +517,8 @@ export function renderPrintDocument(options: {
       font-size: ${bodySize};
       line-height: ${lineHeight};
       color: #111827;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
     }
     img { max-width: 100%; height: auto; }
     figure.md-figure { margin: 12px 0; max-width: 100%; }
