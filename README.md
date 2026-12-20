@@ -104,7 +104,54 @@ Details: [file format](docs/file-format.md) · [mdoc schema](docs/mdoc-schema.md
 
 ---
 
+## Keyboard shortcuts
+
+F1 or Ctrl+? opens this list in the app. On a Mac, use Cmd instead of Ctrl.
+
+| Action | Shortcut |
+| --- | --- |
+| New | Ctrl+N |
+| Open | Ctrl+O |
+| Open folder | Ctrl+Shift+O |
+| Save | Ctrl+S |
+| Save as | Ctrl+Shift+S |
+| Print | Ctrl+P |
+| Undo | Ctrl+Z |
+| Redo | Ctrl+Shift+Z |
+| Find | Ctrl+F |
+| Insert link | Ctrl+K |
+| Bold | Ctrl+B |
+| Italic | Ctrl+I |
+| Underline | Ctrl+U |
+| Strikethrough | Ctrl+Shift+X |
+| Inline code | Ctrl+E |
+| Subscript | Ctrl+, |
+| Superscript | Ctrl+. |
+| Bullet list | Ctrl+Shift+8 |
+| Numbered list | Ctrl+Shift+7 |
+| Quote | Ctrl+Shift+B |
+| Code block | Ctrl+Alt+C |
+| Body | Ctrl+Alt+0 |
+| Heading 1 | Ctrl+Alt+1 |
+| Heading 2 | Ctrl+Alt+2 |
+| Heading 3 | Ctrl+Alt+3 |
+| Heading 4 | Ctrl+Alt+4 |
+| Command palette | Ctrl+Shift+P |
+| Assistant | Ctrl+J |
+| Redo | Ctrl+Y |
+| Replace | Ctrl+H |
+| Heading 1 | Ctrl+1 |
+| Heading 2 | Ctrl+2 |
+| Larger interface | Ctrl++ |
+| Smaller interface | Ctrl+- |
+| Reset interface size | Ctrl+0 |
+| Keyboard shortcuts | F1 |
+| Keyboard shortcuts | Ctrl+? |
+
+---
+
 ## Run it
+
 
 ```sh
 pnpm install
