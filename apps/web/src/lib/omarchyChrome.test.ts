@@ -10,5 +10,6 @@ describe("Omarchy chrome boot", () => {
     const css = readFileSync(path.resolve(__dirname, "../app/globals.css"), "utf8");
     expect(css).toContain("html[data-omarchy-chrome] .md-ui-scale");
     expect(css).toContain("html[data-omarchy-chrome] .page-inner");
+    expect(css).toContain("--md-source-font: var(--md-chrome-font)");
   });
 });

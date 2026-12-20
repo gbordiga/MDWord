@@ -83,11 +83,14 @@ export function createSourceEditor(options: {
         EditorView.theme({
           "&": {
             height: "100%",
-            fontSize: "13.5px",
+            fontSize: "calc(13.5px * var(--ui-scale, 1))",
             backgroundColor: "var(--md-surface)",
             color: "var(--md-ink)"
           },
-          ".cm-scroller": { fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" },
+          ".cm-scroller": {
+            fontFamily: "var(--md-source-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)",
+            fontSize: "calc(13.5px * var(--ui-scale, 1))"
+          },
           ".cm-content": { caretColor: "var(--md-ink)" },
           ".cm-gutters": {
             backgroundColor: "var(--md-chrome)",
