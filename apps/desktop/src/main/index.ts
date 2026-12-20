@@ -26,6 +26,7 @@ import {
   writeMarkdownAssociation
 } from "./fileAssociation";
 import { registerAssistantIpc } from "./assistant";
+import { linuxPasswordStore } from "./assistantCore";
 import { prepareOmarchyDesktopIcon } from "./omarchyIcons";
 import { killRunningShell, registerShellIpc } from "./shell";
 import {
@@ -352,6 +353,10 @@ if (process.platform === "win32") {
 if (process.platform === "linux") {
   app.setName("MDWord");
   app.setDesktopName(LINUX_DESKTOP_FILE);
+  // Must run before app ready: otherwise Hyprland leaves safeStorage on basic_text.
+  if (!app.commandLine.hasSwitch("password-store")) {
+    app.commandLine.appendSwitch("password-store", linuxPasswordStore());
+  }
 }
 
 const gotInstanceLock = app.requestSingleInstanceLock();

@@ -96,5 +96,22 @@ export function loopbackCallbackUrl(port: number): string {
   return `http://127.0.0.1:${port}/callback`;
 }
 
+/**
+ * Electron enables `safeStorage` only when it recognizes the desktop as GNOME or KDE.
+ * Hyprland and other sessions fall back to `basic_text`, and MDWord then refuses the key.
+ * Pick the Secret Service backend those sessions actually run.
+ */
+export function linuxPasswordStore(
+  env: NodeJS.ProcessEnv = process.env
+): "gnome-libsecret" | "kwallet" | "kwallet5" | "kwallet6" {
+  const desktop = `${env.XDG_CURRENT_DESKTOP ?? ""} ${env.XDG_SESSION_DESKTOP ?? ""} ${env.DESKTOP_SESSION ?? ""}`.toLowerCase();
+  if (desktop.includes("kde") || desktop.includes("plasma")) {
+    if (env.KDE_SESSION_VERSION === "4") return "kwallet";
+    if (env.KDE_SESSION_VERSION === "5") return "kwallet5";
+    return "kwallet6";
+  }
+  return "gnome-libsecret";
+}
+
 export const MAX_REQUEST_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_HISTORY_BYTES = 5 * 1024 * 1024;
