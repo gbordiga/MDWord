@@ -58,8 +58,9 @@ function chromeTextScale(): number {
 }
 
 /** User zoom times the Omarchy text-size scale, when that session set one. */
-export function composedUiScale(scale: number): number {
-  return Math.round(clampUiScale(scale) * chromeTextScale() * 1000) / 1000;
+export function composedUiScale(scale: number, chromeScale = chromeTextScale()): number {
+  const chrome = Number.isFinite(chromeScale) && chromeScale > 0 ? chromeScale : 1;
+  return Math.round(clampUiScale(scale) * chrome * 1000) / 1000;
 }
 
 export function titleBarOverlayHeight(scale: number): number {

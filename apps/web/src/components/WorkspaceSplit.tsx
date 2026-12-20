@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Group, Panel, Separator, useDefaultLayout, usePanelRef } from "react-resizable-panels";
 import { useIsMobileChrome } from "@/hooks/useMediaQuery";
 import { useApp } from "@/lib/store";
+import { composedUiScale } from "@/lib/uiScale";
 import { LeftSidebar } from "./LeftSidebar";
 import { assistantSupported } from "@/lib/assistant/store";
 import dynamic from "next/dynamic";
@@ -30,7 +31,7 @@ export function WorkspaceSplit({
   children: ReactNode;
 }) {
   const compact = useIsMobileChrome();
-  const uiScale = useApp((s) => s.uiScale);
+  const uiScale = useApp((s) => composedUiScale(s.uiScale, s.chromeScale));
   const showLeft = leftOpen && !compact;
   const showRight = rightOpen && !compact && assistantSupported();
   const leftPanel = usePanelRef();

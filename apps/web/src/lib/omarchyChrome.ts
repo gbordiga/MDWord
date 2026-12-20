@@ -16,6 +16,7 @@ export function applyOmarchyChromeStyle(value: unknown): OmarchyChromeStyle | nu
     delete root.dataset.omarchyChromeScale;
     root.style.removeProperty("--md-chrome-font");
     root.style.removeProperty("--md-chrome-scale");
+    useApp.getState().setChromeScale(1);
     applyUiScale(useApp.getState().uiScale);
     return null;
   }
@@ -24,6 +25,7 @@ export function applyOmarchyChromeStyle(value: unknown): OmarchyChromeStyle | nu
   root.dataset.omarchyChromeScale = String(scale);
   root.style.setProperty("--md-chrome-font", `"${style.fontFamily}", monospace`);
   root.style.setProperty("--md-chrome-scale", String(scale));
+  useApp.getState().setChromeScale(scale);
   applyUiScale(useApp.getState().uiScale);
   return style;
 }

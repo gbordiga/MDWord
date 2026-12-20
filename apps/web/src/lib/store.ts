@@ -215,6 +215,8 @@ export interface AppState {
   zoom: number;
   /** Scale of interface fonts and icons. Document text uses `zoom`. */
   uiScale: number;
+  /** Omarchy text-size factor. Layout that counters CSS zoom uses `uiScale * chromeScale`. */
+  chromeScale: number;
   ribbon: RibbonTab;
   left: LeftPanel;
   leftOpen: boolean;
@@ -302,6 +304,7 @@ export interface AppState {
   replaceFrontmatterModel: (model: DocumentModel) => void;
   setZoom: (zoom: number) => void;
   setUiScale: (scale: number) => void;
+  setChromeScale: (scale: number) => void;
   toggleLeft: () => void;
   /** Show or hide the Properties tab of the sidebar (a sheet on narrow screens). */
   toggleProperties: () => void;
@@ -647,6 +650,10 @@ export const useApp = create<AppState>((set, get) => {
   view: "document",
   zoom: 1,
   uiScale: typeof window === "undefined" ? 1 : readStoredUiScale(),
+  chromeScale:
+    typeof document === "undefined"
+      ? 1
+      : Number(document.documentElement.dataset.omarchyChromeScale ?? "1") || 1,
   ribbon: "home",
   left: "properties",
   leftOpen: true,
@@ -1397,6 +1404,7 @@ export const useApp = create<AppState>((set, get) => {
   },
   setZoom: (zoom) => set({ zoom: Math.min(2, Math.max(0.5, Math.round(zoom * 100) / 100)) }),
   setUiScale: (scale) => set({ uiScale: applyUiScale(scale) }),
+  setChromeScale: (scale) => set({ chromeScale: Number.isFinite(scale) && scale > 0 ? scale : 1 }),
   toggleLeft: () => set({ leftOpen: !get().leftOpen }),
   toggleProperties: () => {
     if (isMobileChrome()) {

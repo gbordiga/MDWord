@@ -105,20 +105,29 @@ export function watchOmarchyChromeStyle(
     onChange(style);
   };
 
-  const schedule = () => {
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(emit, 80);
-  };
-
   const watched = new Set<string>();
-  for (const dir of omarchyChromeWatchDirs(env, home)) {
-    if (watched.has(dir) || !fs.existsSync(dir)) continue;
+  const watchDir = (dir: string) => {
+    if (watched.has(dir) || !fs.existsSync(dir)) return;
     try {
       watchers.push(fs.watch(dir, { persistent: false }, schedule));
       watched.add(dir);
     } catch {
       /* a missing Omarchy directory means this session has no chrome font to follow */
     }
+  };
+
+  const schedule = () => {
+    for (const dir of omarchyChromeWatchDirs(env, home)) {
+      watchDir(dir);
+      watchDir(path.dirname(dir));
+    }
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(emit, 80);
+  };
+
+  for (const dir of omarchyChromeWatchDirs(env, home)) {
+    watchDir(dir);
+    watchDir(path.dirname(dir));
   }
 
   return () => {
