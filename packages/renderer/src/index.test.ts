@@ -248,6 +248,7 @@ describe("running header and footer", () => {
     expect(html).not.toContain("<thead>");
     expect(html).toContain('class="doc-title"');
     expect(html).toContain("Audit");
+    expect(html).toContain("print-color-adjust: exact");
     expect(html).toMatch(/@top-left/);
     expect(html).toMatch(/@top-right/);
     expect(html).toMatch(/@bottom-right/);

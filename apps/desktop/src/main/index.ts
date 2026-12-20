@@ -26,6 +26,7 @@ import {
   writeMarkdownAssociation
 } from "./fileAssociation";
 import { registerAssistantIpc } from "./assistant";
+import { printCanceled, shouldOpenSystemPrintDialog } from "./printJob";
 import { linuxPasswordStore } from "./assistantCore";
 import { prepareOmarchyDesktopIcon } from "./omarchyIcons";
 import { readOmarchyWindowTheme, watchOmarchyWindowTheme } from "./omarchyTheme";
@@ -92,12 +93,47 @@ function getPrintWindow(): BrowserWindow {
     show: false,
     skipTaskbar: true,
     paintWhenInitiallyHidden: true,
+    // The Linux print dialog is transient for its parent. A hidden window with
+    // no parent leaves the dialog without a window to attach to.
+    ...(mainWindow ? { parent: mainWindow } : {}),
     webPreferences: { sandbox: true, contextIsolation: true }
   });
   printWindow.on("closed", () => {
     printWindow = null;
   });
   return printWindow;
+}
+
+function printOnce(
+  win: BrowserWindow,
+  options: Electron.WebContentsPrintOptions
+): Promise<{ success: boolean; reason: string }> {
+  return new Promise((resolve) => {
+    win.webContents.print(options, (success, failureReason) => {
+      resolve({ success, reason: failureReason ?? "" });
+    });
+  });
+}
+
+async function printWithDialog(
+  win: BrowserWindow,
+  pageSize: { width: number; height: number } | undefined
+): Promise<void> {
+  const options: Electron.WebContentsPrintOptions = {
+    silent: false,
+    printBackground: true,
+    ...(pageSize ? { pageSize } : {})
+  };
+  let result = await printOnce(win, options);
+  // Linux can refuse the configured job before the dialog when no printer is
+  // installed. The document already carries its page size in @page, so the
+  // system dialog can still print or save a PDF.
+  if (!result.success && shouldOpenSystemPrintDialog(process.platform, result.reason)) {
+    result = await printOnce(win, {});
+  }
+  if (!result.success && !printCanceled(result.reason)) {
+    throw new Error(result.reason || "Print failed");
+  }
 }
 
 async function loadPrintDocument(win: BrowserWindow): Promise<void> {
@@ -964,11 +1000,14 @@ function registerIpc(): void {
       await win.webContents.executeJavaScript(
         `document.title = ${JSON.stringify(title)}`
       );
-      win.webContents.print(
-        { silent: false, printBackground: true, ...(pageSize ? { pageSize } : {}) },
-        () => undefined
-      );
+      // Keep the print document available until the dialog closes. Clearing it
+      // earlier makes a reload during printing return "No print document".
+      if (process.platform === "linux") win.showInactive();
+      await printWithDialog(win, pageSize);
     } finally {
+      if (printWindow && !printWindow.isDestroyed() && process.platform === "linux") {
+        printWindow.hide();
+      }
       pendingPrintHtml = null;
     }
   });

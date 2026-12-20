@@ -1311,7 +1311,7 @@ export const useApp = create<AppState>((set, get) => {
       succeed();
     } catch (error) {
       console.error("Could not print document", error);
-      fail("Could not prepare the print view.");
+      fail("Could not print the document.");
     } finally {
       set({ busy: null });
     }
