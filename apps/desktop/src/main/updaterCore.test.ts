@@ -3,7 +3,10 @@ import {
   linuxMetadataListsPacman,
   linuxPackageKind,
   linuxUpdateBlockReason,
+  pacmanOwnerName,
   pacmanOwnsFile,
+  pacmanPackageIsNative,
+  pacmanRepoOwnsInstall,
   settleUpdateCheck
 } from "./updaterCore";
 
@@ -99,6 +102,42 @@ describe("pacmanOwnsFile", () => {
     expect(pacmanOwnsFile(0, "")).toBe(false);
     expect(pacmanOwnsFile(0, "   \n")).toBe(false);
     expect(pacmanOwnsFile(null, "/opt/MDWord/MDWord is owned by mdword 0.8.9-1\n")).toBe(false);
+  });
+});
+
+describe("pacmanRepoOwnsInstall", () => {
+  it("reads the package name from a C-locale ownership query", () => {
+    expect(pacmanOwnerName(0, "/opt/MDWord/MDWord is owned by mdword 0.8.11-1\n")).toBe("mdword");
+    expect(pacmanOwnerName(1, "")).toBeNull();
+    expect(pacmanOwnerName(0, "/opt/MDWord/MDWord è di proprietà di mdword 0.8.11-1\n")).toBeNull();
+  });
+
+  it("treats a sync-database package as native", () => {
+    expect(pacmanPackageIsNative(0, "mdword 0.8.11-1\n", "mdword")).toBe(true);
+    expect(pacmanPackageIsNative(1, "", "mdword")).toBe(false);
+    expect(pacmanPackageIsNative(0, "other 1.0-1\n", "mdword")).toBe(false);
+  });
+
+  it("keeps GitHub updates for a local pacman -U install", () => {
+    expect(
+      pacmanRepoOwnsInstall({
+        ownerExitCode: 0,
+        ownerStdout: "/opt/MDWord/MDWord is owned by mdword 0.8.11-1\n",
+        nativeExitCode: 1,
+        nativeStdout: ""
+      })
+    ).toBe(false);
+  });
+
+  it("leaves a repository install to pacman", () => {
+    expect(
+      pacmanRepoOwnsInstall({
+        ownerExitCode: 0,
+        ownerStdout: "/opt/MDWord/MDWord is owned by mdword 0.8.11-1\n",
+        nativeExitCode: 0,
+        nativeStdout: "mdword 0.8.11-1\n"
+      })
+    ).toBe(true);
   });
 });
 

@@ -7,7 +7,8 @@ import { updateErrorReason, type UpdateStatus } from "@mdword/shared";
 import {
   linuxPackageKind,
   linuxUpdateBlockReason,
-  pacmanOwnsFile,
+  pacmanOwnerName,
+  pacmanRepoOwnsInstall,
   settleUpdateCheck,
   type UpdateCheckResult
 } from "./updaterCore";
@@ -33,31 +34,48 @@ export function currentUpdateStatus(): UpdateStatus {
   return status;
 }
 
-let pacmanOwned: boolean | null = null;
+let pacmanRepoOwned: boolean | null = null;
 
-/** A pacman-owned executable is updated by the package manager, not GitHub. */
-function runningInstallOwnedByPacman(): boolean {
+function pacmanQuery(args: string[]): { status: number | null; stdout: string } {
+  const result = spawnSync("pacman", args, {
+    encoding: "utf8",
+    timeout: 3000,
+    env: { ...process.env, LC_ALL: "C" }
+  });
+  return { status: result.status, stdout: result.stdout ?? "" };
+}
+
+/**
+ * A sync-repository package is updated by pacman. A GitHub `.pacman` installed
+ * with `pacman -U` is owned by pacman too, but no repository offers the next
+ * version, so that install still checks GitHub Releases.
+ */
+function runningInstallOwnedByPacmanRepo(): boolean {
   if (process.platform !== "linux") return false;
-  if (pacmanOwned !== null) return pacmanOwned;
+  if (pacmanRepoOwned !== null) return pacmanRepoOwned;
   let target = process.execPath;
   try {
     target = realpathSync(process.execPath);
   } catch {
     target = process.execPath;
   }
-  const result = spawnSync("pacman", ["-Qo", target], {
-    encoding: "utf8",
-    timeout: 3000,
-    env: { ...process.env, LC_ALL: "C" }
+  const owner = pacmanQuery(["-Qo", target]);
+  const packageName = pacmanOwnerName(owner.status, owner.stdout);
+  const native = packageName ? pacmanQuery(["-Qn", packageName]) : { status: 1, stdout: "" };
+  pacmanRepoOwned = pacmanRepoOwnsInstall({
+    ownerExitCode: owner.status,
+    ownerStdout: owner.stdout,
+    nativeExitCode: native.status,
+    nativeStdout: native.stdout
   });
-  pacmanOwned = pacmanOwnsFile(result.status, result.stdout ?? "");
-  if (pacmanOwned) logUpdate("updater skipped: pacman owns this install");
-  return pacmanOwned;
+  if (pacmanRepoOwned) logUpdate("updater skipped: pacman repository owns this install");
+  else if (packageName) logUpdate(`updater keeps GitHub checks: ${packageName} is a local pacman package`);
+  return pacmanRepoOwned;
 }
 
 /** Packaged desktop builds can ask GitHub whether a newer release exists. */
 function supported(): boolean {
-  return app.isPackaged && !runningInstallOwnedByPacman();
+  return app.isPackaged && !runningInstallOwnedByPacmanRepo();
 }
 
 function currentLinuxPackage() {

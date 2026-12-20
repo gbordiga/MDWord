@@ -70,8 +70,10 @@ embeds `resources/app-update.yml` and the release directory gets `latest.yml` /
   background and show a banner with **Restart to update**. The update also
   installs on the next normal quit (`autoInstallOnAppQuit`). **File → Updates**
   checks on demand; a failed manual check offers *Try again*.
-- Linux: if pacman owns the running executable, MDWord does not check GitHub
-  Releases and **File → Updates** stays hidden. Update that install with pacman.
+- Linux: if a pacman sync repository owns the running executable, MDWord does not
+  check GitHub Releases and **File → Updates** stays hidden. Update that install
+  with pacman. A GitHub `.pacman` installed with `pacman -U` is a local package,
+  so **File → Updates** stays available and the app still checks GitHub Releases.
   An AppImage still checks GitHub Releases. `latest-linux.yml` must name
   `MDWord-X.Y.Z.pacman` so a release still publishes the package file.
 - Windows: unsigned NSIS builds can update, but SmartScreen warns on first
