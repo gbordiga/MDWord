@@ -181,11 +181,11 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
                 if (contextual && !enabled) return;
                 setRibbon(tab.id);
               }}
-              className={`rounded-t-md px-3 py-1.5 text-[13px] ${
+              className={`rounded-t-md px-3 py-1.5 text-[13px] disabled:cursor-not-allowed disabled:opacity-50 ${
                 ribbon === tab.id
                   ? "bg-[#ececec] font-medium text-[#2b2b2b]"
                   : contextual && !enabled
-                    ? "cursor-not-allowed text-[#9a9a9a]"
+                    ? "text-[#9a9a9a]"
                     : "text-[#5c5c5c]"
               }`}
             >

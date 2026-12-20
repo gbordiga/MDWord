@@ -138,6 +138,10 @@ html[data-omarchy-theme] .text-\[\#6e6e6e\] {
 html[data-omarchy-theme] .text-\[\#9a9a9a\] {
   color: var(--md-muted);
 }
+/* Enabled tabs use #5c5c5c and inactive Image/Table/Callout use #9a9a9a. Both become muted. */
+html[data-omarchy-theme] [data-testid="ribbon-tabs"] button:disabled {
+  opacity: 0.5;
+}
 html[data-omarchy-theme] .text-\[\#2563eb\] {
   color: var(--md-accent);
 }
