@@ -25,6 +25,9 @@ Preload exposes a frozen, typed `window.mdword` API. Every IPC handler validates
 - No `eval`, no document-supplied scripts
 - Images load from allowed file URLs or `mdword-file:` / blob URLs created by the host
 - `file://` is not granted to arbitrary Markdown paths
+- The Linux print window shows a preview first. Its toolbar asks to print or close
+  by navigating to fixed `mdword:` URLs; the main process intercepts those and
+  blocks every other navigation. The print window still has no preload.
 - Content Security Policy on the static app and on the Electron print window:
   same-origin scripts and inline styles (required by Next.js and Paged.js), images
   from `self`/`data:`/`blob:`/`http(s)`, `connect-src 'self' https://openrouter.ai` (or `'none'` in print;

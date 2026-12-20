@@ -1304,7 +1304,11 @@ export const useApp = create<AppState>((set, get) => {
   },
   printDocument: async () => {
     if (get().busy?.blocking) return;
-    beginBusy({ kind: "export", label: "Preparing print…", blocking: true });
+    beginBusy({
+      kind: "export",
+      label: getHost().platform === "electron" && /Linux/i.test(navigator.userAgent) ? "Print preview…" : "Preparing print…",
+      blocking: true
+    });
     flushVisualEdits();
     flushSourceEdits();
     await yieldPaint();
