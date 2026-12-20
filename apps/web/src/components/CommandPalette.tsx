@@ -7,9 +7,11 @@ import { useMarkdownAssociation } from "./MarkdownAssociationControl";
 import { useEditorUi } from "@/lib/editorUi";
 import { copyDiagnostics } from "@/lib/diagnostics";
 export function CommandPalette({
-  onInsert
+  onInsert,
+  onShortcuts
 }: {
   onInsert: (kind: string) => void;
+  onShortcuts: () => void;
 }) {
   const open = useApp((s) => s.paletteOpen);
   const setPalette = useApp((s) => s.setPalette);
@@ -70,6 +72,15 @@ export function CommandPalette({
             <Command.Item onSelect={() => { actions.showRightPanel("assistant"); close(); }} className="rounded-lg px-3 py-3 text-[15px] data-[selected=true]:bg-[#ececec] chrome-desktop:py-2 chrome-desktop:text-[13px]">Toggle assistant</Command.Item>
           ) : null}
           <Command.Item onSelect={() => { actions.setFind(true); close(); }} className="rounded-lg px-3 py-3 text-[15px] data-[selected=true]:bg-[#ececec] chrome-desktop:py-2 chrome-desktop:text-[13px]">Find in document</Command.Item>
+          <Command.Item
+            onSelect={() => {
+              close();
+              onShortcuts();
+            }}
+            className="rounded-lg px-3 py-3 text-[15px] data-[selected=true]:bg-[#ececec] chrome-desktop:py-2 chrome-desktop:text-[13px]"
+          >
+            Keyboard shortcuts
+          </Command.Item>
           <Command.Item onSelect={() => { onInsert("link"); close(); }} className="rounded-lg px-3 py-3 text-[15px] data-[selected=true]:bg-[#ececec] chrome-desktop:py-2 chrome-desktop:text-[13px]">Insert link</Command.Item>
           <Command.Item onSelect={() => { onInsert("table"); close(); }} className="rounded-lg px-3 py-3 text-[15px] data-[selected=true]:bg-[#ececec] chrome-desktop:py-2 chrome-desktop:text-[13px]">Insert table</Command.Item>
           <Command.Item onSelect={() => { onInsert("figure"); close(); }} className="rounded-lg px-3 py-3 text-[15px] data-[selected=true]:bg-[#ececec] chrome-desktop:py-2 chrome-desktop:text-[13px]">Insert figure</Command.Item>

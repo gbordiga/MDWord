@@ -1,6 +1,6 @@
 "use client";
 
-import { matchShortcut, type ShortcutId } from "@/lib/shortcuts";
+import { isShortcutHelpKey, matchShortcut, type ShortcutId } from "@/lib/shortcuts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import { Ribbon } from "./Ribbon";
@@ -33,6 +33,7 @@ import { recoveredDraftDiffers, useCrashDraft, useDesktopCloseGuard, usePeriodic
 import { insertTable, selectionText, toggleSubscript, toggleSuperscript } from "@/lib/editorCommands";
 import { EditorUiProvider, useEditorUi } from "@/lib/editorUi";
 import { RecoveryDialog } from "./RecoveryDialog";
+import { ShortcutSheet } from "./ShortcutSheet";
 import { clearCrashDraft, readCrashDraft } from "@/lib/recovery";
 import { saveStatusText } from "@/lib/saveStatus";
 import { APP_VERSION } from "@/lib/appVersion";
@@ -78,6 +79,7 @@ function AppShellInner({
   const { openLink, openImage, openWikilink, dialog, closeDialog, confirm, confirmIfDirty, openConfirm, closeConfirm } =
     useEditorUi();
   const [recovery, setRecovery] = useState<{ content: string; title?: string; path: string | null } | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   useCtrlWheelZoom();
   useUiScaleShortcuts();
 
@@ -123,6 +125,12 @@ function AppShellInner({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isShortcutHelpKey(e)) {
+        e.preventDefault();
+        e.stopPropagation();
+        setShortcutsOpen(true);
+        return;
+      }
       const meta = e.metaKey || e.ctrlKey;
       if (meta && e.shiftKey && e.key.toLowerCase() === "p") {
         e.preventDefault();
@@ -364,7 +372,8 @@ function AppShellInner({
       </footer>
       <MobileTabBar keyboardOpen={keyboardOpen} />
       <MobileSheets editor={editor} />
-      <CommandPalette onInsert={insert} />
+      <CommandPalette onInsert={insert} onShortcuts={() => setShortcutsOpen(true)} />
+      <ShortcutSheet open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <LinkBubble />
       <EditorContextMenu />
       <LinkDialog open={dialog === "link"} editor={editor} onClose={closeDialog} />

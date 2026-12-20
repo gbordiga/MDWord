@@ -1,9 +1,17 @@
-/** Keyboard shortcuts of the app. One table drives the key handler and the toolbar tooltips. */
+/** Keyboard shortcuts of the app. One table drives the key handler, the toolbar tooltips, and the shortcut sheet. */
 export type ShortcutId =
   | "bold" | "italic" | "underline" | "strike" | "code" | "subscript" | "superscript"
   | "bulletList" | "orderedList" | "quote" | "codeBlock" | "link"
   | "paragraph" | "heading1" | "heading2" | "heading3" | "heading4"
   | "undo" | "redo" | "save" | "saveAs" | "new" | "open" | "openProject" | "print" | "find" | "palette" | "assistant";
+
+export type ShortcutGroup = "File" | "Edit" | "Format" | "View" | "Help";
+
+export interface ShortcutSheetRow {
+  group: ShortcutGroup;
+  label: string;
+  keys: string[];
+}
 
 interface Shortcut {
   /** KeyboardEvent.code, so Alt and non-US layouts do not change the match. */
@@ -47,11 +55,96 @@ export const SHORTCUTS: Record<ShortcutId, Shortcut> = {
 
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
 
+const SHORTCUT_LABELS: Record<ShortcutId, { group: ShortcutGroup; label: string }> = {
+  new: { group: "File", label: "New" },
+  open: { group: "File", label: "Open" },
+  openProject: { group: "File", label: "Open folder" },
+  save: { group: "File", label: "Save" },
+  saveAs: { group: "File", label: "Save as" },
+  print: { group: "File", label: "Print" },
+  undo: { group: "Edit", label: "Undo" },
+  redo: { group: "Edit", label: "Redo" },
+  find: { group: "Edit", label: "Find" },
+  link: { group: "Edit", label: "Insert link" },
+  palette: { group: "View", label: "Command palette" },
+  assistant: { group: "View", label: "Assistant" },
+  bold: { group: "Format", label: "Bold" },
+  italic: { group: "Format", label: "Italic" },
+  underline: { group: "Format", label: "Underline" },
+  strike: { group: "Format", label: "Strikethrough" },
+  code: { group: "Format", label: "Inline code" },
+  subscript: { group: "Format", label: "Subscript" },
+  superscript: { group: "Format", label: "Superscript" },
+  bulletList: { group: "Format", label: "Bullet list" },
+  orderedList: { group: "Format", label: "Numbered list" },
+  quote: { group: "Format", label: "Quote" },
+  codeBlock: { group: "Format", label: "Code block" },
+  paragraph: { group: "Format", label: "Body" },
+  heading1: { group: "Format", label: "Heading 1" },
+  heading2: { group: "Format", label: "Heading 2" },
+  heading3: { group: "Format", label: "Heading 3" },
+  heading4: { group: "Format", label: "Heading 4" }
+};
+
+const SHEET_ORDER: ShortcutId[] = [
+  "new", "open", "openProject", "save", "saveAs", "print",
+  "undo", "redo", "find", "link",
+  "bold", "italic", "underline", "strike", "code", "subscript", "superscript",
+  "bulletList", "orderedList", "quote", "codeBlock",
+  "paragraph", "heading1", "heading2", "heading3", "heading4",
+  "palette", "assistant"
+];
+
+function modKeys(mac: boolean, parts: string[]): string[] {
+  return mac ? parts.map((part) => (part === "Ctrl" ? "⌘" : part === "Shift" ? "⇧" : part === "Alt" ? "⌥" : part)) : parts;
+}
+
 /** Key chips for a tooltip, for example ["Ctrl", "Shift", "X"] or ["⌘", "⇧", "X"]. */
 export function shortcutKeys(id: ShortcutId): string[] {
   const s = SHORTCUTS[id];
   if (isMac()) return [...(s.alt ? ["⌥"] : []), ...(s.shift ? ["⇧"] : []), "⌘", s.key];
   return ["Ctrl", ...(s.alt ? ["Alt"] : []), ...(s.shift ? ["Shift"] : []), s.key];
+}
+
+/** Rows for the shortcut sheet and the README table. */
+export function shortcutSheet(mac = isMac()): ShortcutSheetRow[] {
+  const rows: ShortcutSheetRow[] = SHEET_ORDER.map((id) => ({
+    group: SHORTCUT_LABELS[id].group,
+    label: SHORTCUT_LABELS[id].label,
+    keys: mac
+      ? [...(SHORTCUTS[id].alt ? ["⌥"] : []), ...(SHORTCUTS[id].shift ? ["⇧"] : []), "⌘", SHORTCUTS[id].key]
+      : ["Ctrl", ...(SHORTCUTS[id].alt ? ["Alt"] : []), ...(SHORTCUTS[id].shift ? ["Shift"] : []), SHORTCUTS[id].key]
+  }));
+  rows.push(
+    { group: "Edit", label: "Redo", keys: modKeys(mac, ["Ctrl", "Y"]) },
+    { group: "Edit", label: "Replace", keys: modKeys(mac, ["Ctrl", "H"]) },
+    { group: "Format", label: "Heading 1", keys: modKeys(mac, ["Ctrl", "1"]) },
+    { group: "Format", label: "Heading 2", keys: modKeys(mac, ["Ctrl", "2"]) },
+    { group: "View", label: "Larger interface", keys: modKeys(mac, ["Ctrl", "+"]) },
+    { group: "View", label: "Smaller interface", keys: modKeys(mac, ["Ctrl", "-"]) },
+    { group: "View", label: "Reset interface size", keys: modKeys(mac, ["Ctrl", "0"]) },
+    { group: "Help", label: "Keyboard shortcuts", keys: ["F1"] },
+    { group: "Help", label: "Keyboard shortcuts", keys: modKeys(mac, ["Ctrl", "?"]) }
+  );
+  return rows;
+}
+
+export function formatShortcut(keys: string[]): string {
+  return keys.join("+");
+}
+
+/** F1, or Ctrl/Cmd with ? or /. */
+export function isShortcutHelpKey(event: {
+  key: string;
+  code: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+}): boolean {
+  if (event.key === "F1" && !event.ctrlKey && !event.metaKey && !event.altKey) return true;
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return false;
+  return event.key === "?" || event.key === "/" || event.code === "Slash";
 }
 
 export function matchShortcut(e: KeyboardEvent): ShortcutId | null {
