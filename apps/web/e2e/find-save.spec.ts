@@ -54,7 +54,8 @@ test("PDF export writes title and date into the print document", async ({ page }
   await expect(page.getByTestId("doc-title")).toContainText("Audit report");
   await expect(page.getByTestId("doc-date")).toContainText("2026-03-15");
   await page.getByRole("button", { name: "File", exact: true }).click();
-  await page.getByLabel("Export PDF", { exact: true }).click();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Export PDF", exact: true }).click();
   await page.waitForFunction(
     () => Boolean((window as Window & { __MDWORD_LAST_EXPORT_HTML__?: string }).__MDWORD_LAST_EXPORT_HTML__)
   );
@@ -86,7 +87,8 @@ test("DOCX export generates a valid .docx archive from the document", async ({ p
   await page.getByTestId("prop-title").fill("Quarterly report");
   await page.getByTestId("prop-show-title").check();
   await page.getByRole("button", { name: "File", exact: true }).click();
-  await page.getByLabel("Export DOCX", { exact: true }).click();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Export DOCX", exact: true }).click();
   await page.waitForFunction(
     () =>
       Boolean(
