@@ -28,7 +28,7 @@ electron-builder targets:
 
 - Windows: NSIS `.exe` (build on Windows for a production installer)
 - macOS: `.dmg` (build on macOS; notarize for distribution)
-- Linux: `.pacman` for Arch / Omarchy (`pnpm dist -- --linux pacman` from Linux). Install with `sudo pacman -U ./MDWord-X.Y.Z.pacman`. Building it needs `bsdtar` (`libarchive-tools` on Ubuntu) and `zstd`. Local `pnpm dist -- --linux` can still emit AppImage and deb from `electron-builder.yml`.
+- Linux: `.pacman` for Arch / Omarchy (`pnpm dist -- --linux pacman` from Linux). Install with `sudo pacman -U ./MDWord-X.Y.Z.pacman`. Building it needs `bsdtar` (`libarchive-tools` on Ubuntu) and `zstd`. Local `pnpm dist -- --linux` can still emit AppImage and deb from `electron-builder.yml`. On Omarchy the desktop entry keeps `Icon=MDWord`. The app installs `MDWord.svg.tpl` into the Papercraft and Arcade icon sets, and it removes the hicolor copies it wrote earlier, so the launcher and dock can draw the icon in the current theme. A template or hicolor icon the user already replaced is left alone.
 
 CI on `main` produces the Linux `.pacman` package. The tag release attaches that installer.
 

@@ -20,11 +20,13 @@ import {
   getMarkdownAssociationStatus,
   installLinuxAppIcons,
   LINUX_DESKTOP_FILE,
+  LINUX_ICON_NAME,
   LINUX_ICON_SIZES,
   registerMarkdownAssociation,
   writeMarkdownAssociation
 } from "./fileAssociation";
 import { registerAssistantIpc } from "./assistant";
+import { prepareOmarchyDesktopIcon } from "./omarchyIcons";
 import { killRunningShell, registerShellIpc } from "./shell";
 import {
   checkForUpdates,
@@ -158,13 +160,23 @@ async function linuxDesktopIcon(): Promise<string | undefined> {
     const source = existingResource("icons", `${size}x${size}.png`);
     if (source) iconFiles.push({ size, source });
   }
+  const svgSource = existingResource("icon.svg");
   try {
-    const installed = await installLinuxAppIcons(iconFiles, undefined, existingResource("icon.svg"));
+    const themed = await prepareOmarchyDesktopIcon({
+      iconFiles,
+      svgSource,
+      templates: {
+        papercraft: existingResource("omarchy-icons", "papercraft", "MDWord.svg.tpl"),
+        arcade: existingResource("omarchy-icons", "arcade", "MDWord.svg.tpl")
+      }
+    });
+    if (themed) return themed;
+    const installed = await installLinuxAppIcons(iconFiles, undefined, svgSource);
     if (installed) return installed;
   } catch {
     /* a missing icon cache must not block launch */
   }
-  return unpackedResource("icon.png") ?? windowIconPath();
+  return unpackedResource("icon.png") ?? windowIconPath() ?? LINUX_ICON_NAME;
 }
 
 function markdownFileIconPath(): string | undefined {
