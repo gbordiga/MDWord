@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -41,6 +42,50 @@ async function sameBytes(file: string, source: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+async function readText(file: string): Promise<string | null> {
+  try {
+    return await fs.readFile(file, "utf8");
+  } catch {
+    return null;
+  }
+}
+
+/** Templates MDWord writes carry this marker, so a later icon can replace them. */
+export function isMdwordIconTemplate(contents: string): boolean {
+  return contents.includes("MDWord themed icon");
+}
+
+// SHA-256 digests of the packaged pencil PNGs shipped before the hash drawing.
+const LEGACY_MDWORD_PNG_SHA256: ReadonlySet<string> = new Set([
+  "0143d2b907b63da37b3d4d870f0302e7195a4a3fe2c8d6a4d3a8ddfa11a212d2",
+  "85027ac9b92b2a8ff414d9085feb79bc78efac98379fcf1615b5301be548960e",
+  "91b7cfd660c9cfadc8e3df30db8e9275ad597b347dd8698c5f824b51508f84f7",
+  "a21513f83586048b2dd40f49e3256d13777c17202120defb87ce6eb058ccbea0",
+  "f626363f380047e78b4c0ed2c710bdccefb789d6d84fc9b5d27a2e9d25043da3",
+  "753b1a63e68c0571a8c89d3238f81c12e05474810edfb94b694794209d04f47f",
+  "7f7b730f30a22ae1eb89ccf06716e9f0e981b498cf2df45a3ebb1b5f9dbeb9a5",
+  "ea27fd61678abec25b53d4cf6c1ab7f2b0e3b5e51e7459462129e835a04683bf",
+  "b7895ff2dd135de9a3a2a1bd5fd48e5e05ae9734ef02d42528e39c11882890f0"
+]);
+
+async function isLegacyMdwordPng(file: string): Promise<boolean> {
+  try {
+    const bytes = await fs.readFile(file);
+    return LEGACY_MDWORD_PNG_SHA256.has(createHash("sha256").update(bytes).digest("hex"));
+  } catch {
+    return false;
+  }
+}
+
+function isMdwordSvg(contents: string): boolean {
+  if (contents.includes("<title>MDWord</title>")) return true;
+  // The packaged SVG before the hash drawing used a pencil and had no title.
+  return (
+    contents.includes('viewBox="0 0 256 256"') &&
+    contents.includes("M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z")
+  );
 }
 
 /** True when this session is Omarchy, which draws launcher icons from the active icon set. */
@@ -103,6 +148,13 @@ export async function releaseOmarchyIconName(
         break;
       }
     }
+    if (!ownedCopy && target.endsWith(".svg")) {
+      const contents = await readText(target);
+      ownedCopy = Boolean(contents && isMdwordSvg(contents));
+    }
+    if (!ownedCopy && target.endsWith(".png")) {
+      ownedCopy = await isLegacyMdwordPng(target);
+    }
     if (!ownedCopy) continue;
     await fs.unlink(target);
     removed = true;
@@ -115,7 +167,11 @@ export async function releaseOmarchyIconName(
   return removed;
 }
 
-/** Install MDWord's templates into the user's Omarchy icon sets, without replacing a file already there. */
+/**
+ * Install MDWord's templates into the user's Omarchy icon sets.
+ * A template MDWord wrote earlier is replaced when the drawing changes.
+ * A file the user replaced is left alone.
+ */
 export async function installOmarchyIconTemplates(
   templates: Partial<Record<OmarchyIconSet, string>>,
   env: NodeJS.ProcessEnv = process.env,
@@ -127,7 +183,11 @@ export async function installOmarchyIconTemplates(
     if (!source) continue;
     const dir = path.join(configHome(env, home), "omarchy", "icons", set);
     const dest = path.join(dir, `${LINUX_ICON_NAME}.svg.tpl`);
-    if (await exists(dest)) continue;
+    if (await exists(dest)) {
+      const current = await readText(dest);
+      const next = await readText(source);
+      if (!current || !next || current === next || !isMdwordIconTemplate(current)) continue;
+    }
     await fs.mkdir(dir, { recursive: true });
     await fs.copyFile(source, dest);
     wrote = true;
