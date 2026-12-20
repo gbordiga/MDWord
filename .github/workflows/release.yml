@@ -25,8 +25,24 @@ jobs:
             exit 1
           fi
 
-  linux:
+  test:
     needs: verify-version
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - run: pnpm test
+      - run: pnpm typecheck
+
+  linux:
+    needs: test
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -53,7 +69,6 @@ jobs:
           key: electron-builder-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
             electron-builder-${{ runner.os }}-
-      - run: pnpm test
       - run: pnpm build:web
       - run: mkdir -p apps/desktop/resources/web && cp -R apps/web/out/. apps/desktop/resources/web/
       - name: Install pacman packaging tools
@@ -71,7 +86,7 @@ jobs:
           exit 1
 
   windows:
-    needs: verify-version
+    needs: test
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7

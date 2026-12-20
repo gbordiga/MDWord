@@ -30,7 +30,7 @@ electron-builder targets:
 - macOS: `.dmg` (build on macOS; notarize for distribution)
 - Linux: `.pacman` for Arch / Omarchy (`pnpm dist -- --linux pacman` from Linux). The package installs `mdword.desktop` (`Exec=/opt/MDWord/MDWord %F`), the `mdword` launcher, Markdown MIME globs, a scalable `MDWord.svg`, and licenses under `/usr/share/licenses/mdword`. Install with `sudo pacman -U ./MDWord-X.Y.Z.pacman`. Building it needs `bsdtar` (`libarchive-tools` on Ubuntu) and `zstd`. Local `pnpm dist -- --linux` can still emit AppImage and deb from `electron-builder.yml`. On Omarchy the desktop entry keeps `Icon=MDWord`. The app installs `MDWord.svg.tpl` into the Papercraft and Arcade icon sets, and it removes the hicolor copies it wrote earlier, so the launcher and dock can draw the icon in the current theme. A template or hicolor icon the user already replaced is left alone. The window chrome reads the active theme's `colors.toml` (`~/.local/state/omarchy/current/theme/colors.toml`, or `~/.config/omarchy/current/theme/colors.toml` on Omarchy 3) and redraws when the theme changes. On Omarchy the chrome also uses the fontconfig `monospace` family from `omarchy font set`, and its text size follows `[font] base-size` in `~/.config/omarchy/shell.toml` (`omarchy display text size`). The document page stays paper, so print and PDF keep the document's own ink and type.
 
-CI on `main` produces the Linux `.pacman` package. The tag release attaches that installer.
+The tag release builds the Linux `.pacman` package and attaches that installer. Pull requests and `main` run tests, typecheck, the web build, and Playwright.
 
 ## Mobile (Play / App Store)
 
@@ -60,7 +60,8 @@ embeds `resources/app-update.yml` and the release directory gets `latest.yml` /
 `latest-linux.yml` plus `.blockmap` files.
 
 - Pushing a `vX.Y.Z` tag runs `.github/workflows/release.yml`. It first fails if
-  the tag does not match `package.json`, then builds with
+  the tag does not match `package.json`, then runs the unit tests and typecheck,
+  then builds with
   `pnpm --filter @mdword/desktop dist:publish -- --linux pacman|--win` and uploads the
   installers **and** the update metadata to the GitHub Release using
   `secrets.GITHUB_TOKEN`.
