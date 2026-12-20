@@ -7,7 +7,7 @@
 3. **Real document** — `fixtures/real-world/ipr001.md` in editor and Playwright tests
 4. **Property-based** — `fast-check` on units and wikilinks (`packages/shared`)
 5. **Editor** — TipTap commands (jsdom)
-6. **E2E** — Playwright against the web app (Chromium and a phone-sized project)
+6. **E2E** — Playwright against the web app (Chromium and a phone-sized project). The suite covers boot, source mode, a real document, find, save and dirty state, export, print, workspace files, assistant Apply, and the mobile chrome.
 7. **Security** — script injection, path traversal, IPC validation
 
 Serializer golden files and PDF screenshot comparison are not in this tree. They are listed under Next in `docs/roadmap.md`. Print inputs are the round-trip fixtures; see `fixtures/print/README.md`.

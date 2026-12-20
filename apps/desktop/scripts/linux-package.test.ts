@@ -1,8 +1,28 @@
+import { spawnSync } from "node:child_process";
 import { lstat, mkdtemp, readFile, readlink, rm, writeFile, mkdir } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { LINUX_PACKAGE_MIME, stagePacmanExtra } from "./linux-package.mjs";
+
+const desktopRoot = path.resolve(__dirname, "..");
+const installScript = path.join(__dirname, "pacman-after-install.sh");
+const removeScript = path.join(__dirname, "pacman-after-remove.sh");
+
+function runPacmanScript(script: string, home: string, iconRoot: string) {
+  const result = spawnSync("bash", [script], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      MDWORD_SKIP_SYSTEM: "1",
+      MDWORD_SKIP_REDRAW: "1",
+      MDWORD_INSTALL_USER: os.userInfo().username,
+      MDWORD_TARGET_HOME: home,
+      MDWORD_ICON_ROOT: iconRoot
+    }
+  });
+  expect(result.status, result.stderr || result.stdout).toBe(0);
+}
 
 describe("Linux pacman extras", () => {
   it("stages the launcher, markdown globs, scalable icon, and licenses", async () => {
@@ -39,4 +59,45 @@ describe("Linux pacman extras", () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+
+  it("runs the Omarchy icon refresh on package upgrade as well as install", async () => {
+    const yml = await readFile(path.join(desktopRoot, "electron-builder.yml"), "utf8");
+    expect(yml).toContain("afterInstall: scripts/pacman-after-install.sh");
+    expect(yml).toContain("--after-upgrade");
+    expect(yml).toContain("scripts/pacman-after-install.sh");
+  });
+
+  it.skipIf(process.platform === "win32")(
+    "replaces an earlier MDWord Omarchy template and leaves a user drawing",
+    async () => {
+      const root = await mkdtemp(path.join(os.tmpdir(), "mdword-pacman-icons-"));
+      const home = path.join(root, "home");
+      const iconRoot = path.join(root, "omarchy-icons");
+      const papercraft = path.join(home, ".config", "omarchy", "icons", "papercraft");
+      const arcade = path.join(home, ".config", "omarchy", "icons", "arcade");
+      try {
+        await mkdir(path.join(iconRoot, "papercraft"), { recursive: true });
+        await mkdir(path.join(iconRoot, "arcade"), { recursive: true });
+        await mkdir(papercraft, { recursive: true });
+        await mkdir(arcade, { recursive: true });
+        await writeFile(path.join(iconRoot, "papercraft", "MDWord.svg.tpl"), "<desc>MDWord themed icon. hash</desc>\n");
+        await writeFile(path.join(iconRoot, "arcade", "MDWord.svg.tpl"), "<desc>MDWord themed icon. arcade hash</desc>\n");
+        await writeFile(path.join(papercraft, "MDWord.svg.tpl"), "<desc>MDWord themed icon. pencil</desc>\n");
+        await writeFile(path.join(arcade, "MDWord.svg.tpl"), "user arcade drawing\n");
+
+        runPacmanScript(installScript, home, iconRoot);
+
+        await expect(readFile(path.join(papercraft, "MDWord.svg.tpl"), "utf8")).resolves.toBe(
+          "<desc>MDWord themed icon. hash</desc>\n"
+        );
+        await expect(readFile(path.join(arcade, "MDWord.svg.tpl"), "utf8")).resolves.toBe("user arcade drawing\n");
+
+        runPacmanScript(removeScript, home, iconRoot);
+        await expect(readFile(path.join(papercraft, "MDWord.svg.tpl"), "utf8")).rejects.toThrow();
+        await expect(readFile(path.join(arcade, "MDWord.svg.tpl"), "utf8")).resolves.toBe("user arcade drawing\n");
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
+    }
+  );
 });

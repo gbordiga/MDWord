@@ -955,8 +955,8 @@ html[data-chrome="desktop"] .page-scroll {
 .cm-editor .cm-scroller {
   overflow: auto;
   -webkit-overflow-scrolling: touch;
-  /* Room for the overview marks, kept clear of the scrollbar. */
-  padding-right: 18px;
+  /* Keep source text clear of the scrollbar. */
+  padding-right: 8px;
 }
 
 .cm-editor .cm-content {

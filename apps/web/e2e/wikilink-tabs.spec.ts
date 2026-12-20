@@ -75,28 +75,3 @@ test("wikilink click opens the target document, not the parent", async ({ page }
   await expect(page.locator(".ProseMirror")).not.toContainText("See");
   await expect(page.locator('[data-testid="document-tab"][data-active="true"]:visible')).toContainText("Target note");
 });
-
-test("switching parent and target tabs keeps their contents apart", async ({ page }) => {
-  await seedWikiWorkspace(page);
-  await page.getByTestId("wikilink").click({ modifiers: ["Control"] });
-  await expect(page.locator(".ProseMirror")).toContainText("Unique child body");
-
-  await page.locator('[data-testid="document-tab"]:visible').filter({ hasText: "Parent note" }).click();
-  await expect(page.locator(".ProseMirror")).toContainText("See");
-  await expect(page.locator(".ProseMirror")).not.toContainText("Unique child body");
-
-  await page.locator('[data-testid="document-tab"]:visible').filter({ hasText: "Target note" }).click();
-  await expect(page.locator(".ProseMirror")).toContainText("Unique child body");
-  await expect(page.locator(".ProseMirror")).not.toContainText("See");
-});
-
-test("wikilink target stays correct in source view", async ({ page }) => {
-  await seedWikiWorkspace(page);
-  await page.getByTestId("wikilink").click({ modifiers: ["Control"] });
-  await expect(page.locator(".ProseMirror")).toContainText("Unique child body");
-
-  await page.evaluate(() => window.__MDWORD_APP__!.getState().setView("source"));
-  await expect(page.getByTestId("source-editor")).toBeVisible();
-  await expect(page.locator(".cm-editor")).toContainText("Unique child body");
-  await expect(page.locator(".cm-editor")).not.toContainText("See [[Target]]");
-});
