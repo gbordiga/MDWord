@@ -474,9 +474,6 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
                 ))}
               </select>
             ) : null}
-            <span className="px-1 text-[11px] text-[#6e6e6e]">
-              Updates automatically from headings. Not inserted into the document body.
-            </span>
           </>
         )}
         {ribbon === "view" && (
