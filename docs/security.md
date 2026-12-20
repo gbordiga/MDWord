@@ -65,8 +65,9 @@ Optional; inert until the user connects an OpenRouter key and accepts the privac
   `allowedRoots` is never widened by the renderer. `app.setPreferences` strips
   `recentFiles` from renderer payloads for the same reason.
 - **Auto-update** uses GitHub Releases over HTTPS; `electron-updater` verifies the
-  `sha512` recorded in `latest*.yml`. macOS refuses unsigned updates (Squirrel.Mac),
-  so a signed, notarized build is required there.
+  `sha512` recorded in `latest*.yml`. A Linux executable owned by pacman skips that
+  check and is updated by the package manager. macOS refuses unsigned updates
+  (Squirrel.Mac), so a signed, notarized build is required there.
 - **Images** referenced from a workspace document may live up to four folders above
   an allowed root (`assertImageRead`). This is deliberate: imported documents point
   at sibling `images/` folders. Anything further away, or any non-image extension,

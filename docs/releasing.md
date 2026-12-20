@@ -70,12 +70,10 @@ embeds `resources/app-update.yml` and the release directory gets `latest.yml` /
   background and show a banner with **Restart to update**. The update also
   installs on the next normal quit (`autoInstallOnAppQuit`). **File → Updates**
   checks on demand; a failed manual check offers *Try again*.
-- Linux: a packaged `.pacman` install checks GitHub Releases, downloads
-  `MDWord-X.Y.Z.pacman` and installs it with `pacman -U`. The desktop asks for
-  administrator approval. **File → Updates** then shows one of: up to date, a
-  download, or a failed request with the reason. `latest-linux.yml` must name
-  that `.pacman` file; metadata that lists only an AppImage or a `.deb` cannot
-  finish a Linux update.
+- Linux: if pacman owns the running executable, MDWord does not check GitHub
+  Releases and **File → Updates** stays hidden. Update that install with pacman.
+  An AppImage still checks GitHub Releases. `latest-linux.yml` must name
+  `MDWord-X.Y.Z.pacman` so a release still publishes the package file.
 - Windows: unsigned NSIS builds can update, but SmartScreen warns on first
   install. Add Authenticode (`CSC_LINK`, `CSC_KEY_PASSWORD`) for a clean prompt.
 - macOS: Squirrel.Mac refuses unsigned updates. Build from a Mac with a
