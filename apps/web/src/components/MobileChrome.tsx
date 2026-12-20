@@ -446,9 +446,6 @@ export function MobileSheets({ editor }: { editor: Editor | null }) {
           >
             <Code size={18} />
           </MoreItem>
-          <MoreItem label="Split view" onClick={() => run(() => actions.setView("split"))}>
-            <Files size={18} />
-          </MoreItem>
           <MoreItem label="Find in document" onClick={() => run(() => actions.setFind(true))}>
             <Search size={18} />
           </MoreItem>

@@ -48,7 +48,7 @@ GFM pipe tables with column resize and caption. When you need widths or a label,
 Open a folder. Tabs, `[[wikilinks]]`, search, backlinks. Multiple documents without leaving the editor. Desktop reopens recent documents from the File tab.
 
 **Views**
-Document · Source · Split. Same AST. Unknown MyST directives show as a Raw card and are never stripped on save.
+Document · Source. Same AST. Unknown MyST directives show as a Raw card and are never stripped on save.
 
 **Export**
 Print, PDF, and HTML use the same page model as the canvas.

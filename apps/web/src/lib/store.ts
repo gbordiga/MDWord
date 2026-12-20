@@ -862,7 +862,7 @@ export const useApp = create<AppState>((set, get) => {
   setView: (view) => {
     flushVisualEdits();
     flushSourceEdits();
-    set({ view });
+    set({ view: view === "source" ? "source" : "document" });
   },
   setRibbon: (ribbon) => set({ ribbon }),
   setLeft: (left) => {
