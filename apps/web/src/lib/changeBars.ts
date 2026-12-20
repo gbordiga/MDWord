@@ -6,8 +6,12 @@ import {
 } from "@mdword/shared";
 
 /** Hit area for a change bar. The painted stroke sits inside this, clear of the scrollbar. */
-export const CHANGE_BAR_HIT = 14;
-export const CHANGE_BAR_GAP = 6;
+export const CHANGE_BAR_HIT = 16;
+export const CHANGE_BAR_STROKE = 6;
+export const CHANGE_BAR_GAP = 8;
+export const CHANGE_MARK = 8;
+/** Room beside the page for the bar, the overview marks, and a gap before the scrollbar. */
+export const CHANGE_GUTTER = CHANGE_BAR_GAP + CHANGE_BAR_HIT + 6 + CHANGE_MARK + 6;
 
 const STORAGE_KEY = "mdword-show-change-bars";
 
@@ -130,6 +134,48 @@ export function anchorHunk(
     return { kind: "between", block: next >= 0 ? next : ranges.length };
   }
   return { kind: "blocks", start, end };
+}
+
+/** Visual nodes that came from a markdown block range. */
+export function visualIndexesForBlocks(
+  origins: { from: number; to: number }[],
+  start: number,
+  end: number
+): number[] {
+  const indexes: number[] = [];
+  origins.forEach((origin, visualIndex) => {
+    if (origin.to <= origin.from) return;
+    if (origin.to <= start || origin.from > end) return;
+    indexes.push(visualIndex);
+  });
+  return indexes;
+}
+
+function normalizedBlockText(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Match projected blocks to the live editor. Empty paragraphs can stay in the
+ * editor after Markdown has folded them away, so the indexes drift apart.
+ */
+export function alignVisualBlocks(editorTexts: string[], blockTexts: string[]): number[] {
+  const indexes: number[] = [];
+  let cursor = 0;
+  for (const block of blockTexts) {
+    const want = normalizedBlockText(block);
+    while (
+      cursor < editorTexts.length - 1 &&
+      normalizedBlockText(editorTexts[cursor] ?? "") !== want &&
+      normalizedBlockText(editorTexts[cursor] ?? "") === "" &&
+      want !== ""
+    ) {
+      cursor += 1;
+    }
+    indexes.push(Math.min(cursor, Math.max(0, editorTexts.length - 1)));
+    if (cursor < editorTexts.length) cursor += 1;
+  }
+  return indexes;
 }
 
 /** Keep a change mark inside the visible scroll area. */

@@ -1,10 +1,39 @@
 import { describe, expect, it } from "vitest";
 import { changeHunks } from "@mdword/shared";
-import { anchorHunk, bodyLineForSourceLine, changeBaseline, clipChangeSpan, placeChangePeekY } from "./changeBars";
+import {
+  alignVisualBlocks,
+  anchorHunk,
+  bodyLineForSourceLine,
+  changeBaseline,
+  clipChangeSpan,
+  placeChangePeekY,
+  visualIndexesForBlocks
+} from "./changeBars";
 
 describe("changeBaseline", () => {
   it("uses the last saved text", () => {
     expect(changeBaseline("saved\n")).toBe("saved\n");
+  });
+});
+
+describe("visual block mapping", () => {
+  it("maps a markdown block onto the visual nodes that came from it", () => {
+    const origins = [
+      { from: 0, to: 1 },
+      { from: 1, to: 3 },
+      { from: 3, to: 4 }
+    ];
+    expect(visualIndexesForBlocks(origins, 1, 2)).toEqual([1]);
+    expect(visualIndexesForBlocks(origins, 0, 0)).toEqual([0]);
+  });
+
+  it("skips empty editor paragraphs that Markdown folded away", () => {
+    expect(
+      alignVisualBlocks(
+        ["Changed heading", "", "", "Long edit near the end"],
+        ["Changed heading", "Long edit near the end"]
+      )
+    ).toEqual([0, 3]);
   });
 });
 

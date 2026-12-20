@@ -2,17 +2,22 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { Editor } from "@tiptap/react";
+import { visualProjection } from "@mdword/editor";
 import { diffWords, revertChangeHunk, sourceLineCount, type ChangeHunk } from "@mdword/shared";
 import { useApp } from "@/lib/store";
 import {
   CHANGE_BAR_GAP,
   CHANGE_BAR_HIT,
+  CHANGE_BAR_STROKE,
+  CHANGE_MARK,
+  alignVisualBlocks,
   anchorHunk,
   assistantHunkIds,
   clipChangeSpan,
   displayLineForSourceLine,
   documentChangeHunks,
-  placeChangePeekY
+  placeChangePeekY,
+  visualIndexesForBlocks
 } from "@/lib/changeBars";
 import { getSourceView } from "@/lib/sourceView";
 
@@ -52,9 +57,30 @@ function relativeRect(root: DOMRect, rect: DOMRect) {
   };
 }
 
-/** Place the bar in the gutter, clear of the native scrollbar. */
-function changeBarLeft(scrollRight: number, rootLeft: number, scrollbar: number, preferred: number): number {
-  const maxLeft = scrollRight - rootLeft - scrollbar - CHANGE_BAR_GAP - CHANGE_BAR_HIT;
+function nodeText(node: unknown): string {
+  if (!node || typeof node !== "object") return "";
+  const record = node as { text?: unknown; value?: unknown; content?: unknown; children?: unknown };
+  if (typeof record.text === "string") return record.text;
+  if (typeof record.value === "string") return record.value;
+  const kids = Array.isArray(record.content) ? record.content : Array.isArray(record.children) ? record.children : [];
+  return kids.map((child) => nodeText(child)).join("");
+}
+
+function editorChildTexts(editor: Editor): string[] {
+  const texts: string[] = [];
+  editor.state.doc.forEach((node) => texts.push(node.textContent));
+  return texts;
+}
+
+/** Place the bar beside the page, left of the overview marks and the scrollbar. */
+function changeBarLeft(
+  scrollRight: number,
+  rootLeft: number,
+  scrollbar: number,
+  preferred: number
+): number {
+  const dotsLeft = scrollRight - rootLeft - scrollbar - 4 - CHANGE_MARK;
+  const maxLeft = dotsLeft - 4 - CHANGE_BAR_HIT;
   return Math.max(CHANGE_BAR_GAP, Math.min(preferred, maxLeft));
 }
 
@@ -120,7 +146,7 @@ function ChangePeek({
       role="dialog"
       aria-label={`${KIND_LABEL[hunk.kind]} change`}
       data-testid="change-peek"
-      className="md-change-ui pointer-events-auto absolute z-30 flex w-[min(440px,calc(100%-20px))] flex-col overflow-hidden rounded-lg border border-[#e7e7e7] bg-white p-3 shadow-page"
+      className="md-change-ui pointer-events-auto absolute z-30 flex w-[min(520px,calc(100%-24px))] flex-col overflow-hidden rounded-lg border border-[#e7e7e7] bg-white p-3.5 shadow-page"
       style={{
         top: Math.max(8, anchor.top),
         left: Math.max(8, anchor.left),
@@ -141,7 +167,7 @@ function ChangePeek({
           {index + 1} / {total}
         </span>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words rounded-md bg-[#f6f6f6] px-2.5 py-2 font-mono text-[12.5px] leading-5 text-[#2b2b2b]">
+      <div className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words rounded-md bg-[#f6f6f6] px-3 py-2.5 font-mono text-[13px] leading-5 text-[#2b2b2b]">
         {words.length === 0 ? (
           <span className="text-[#6e6e6e]">No text in this change.</span>
         ) : (
@@ -243,6 +269,20 @@ export function ChangeBars({
       const scrollbar = Math.max(0, scroller.offsetWidth - scroller.clientWidth);
       const lineTotal = sourceLineCount(model.source);
       const next: PlacedMark[] = [];
+      const projection = surface === "document" ? visualProjection(model.ast) : null;
+      const aligned =
+        surface === "document" && editor && projection && editor.state.doc.childCount !== projection.origins.length
+          ? alignVisualBlocks(
+              editorChildTexts(editor),
+              (projection.ast.children ?? []).map((node) => nodeText(node))
+            )
+          : null;
+      const mapMarkdown = (start: number, end: number): number[] => {
+        if (!projection) return [];
+        const projected = visualIndexesForBlocks(projection.origins, start, end);
+        if (!aligned) return projected;
+        return [...new Set(projected.map((index) => aligned[index] ?? index))];
+      };
       setClip({
         top: scrollBox.top - rootBox.top,
         left: scrollBox.left - rootBox.left,
@@ -267,10 +307,7 @@ export function ChangeBars({
           const top = scrollBox.top - rootBox.top + startBlock.top - view.scrollDOM.scrollTop;
           const height = hunk.afterLineCount === 0 ? 0 : Math.max(8, endBlock.bottom - startBlock.top);
           const gutters = view.scrollDOM.querySelector(".cm-gutters")?.getBoundingClientRect();
-          const left = Math.max(
-            CHANGE_BAR_GAP,
-            (gutters?.right ?? scrollBox.left) - rootBox.left - CHANGE_BAR_HIT + 4
-          );
+          const left = Math.max(CHANGE_BAR_GAP, (gutters?.right ?? scrollBox.left) - rootBox.left + 2);
           next.push({
             hunk,
             top,
@@ -279,8 +316,11 @@ export function ChangeBars({
             highlight: [
               {
                 top,
-                left: scrollBox.left - rootBox.left,
-                width: Math.max(0, scroller.clientWidth - scrollbar - CHANGE_BAR_HIT - CHANGE_BAR_GAP * 2),
+                left: (gutters?.right ?? scrollBox.left) - rootBox.left + CHANGE_BAR_HIT,
+                width: Math.max(
+                  0,
+                  scrollBox.right - scrollbar - CHANGE_MARK - 10 - ((gutters?.right ?? scrollBox.left) + CHANGE_BAR_HIT)
+                ),
                 height: Math.max(8, height)
               }
             ]
@@ -313,14 +353,16 @@ export function ChangeBars({
         }
 
         const indexes =
-          anchor.kind === "blocks"
-            ? Array.from({ length: anchor.end - anchor.start + 1 }, (_, offset) => anchor.start + offset)
+          anchor.kind === "blocks" && editor
+            ? mapMarkdown(anchor.start, anchor.end)
             : [];
         const elements = editor
           ? indexes.map((index) => blockElement(editor, index)).filter((node): node is HTMLElement => Boolean(node))
           : [];
         if (anchor.kind === "between" || elements.length === 0) {
-          const blockIndex = anchor.kind === "between" ? anchor.block : 0;
+          const markdownIndex = anchor.kind === "between" ? anchor.block : 0;
+          const mapped = editor ? mapMarkdown(markdownIndex, markdownIndex)[0] : undefined;
+          const blockIndex = mapped ?? markdownIndex;
           const before = editor && blockIndex > 0 ? blockElement(editor, blockIndex - 1) : null;
           const after = editor ? blockElement(editor, Math.min(blockIndex, (editor.state.doc.childCount || 1) - 1)) : null;
           const beforeBox = before?.getBoundingClientRect();
@@ -354,7 +396,7 @@ export function ChangeBars({
         }))
       );
       setScrollRail({
-        left: scrollBox.right - rootBox.left - scrollbar - CHANGE_BAR_GAP - CHANGE_BAR_HIT - 8,
+        left: scrollBox.right - rootBox.left - scrollbar - 4 - CHANGE_MARK,
         top: scrollBox.top - rootBox.top + 8,
         height: Math.max(0, scroller.clientHeight - 16)
       });
@@ -468,15 +510,17 @@ export function ChangeBars({
             >
               {mark.hunk.kind === "delete" ? (
                 <span
-                  className="absolute left-1 top-0 block h-0 w-0 border-y-[5px] border-r-[8px] border-y-transparent border-r-[#b42318]"
+                  className="absolute left-1 top-0 block h-0 w-0 border-y-[6px] border-r-[9px] border-y-transparent border-r-[#b42318]"
                   aria-hidden
                 />
               ) : (
                 <span
-                  className={`absolute right-1 top-0 block w-[5px] rounded-full ${
+                  className={`absolute top-0 block rounded-full ${
+                    surface === "source" ? "left-0.5" : "right-1"
+                  } ${
                     mark.hunk.kind === "add" ? "bg-[#1f7a46]" : "bg-[#2563eb]"
                   } ${assistantIds.has(mark.hunk.id) ? "outline outline-1 outline-offset-1 outline-[#2563eb]" : ""}`}
-                  style={{ height: shown.height }}
+                  style={{ height: shown.height, width: CHANGE_BAR_STROKE }}
                   aria-hidden
                 />
               )}
@@ -485,7 +529,7 @@ export function ChangeBars({
         );
       })}
       <div
-        className="pointer-events-none absolute w-1.5"
+        className="pointer-events-none absolute w-2"
         style={{ left: scrollRail.left - clip.left, top: scrollRail.top - clip.top, height: scrollRail.height }}
         data-testid={`change-scroll-${surface}`}
       >
@@ -495,7 +539,7 @@ export function ChangeBars({
             type="button"
             data-testid="change-scroll-mark"
             aria-label="Go to change"
-            className={`pointer-events-auto absolute left-0 h-1.5 w-1.5 rounded-full ${
+            className={`pointer-events-auto absolute left-0 h-2 w-2 rounded-full ${
               mark.kind === "add" ? "bg-[#1f7a46]" : mark.kind === "delete" ? "bg-[#b42318]" : "bg-[#2563eb]"
             }`}
             style={{ top: mark.top }}
@@ -523,8 +567,8 @@ export function ChangeBars({
             top: peekY.top,
             left:
               surface === "source"
-                ? Math.min(activeMark.left - clip.left + CHANGE_BAR_HIT + 8, Math.max(8, clip.width - 456))
-                : Math.max(8, activeMark.left - clip.left - 448)
+                ? Math.min(activeMark.left - clip.left + CHANGE_BAR_HIT + 8, Math.max(8, clip.width - 536))
+                : Math.max(8, activeMark.left - clip.left - 528)
           }}
           onClose={() => setActiveId(null)}
           onStep={jump}

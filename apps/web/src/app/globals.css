@@ -941,8 +941,19 @@ html[data-chrome="desktop"] .page-scroll {
 .cm-editor .cm-scroller {
   overflow: auto;
   -webkit-overflow-scrolling: touch;
-  /* Room for the change bars, kept clear of the scrollbar. */
-  padding-right: 28px;
+  /* Room for the overview marks, kept clear of the scrollbar. */
+  padding-right: 18px;
+}
+
+.cm-editor .cm-content {
+  /* Room for the change bar between the line numbers and the text. */
+  padding-left: 14px;
+}
+
+.cm-content:focus,
+.cm-content:focus-visible,
+.cm-editor:focus-visible {
+  outline: none;
 }
 
 .ProseMirror .md-table-figure[data-align="left"],
