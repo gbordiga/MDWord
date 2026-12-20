@@ -20,6 +20,8 @@ extraResources:
     to: icon.svg
   - from: resources/icons
     to: icons
+  - from: resources/omarchy-icons
+    to: omarchy-icons
 extraMetadata:
   name: mdword
   author: Giacomo Bordiga
