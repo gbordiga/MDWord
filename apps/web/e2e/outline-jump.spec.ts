@@ -29,8 +29,9 @@ test.describe("outline jump", () => {
     await page.waitForTimeout(1000);
     const heading = prose.locator("h2", { hasText: "Target heading" });
     const top = (await heading.boundingBox())!.y;
-    const scrollTop = (await page.getByTestId("page-scroll").boundingBox())!.y;
-    // The ruler covers the first 22px of the scroll area.
-    expect(top - scrollTop).toBeGreaterThanOrEqual(22);
+    const scroll = (await page.getByTestId("page-scroll").boundingBox())!;
+    const ruler = (await page.getByTestId("ruler-horizontal").boundingBox())!;
+    expect(scroll.y).toBeGreaterThanOrEqual(ruler.y + ruler.height - 1);
+    expect(top).toBeGreaterThanOrEqual(scroll.y);
   });
 });

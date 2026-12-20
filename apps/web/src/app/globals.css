@@ -145,6 +145,12 @@ html.keyboard-open .mdword-app {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Keep the document scrollbars clear of the 22px rulers. */
+html[data-chrome="desktop"] .page-scroll {
+  top: 22px;
+  left: 22px;
+}
+
 /* Keyboard focus ring for controls. Programmatic focus on containers
    (`tabindex="-1"`, e.g. a dialog panel) must not draw one. */
 *:focus-visible:not([tabindex="-1"]) {

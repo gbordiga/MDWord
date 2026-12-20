@@ -14,6 +14,19 @@ test("keeps the desktop chrome when the window is narrowed", async ({ page }) =>
   await expect(page.getByTestId("mobile-tab-bar")).toBeHidden();
   await expect(page.getByTestId("mobile-top-bar")).toBeHidden();
   await expect(page.getByTestId("page-rulers")).toBeVisible();
+  const scrollClearance = await page.evaluate(() => {
+    const scroll = document.querySelector("[data-testid='page-scroll']")?.getBoundingClientRect();
+    const topRuler = document.querySelector("[data-testid='ruler-horizontal']")?.getBoundingClientRect();
+    const leftRuler = document.querySelector("[data-testid='ruler-vertical']")?.getBoundingClientRect();
+    if (!scroll || !topRuler || !leftRuler) return null;
+    return {
+      belowTop: scroll.top - (topRuler.top + topRuler.height),
+      besideLeft: scroll.left - (leftRuler.left + leftRuler.width)
+    };
+  });
+  expect(scrollClearance).not.toBeNull();
+  expect(scrollClearance!.belowTop).toBeGreaterThanOrEqual(-1);
+  expect(scrollClearance!.besideLeft).toBeGreaterThanOrEqual(-1);
   await expect(page.getByTestId("topbar-sidebar")).toBeVisible();
   await expect(page.getByTestId("topbar-assistant")).toBeVisible();
   const titlebar = await page.evaluate(() => {
