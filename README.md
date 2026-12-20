@@ -159,6 +159,13 @@ pnpm dev           # web  →  http://localhost:3000
 pnpm dev:desktop   # Electron
 ```
 
+A packaged Linux install also answers the launcher:
+
+```sh
+mdword --help
+mdword --version
+```
+
 ```sh
 pnpm test
 pnpm build:web
