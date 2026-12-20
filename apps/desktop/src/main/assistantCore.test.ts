@@ -103,6 +103,10 @@ describe("sign in and history helpers", () => {
   it("uses the Secret Service on Hyprland and KWallet on Plasma", () => {
     expect(linuxPasswordStore({ XDG_CURRENT_DESKTOP: "Hyprland" })).toBe("gnome-libsecret");
     expect(linuxPasswordStore({ XDG_CURRENT_DESKTOP: "GNOME" })).toBe("gnome-libsecret");
+    expect(linuxPasswordStore({ XDG_CURRENT_DESKTOP: "KDE", KDE_SESSION_VERSION: "6" })).toBe("kwallet6");
+    expect(linuxPasswordStore({ XDG_CURRENT_DESKTOP: "KDE", KDE_SESSION_VERSION: "5" })).toBe("kwallet5");
+    expect(linuxPasswordStore({ DESKTOP_SESSION: "plasma", KDE_SESSION_VERSION: "5" })).toBe("kwallet5");
+    expect(linuxPasswordStore({ XDG_CURRENT_DESKTOP: "KDE", KDE_SESSION_VERSION: "4" })).toBe("kwallet");
     expect(linuxPasswordStore({ XDG_CURRENT_DESKTOP: "KDE" })).toBe("kwallet6");
     expect(linuxPasswordStore({ DESKTOP_SESSION: "plasma" })).toBe("kwallet6");
   });
