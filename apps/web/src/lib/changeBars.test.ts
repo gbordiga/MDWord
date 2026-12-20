@@ -1,10 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { changeHunks } from "@mdword/shared";
-import { anchorHunk, bodyLineForSourceLine, changeBaseline } from "./changeBars";
+import { anchorHunk, bodyLineForSourceLine, changeBaseline, clipChangeSpan } from "./changeBars";
 
 describe("changeBaseline", () => {
   it("uses the last saved text", () => {
     expect(changeBaseline("saved\n")).toBe("saved\n");
+  });
+});
+
+describe("clipChangeSpan", () => {
+  it("keeps a mark that is already inside the scroll area", () => {
+    expect(clipChangeSpan(40, 20, 10, 200)).toEqual({ top: 40, height: 20 });
+  });
+
+  it("cuts a mark that runs past the visible edges", () => {
+    expect(clipChangeSpan(-30, 80, 0, 100)).toEqual({ top: 0, height: 50 });
+    expect(clipChangeSpan(80, 40, 0, 100)).toEqual({ top: 80, height: 20 });
+  });
+
+  it("drops a mark that is fully outside the scroll area", () => {
+    expect(clipChangeSpan(-40, 20, 0, 100)).toBeNull();
+    expect(clipChangeSpan(120, 16, 0, 100)).toBeNull();
   });
 });
 

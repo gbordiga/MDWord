@@ -5,6 +5,10 @@ import {
   type ChangeHunk
 } from "@mdword/shared";
 
+/** Hit area for a change bar. The painted stroke sits inside this, clear of the scrollbar. */
+export const CHANGE_BAR_HIT = 14;
+export const CHANGE_BAR_GAP = 6;
+
 const STORAGE_KEY = "mdword-show-change-bars";
 
 const assistantBaselines = new Map<string, string>();
@@ -126,6 +130,20 @@ export function anchorHunk(
     return { kind: "between", block: next >= 0 ? next : ranges.length };
   }
   return { kind: "blocks", start, end };
+}
+
+/** Keep a change mark inside the visible scroll area. */
+export function clipChangeSpan(
+  top: number,
+  height: number,
+  clipTop: number,
+  clipBottom: number
+): { top: number; height: number } | null {
+  const bottom = top + Math.max(height, 0);
+  const nextTop = Math.max(top, clipTop);
+  const nextBottom = Math.min(bottom, clipBottom);
+  if (nextBottom - nextTop < 2) return null;
+  return { top: nextTop, height: nextBottom - nextTop };
 }
 
 export function displayLineForSourceLine(source: string, display: string, sourceLine: number): number {

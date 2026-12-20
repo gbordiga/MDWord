@@ -96,7 +96,7 @@ export function SourcePane() {
   }, [syncGeneration]);
 
   return (
-    <div ref={changeRootRef} className="md-source-pane relative h-full min-h-0 min-w-0 bg-white">
+    <div ref={changeRootRef} className="md-source-pane relative h-full min-h-0 min-w-0 overflow-hidden bg-white">
       {!ready ? (
         <div
           className="absolute inset-0 z-10 flex items-center justify-center"
@@ -106,7 +106,7 @@ export function SourcePane() {
           <Spinner size={24} />
         </div>
       ) : null}
-      <div ref={parentRef} className="h-full min-h-0 min-w-0" data-testid="source-editor" />
+      <div ref={parentRef} className="h-full min-h-0 min-w-0 overflow-hidden" data-testid="source-editor" />
       <ChangeBars surface="source" rootRef={changeRootRef} scrollRef={parentRef} revision={ready ? 1 : 0} />
     </div>
   );
