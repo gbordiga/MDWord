@@ -26,7 +26,14 @@ import {
   writeMarkdownAssociation
 } from "./fileAssociation";
 import { registerAssistantIpc } from "./assistant";
-import { printCanceled, usesSystemPrintDialog } from "./printJob";
+import {
+  PRINT_PREVIEW_CLOSE_URL,
+  PRINT_PREVIEW_PRINT_URL,
+  createPrintJobCoordinator,
+  printCanceled,
+  printPreviewAction,
+  usesSystemPrintDialog
+} from "./printJob";
 import { linuxPasswordStore } from "./assistantCore";
 import { prepareOmarchyDesktopIcon } from "./omarchyIcons";
 import { readOmarchyWindowTheme, watchOmarchyWindowTheme } from "./omarchyTheme";
@@ -45,6 +52,42 @@ const isDev = !app.isPackaged;
 let pendingPrintHtml: string | null = null;
 let printWindow: BrowserWindow | null = null;
 let allowPrintWindowClose = false;
+const printJobs = createPrintJobCoordinator();
+
+const PRINT_PREVIEW_SCRIPT = `(() => {
+  if (document.getElementById("mdword-print-preview-bar")) return true;
+  const style = document.createElement("style");
+  style.textContent = [
+    "#mdword-print-preview-bar{position:fixed;inset:0 0 auto 0;z-index:2147483647;display:flex;align-items:center;justify-content:space-between;gap:12px;height:44px;padding:0 14px;background:#f6f6f6;border-bottom:1px solid #e7e7e7;font:13px/1.2 system-ui,sans-serif;color:#2b2b2b}",
+    "#mdword-print-preview-bar div{display:flex;gap:8px}",
+    "#mdword-print-preview-bar button{height:28px;border:0;border-radius:6px;padding:0 10px;background:#ececec;color:#2b2b2b;cursor:pointer}",
+    "#mdword-print-preview-bar button[data-print]{background:#2b2b2b;color:#fff}",
+    "body{padding-top:44px}",
+    "@media print{#mdword-print-preview-bar{display:none!important}body{padding-top:0!important}}"
+  ].join("");
+  document.head.appendChild(style);
+  const bar = document.createElement("div");
+  bar.id = "mdword-print-preview-bar";
+  const title = document.createElement("span");
+  title.textContent = "Print preview";
+  const actions = document.createElement("div");
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "Close";
+  close.addEventListener("click", () => { location.href = ${JSON.stringify(PRINT_PREVIEW_CLOSE_URL)}; });
+  const print = document.createElement("button");
+  print.type = "button";
+  print.dataset.print = "true";
+  print.textContent = "Print";
+  print.addEventListener("click", () => { location.href = ${JSON.stringify(PRINT_PREVIEW_PRINT_URL)}; });
+  actions.append(close, print);
+  bar.append(title, actions);
+  document.body.prepend(bar);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") location.href = ${JSON.stringify(PRINT_PREVIEW_CLOSE_URL)};
+  });
+  return true;
+})()`;
 
 function staticRoots(): string[] {
   if (isDev) {
@@ -95,15 +138,44 @@ function getPrintWindow(): BrowserWindow {
     show: false,
     skipTaskbar: true,
     paintWhenInitiallyHidden: true,
+    autoHideMenuBar: true,
     // The Linux print dialog is transient for its parent. A hidden window with
     // no parent leaves the dialog without a window to attach to.
     ...(mainWindow ? { parent: mainWindow } : {}),
     webPreferences: { sandbox: true, contextIsolation: true }
   });
+  printWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  printWindow.webContents.on("will-navigate", (event, url) => {
+    const action = printPreviewAction(url);
+    if (action) {
+      event.preventDefault();
+      printJobs.finishPreview(action);
+      return;
+    }
+    if (!url.startsWith("mdword://app/__print.html")) event.preventDefault();
+  });
   printWindow.on("closed", () => {
+    printJobs.finishPreview("cancel");
     printWindow = null;
   });
   return printWindow;
+}
+
+function placePrintPreview(win: BrowserWindow): void {
+  const width = 980;
+  const height = 760;
+  win.setTitle("Print preview");
+  win.setMinimumSize(640, 480);
+  win.setSize(width, height);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    const bounds = mainWindow.getBounds();
+    win.setPosition(
+      Math.round(bounds.x + Math.max(0, (bounds.width - width) / 2)),
+      Math.round(bounds.y + Math.max(0, (bounds.height - height) / 2))
+    );
+  } else {
+    win.center();
+  }
 }
 
 function printWithDialog(
@@ -945,25 +1017,27 @@ function registerIpc(): void {
       })
       .parse(payload);
     const defaultPath = pdfDefaultPath(parsed.suggestedName, parsed.sourcePath ?? undefined);
-    pendingPrintHtml = parsed.html;
-    try {
-      const win = getPrintWindow();
-      // Generate the PDF while the user picks a path — the save dialog was the
-      // main perceived delay because it previously opened only after printToPDF.
-      const pdfPromise = renderPrintPdf(win);
-      const saveOptions = {
-        filters: [{ name: "PDF", extensions: ["pdf"] }],
-        defaultPath
-      };
-      const save = mainWindow
-        ? await dialog.showSaveDialog(mainWindow, saveOptions)
-        : await dialog.showSaveDialog(saveOptions);
-      const pdf = await pdfPromise;
-      if (!save.canceled && save.filePath) await fs.writeFile(save.filePath, pdf);
-      return pdf;
-    } finally {
-      pendingPrintHtml = null;
-    }
+    return printJobs.run(async () => {
+      pendingPrintHtml = parsed.html;
+      try {
+        const win = getPrintWindow();
+        // Generate the PDF while the user picks a path — the save dialog was the
+        // main perceived delay because it previously opened only after printToPDF.
+        const pdfPromise = renderPrintPdf(win);
+        const saveOptions = {
+          filters: [{ name: "PDF", extensions: ["pdf"] }],
+          defaultPath
+        };
+        const save = mainWindow
+          ? await dialog.showSaveDialog(mainWindow, saveOptions)
+          : await dialog.showSaveDialog(saveOptions);
+        const pdf = await pdfPromise;
+        if (!save.canceled && save.filePath) await fs.writeFile(save.filePath, pdf);
+        return pdf;
+      } finally {
+        pendingPrintHtml = null;
+      }
+    });
   });
 
   ipcMain.handle("export.docx", async (_e, payload: unknown) => {
@@ -998,7 +1072,6 @@ function registerIpc(): void {
         pageHeightMicrons: z.number().optional()
       })
       .parse(payload);
-    pendingPrintHtml = parsed.html;
     const pageSize =
       parsed.pageWidthMicrons && parsed.pageHeightMicrons
         ? { width: parsed.pageWidthMicrons, height: parsed.pageHeightMicrons }
@@ -1006,35 +1079,48 @@ function registerIpc(): void {
     const options: Electron.WebContentsPrintOptions = usesSystemPrintDialog(process.platform)
       ? {}
       : { silent: false, printBackground: true, ...(pageSize ? { pageSize } : {}) };
-    let win: BrowserWindow | null = null;
-    let showedPrintWindow = false;
-    const preventClose = (event: Electron.Event) => {
-      if (!allowPrintWindowClose) event.preventDefault();
-    };
-    try {
-      win = getPrintWindow();
-      await loadPrintDocument(win);
-      const title = sanitizeExportFileName(parsed.suggestedName?.replace(/\.pdf$/i, "") || "document");
-      await win.webContents.executeJavaScript(
-        `document.title = ${JSON.stringify(title)}`
-      );
-      if (process.platform === "linux") {
-        allowPrintWindowClose = false;
-        win.on("close", preventClose);
-        win.showInactive();
-        showedPrintWindow = true;
+    return printJobs.run(async ({ isSuperseded }) => {
+      pendingPrintHtml = parsed.html;
+      let win: BrowserWindow | null = null;
+      let showedPrintWindow = false;
+      const preventClose = (event: Electron.Event) => {
+        if (!allowPrintWindowClose) event.preventDefault();
+      };
+      try {
+        win = getPrintWindow();
+        await loadPrintDocument(win);
+        const title = sanitizeExportFileName(parsed.suggestedName?.replace(/\.pdf$/i, "") || "document");
+        await win.webContents.executeJavaScript(
+          `document.title = ${JSON.stringify(title)}`
+        );
+        if (process.platform === "linux") {
+          if (isSuperseded()) return;
+          placePrintPreview(win);
+          await win.webContents.executeJavaScript(PRINT_PREVIEW_SCRIPT);
+          if (isSuperseded()) return;
+          win.show();
+          win.focus();
+          showedPrintWindow = true;
+          const choice = await printJobs.waitForPreview(win.isDestroyed());
+          if (choice !== "print" || win.isDestroyed()) return;
+          await win.webContents.executeJavaScript(
+            `document.getElementById("mdword-print-preview-bar")?.remove(); document.body.style.paddingTop = "";`
+          );
+          allowPrintWindowClose = false;
+          win.on("close", preventClose);
+        }
+        // Keep the print document available until the dialog closes. Clearing it
+        // earlier makes a reload during printing return "No print document".
+        await printWithDialog(win, options);
+      } finally {
+        if (win && !win.isDestroyed()) {
+          win.off("close", preventClose);
+          if (showedPrintWindow) win.hide();
+          if (!mainWindow) win.close();
+        }
+        pendingPrintHtml = null;
       }
-      // Keep the print document available until the dialog closes. Clearing it
-      // earlier makes a reload during printing return "No print document".
-      await printWithDialog(win, options);
-    } finally {
-      if (win && !win.isDestroyed()) {
-        win.off("close", preventClose);
-        if (showedPrintWindow) win.hide();
-        if (!mainWindow) win.close();
-      }
-      pendingPrintHtml = null;
-    }
+    });
   });
 
   ipcMain.handle("shell.openExternal", async (_e, url: unknown) => {
