@@ -5,10 +5,20 @@ import { markdown } from "@codemirror/lang-markdown";
 import { yaml } from "@codemirror/lang-yaml";
 import { DEFAULT_FIND_OPTIONS, compileFind, findInText, type FindOptions } from "@mdword/shared";
 import { highlightSelectionMatches } from "@codemirror/search";
-import { syntaxHighlighting, defaultHighlightStyle } from "@codemirror/language";
+import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { tags } from "@lezer/highlight";
 import { dataUrlFold, setImagePayloads, setSourceAnnotation, stubEmbeddedImagesForDisplay } from "./dataUrlFold";
 
 const restoreByView = new WeakMap<EditorView, (display: string) => string>();
+
+const sourceHighlight = HighlightStyle.define([
+  { tag: tags.heading, color: "var(--md-ink)", fontWeight: "650" },
+  { tag: tags.keyword, color: "var(--md-accent)" },
+  { tag: [tags.comment, tags.meta], color: "var(--md-muted)" },
+  { tag: [tags.string, tags.special(tags.string)], color: "var(--md-success)" },
+  { tag: [tags.link, tags.url], color: "var(--md-accent)" },
+  { tag: tags.monospace, color: "var(--md-ink)" }
+]);
 
 const setFindMarks = StateEffect.define<{ matches: { from: number; to: number }[]; current: number }>();
 
@@ -58,7 +68,7 @@ export function createSourceEditor(options: {
         history(),
         markdown(),
         yaml(),
-        syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+        syntaxHighlighting(sourceHighlight, { fallback: true }),
         highlightSelectionMatches(),
         findMarks,
         keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
@@ -71,8 +81,22 @@ export function createSourceEditor(options: {
         EditorView.editable.of(!options.readOnly),
         ...dataUrlFold(),
         EditorView.theme({
-          "&": { height: "100%", fontSize: "13.5px" },
-          ".cm-scroller": { fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" }
+          "&": {
+            height: "100%",
+            fontSize: "13.5px",
+            backgroundColor: "var(--md-surface)",
+            color: "var(--md-ink)"
+          },
+          ".cm-scroller": { fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" },
+          ".cm-content": { caretColor: "var(--md-ink)" },
+          ".cm-gutters": {
+            backgroundColor: "var(--md-chrome)",
+            color: "var(--md-muted)",
+            borderRight: "1px solid var(--md-line)"
+          },
+          ".cm-activeLine, .cm-activeLineGutter": {
+            backgroundColor: "color-mix(in srgb, var(--md-accent) 12%, transparent)"
+          }
         })
       ]
     })

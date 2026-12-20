@@ -42,6 +42,7 @@ import { useAssistantBootstrap } from "@/hooks/useAssistantBootstrap";
 import { assistantSupported } from "@/lib/assistant/store";
 import { applyChromeMode, isMobileChrome } from "@/lib/chrome";
 import { applyUiScale } from "@/lib/uiScale";
+import { startOmarchyWindowTheme } from "@/lib/omarchyTheme";
 
 export function AppShell() {
   const editorRef = useRef<Editor | null>(null);
@@ -81,6 +82,7 @@ function AppShellInner({
   useLayoutEffect(() => {
     applyUiScale(useApp.getState().uiScale);
   }, []);
+  useEffect(() => startOmarchyWindowTheme(), []);
   useCrashDraft();
   usePeriodicCrashDraft();
   useUnsavedCloseGuard();

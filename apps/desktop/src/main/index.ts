@@ -28,6 +28,8 @@ import {
 import { registerAssistantIpc } from "./assistant";
 import { linuxPasswordStore } from "./assistantCore";
 import { prepareOmarchyDesktopIcon } from "./omarchyIcons";
+import { readOmarchyWindowTheme, watchOmarchyWindowTheme } from "./omarchyTheme";
+import type { OmarchyWindowTheme } from "@mdword/shared";
 import { killRunningShell, registerShellIpc } from "./shell";
 import {
   checkForUpdates,
@@ -257,6 +259,27 @@ async function atomicWrite(filePath: string, content: string): Promise<void> {
 }
 
 let mainWindow: BrowserWindow | null = null;
+let omarchyTheme: OmarchyWindowTheme | null = null;
+let titleBarOverlayHeight = 40;
+let stopOmarchyThemeWatch: (() => void) | null = null;
+
+function titleBarColors(): { color: string; symbolColor: string } {
+  return {
+    color: omarchyTheme?.background ?? "#f6f6f6",
+    symbolColor: omarchyTheme?.foreground ?? "#2b2b2b"
+  };
+}
+
+function applyOmarchyThemeToWindow(win: BrowserWindow | null): void {
+  if (!win || win.isDestroyed()) return;
+  const colors = titleBarColors();
+  win.setBackgroundColor(omarchyTheme?.darkerBackground ?? "#e9e9e9");
+  if (process.platform !== "darwin") {
+    win.setTitleBarOverlay({ ...colors, height: titleBarOverlayHeight });
+  }
+  win.webContents.send("app.omarchyThemeChanged", omarchyTheme);
+}
+
 let pendingOpen: string | null = null;
 let closeConfirmed = false;
 let quitAfterClose = false;
@@ -384,13 +407,13 @@ function createWindow(): void {
     title: "MDWord",
     ...(icon ? { icon } : {}),
     autoHideMenuBar: true,
+    backgroundColor: omarchyTheme?.darkerBackground ?? "#e9e9e9",
     titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "hidden",
     ...(process.platform === "darwin"
       ? {}
       : {
           titleBarOverlay: {
-            color: "#f6f6f6",
-            symbolColor: "#2b2b2b",
+            ...titleBarColors(),
             height: 40
           }
         }),
@@ -496,6 +519,11 @@ app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   mkdirSync(userData("recovery"), { recursive: true });
   mkdirSync(userData("logs"), { recursive: true });
+  omarchyTheme = readOmarchyWindowTheme();
+  stopOmarchyThemeWatch = watchOmarchyWindowTheme((theme) => {
+    omarchyTheme = theme;
+    applyOmarchyThemeToWindow(mainWindow);
+  });
   const desktopIcon = process.platform === "linux" ? await linuxDesktopIcon() : markdownFileIconPath();
   void writeMarkdownAssociation(app.getPath("exe"), process.platform, desktopIcon);
   registerIpc();
@@ -505,6 +533,8 @@ app.whenReady().then(async () => {
 });
 
 app.on("before-quit", () => {
+  stopOmarchyThemeWatch?.();
+  stopOmarchyThemeWatch = null;
   killRunningShell();
   if (!closeConfirmed) quitAfterClose = true;
 });
@@ -735,11 +765,17 @@ function registerIpc(): void {
     return path.relative(root, dest).replace(/\\/g, "/");
   });
 
+  ipcMain.on("app.omarchyTheme", (event) => {
+    event.returnValue = omarchyTheme;
+  });
+  ipcMain.handle("app.getOmarchyTheme", async () => omarchyTheme);
+
   ipcMain.handle("app.setTitleBarOverlayHeight", (event, height: unknown) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     if (!win || win !== mainWindow || process.platform === "darwin") return;
     const parsed = z.number().int().min(32).max(64).parse(height);
-    win.setTitleBarOverlay({ color: "#f6f6f6", symbolColor: "#2b2b2b", height: parsed });
+    titleBarOverlayHeight = parsed;
+    win.setTitleBarOverlay({ ...titleBarColors(), height: parsed });
   });
 
   ipcMain.handle("app.getPreferences", async () => readPreferencesFile());

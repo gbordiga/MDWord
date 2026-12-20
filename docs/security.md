@@ -55,6 +55,7 @@ Optional; inert until the user connects an OpenRouter key and accepts the privac
 
 ## Desktop checkpoints
 
+- **Omarchy theme:** the main process reads only the active `colors.toml` under the Omarchy current-theme directory, accepts a bounded file of hex colors, and sends that palette to the renderer. The renderer does not receive a filesystem path.
 - **Recent files** are written only by the main process when the user opens or saves
   a file. `files.openRecent` reopens a path only if it is already in that list, so
   `allowedRoots` is never widened by the renderer. `app.setPreferences` strips
