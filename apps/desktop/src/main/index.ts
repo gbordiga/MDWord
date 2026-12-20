@@ -39,11 +39,7 @@ import { prepareOmarchyDesktopIcon } from "./omarchyIcons";
 import { readOmarchyWindowTheme, watchOmarchyWindowTheme } from "./omarchyTheme";
 import { readOmarchyChromeStyle, watchOmarchyChromeStyle } from "./omarchyChrome";
 import { readHyprlandRounding, watchHyprlandRounding } from "./omarchyRounding";
-import {
-  enableLinuxPortalFileDialogs,
-  showOpenFileDialog,
-  showSaveFileDialog
-} from "./linuxFileDialogs";
+import { showOpenFileDialog, showSaveFileDialog } from "./linuxFileDialogs";
 import type { OmarchyChromeStyle, OmarchyWindowTheme } from "@mdword/shared";
 import { killRunningShell, registerShellIpc } from "./shell";
 import {
@@ -475,7 +471,6 @@ if (process.platform === "win32") {
   app.setAppUserModelId("app.mdword.desktop");
 }
 if (process.platform === "linux") {
-  enableLinuxPortalFileDialogs();
   app.setName("MDWord");
   app.setDesktopName(LINUX_DESKTOP_FILE);
   // Must run before app ready: otherwise Hyprland leaves safeStorage on basic_text.

@@ -1,19 +1,5 @@
 import type { BrowserWindow, OpenDialogOptions, OpenDialogReturnValue, SaveDialogOptions, SaveDialogReturnValue } from "electron";
 
-/**
- * Ask GTK to use the desktop file-chooser portal. This has to run before
- * Electron starts, or the process keeps the in-app GTK dialog.
- * An explicit GTK_USE_PORTAL value is left alone.
- */
-export function enableLinuxPortalFileDialogs(
-  platform: NodeJS.Platform = process.platform,
-  env: NodeJS.ProcessEnv = process.env
-): void {
-  if (platform !== "linux") return;
-  if (env.GTK_USE_PORTAL != null && env.GTK_USE_PORTAL !== "") return;
-  env.GTK_USE_PORTAL = "1";
-}
-
 export function dialogParent(win: BrowserWindow | null): BrowserWindow | undefined {
   if (!win || win.isDestroyed()) return undefined;
   return win;

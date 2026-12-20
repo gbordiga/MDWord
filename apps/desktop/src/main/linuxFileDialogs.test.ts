@@ -1,23 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { dialogParent, enableLinuxPortalFileDialogs, showOpenFileDialog, showSaveFileDialog } from "./linuxFileDialogs";
+import { dialogParent, showOpenFileDialog, showSaveFileDialog } from "./linuxFileDialogs";
 
-describe("Linux portal file dialogs", () => {
-  it("asks GTK for the portal on Linux when the session has not chosen", () => {
-    const env: NodeJS.ProcessEnv = {};
-    enableLinuxPortalFileDialogs("linux", env);
-    expect(env.GTK_USE_PORTAL).toBe("1");
-  });
-
-  it("leaves an explicit portal choice and other platforms alone", () => {
-    const disabled: NodeJS.ProcessEnv = { GTK_USE_PORTAL: "0" };
-    enableLinuxPortalFileDialogs("linux", disabled);
-    expect(disabled.GTK_USE_PORTAL).toBe("0");
-
-    const other: NodeJS.ProcessEnv = {};
-    enableLinuxPortalFileDialogs("darwin", other);
-    expect(other.GTK_USE_PORTAL).toBeUndefined();
-  });
-
+describe("Linux file dialogs", () => {
   it("attaches a live window and ignores a destroyed one", async () => {
     const live = { isDestroyed: () => false };
     const destroyed = { isDestroyed: () => true };
