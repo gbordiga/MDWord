@@ -30,7 +30,6 @@ import {
   StickyNote,
   SquareCode,
   FileText,
-  Columns2,
   ZoomIn,
   ZoomOut,
   PanelLeft,
@@ -487,9 +486,6 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
             </Btn>
             <Btn title="Source" pressed={actions.view === "source"} onClick={() => actions.setView("source")}>
               <Code size={16} /> Source
-            </Btn>
-            <Btn title="Split" pressed={actions.view === "split"} onClick={() => actions.setView("split")}>
-              <Columns2 size={16} /> Split
             </Btn>
             <Divider />
             <Btn title="Outline" onClick={() => actions.setLeft("outline")}>
