@@ -6,6 +6,7 @@ import { CHROME_BOOT_SCRIPT } from "@/lib/chromeBoot";
 import { WINDOW_CONTROLS_BOOT_SCRIPT } from "@/lib/windowControlsBoot";
 import { UI_SCALE_BOOT_SCRIPT } from "@/lib/uiScaleBoot";
 import { OMARCHY_THEME_BOOT_SCRIPT } from "@/lib/omarchyThemeBoot";
+import { OMARCHY_CHROME_BOOT_SCRIPT } from "@/lib/omarchyChromeBoot";
 
 export const metadata: Metadata = {
   title: "MDWord",
@@ -63,6 +64,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: WINDOW_CONTROLS_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: UI_SCALE_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: OMARCHY_THEME_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: OMARCHY_CHROME_BOOT_SCRIPT }} />
       </head>
       <body>
         <div id="mdword-boot" className="md-boot" data-testid="app-boot" role="status" aria-live="polite">

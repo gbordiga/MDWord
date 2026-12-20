@@ -39,6 +39,13 @@ const api = {
       ipcRenderer.on("app.omarchyThemeChanged", listener);
       return () => ipcRenderer.removeListener("app.omarchyThemeChanged", listener);
     },
+    omarchyChrome: ipcRenderer.sendSync("app.omarchyChrome"),
+    getOmarchyChrome: () => ipcRenderer.invoke("app.getOmarchyChrome"),
+    onOmarchyChrome: (handler: (style: unknown) => void) => {
+      const listener = (_event: unknown, style: unknown) => handler(style);
+      ipcRenderer.on("app.omarchyChromeChanged", listener);
+      return () => ipcRenderer.removeListener("app.omarchyChromeChanged", listener);
+    },
     setPreferences: (prefs: unknown) => ipcRenderer.invoke("app.setPreferences", prefs),
     listRecovery: async () => [],
     writeRecovery: (id: string, content: string, meta: Record<string, unknown>) =>

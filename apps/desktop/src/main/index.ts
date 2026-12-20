@@ -30,7 +30,8 @@ import { printCanceled, usesSystemPrintDialog } from "./printJob";
 import { linuxPasswordStore } from "./assistantCore";
 import { prepareOmarchyDesktopIcon } from "./omarchyIcons";
 import { readOmarchyWindowTheme, watchOmarchyWindowTheme } from "./omarchyTheme";
-import type { OmarchyWindowTheme } from "@mdword/shared";
+import { readOmarchyChromeStyle, watchOmarchyChromeStyle } from "./omarchyChrome";
+import type { OmarchyChromeStyle, OmarchyWindowTheme } from "@mdword/shared";
 import { killRunningShell, registerShellIpc } from "./shell";
 import {
   checkForUpdates,
@@ -278,8 +279,10 @@ async function atomicWrite(filePath: string, content: string): Promise<void> {
 
 let mainWindow: BrowserWindow | null = null;
 let omarchyTheme: OmarchyWindowTheme | null = null;
+let omarchyChrome: OmarchyChromeStyle | null = null;
 let titleBarOverlayHeight = 40;
 let stopOmarchyThemeWatch: (() => void) | null = null;
+let stopOmarchyChromeWatch: (() => void) | null = null;
 
 function titleBarColors(): { color: string; symbolColor: string } {
   return {
@@ -544,6 +547,13 @@ app.whenReady().then(async () => {
     omarchyTheme = theme;
     applyOmarchyThemeToWindow(mainWindow);
   });
+  omarchyChrome = readOmarchyChromeStyle();
+  stopOmarchyChromeWatch = watchOmarchyChromeStyle((style) => {
+    omarchyChrome = style;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("app.omarchyChromeChanged", omarchyChrome);
+    }
+  });
   const desktopIcon = process.platform === "linux" ? await linuxDesktopIcon() : markdownFileIconPath();
   void writeMarkdownAssociation(app.getPath("exe"), process.platform, desktopIcon);
   registerIpc();
@@ -555,6 +565,8 @@ app.whenReady().then(async () => {
 app.on("before-quit", () => {
   stopOmarchyThemeWatch?.();
   stopOmarchyThemeWatch = null;
+  stopOmarchyChromeWatch?.();
+  stopOmarchyChromeWatch = null;
   killRunningShell();
   allowPrintWindowClose = true;
   if (printWindow && !printWindow.isDestroyed()) printWindow.close();
@@ -791,6 +803,10 @@ function registerIpc(): void {
     event.returnValue = omarchyTheme;
   });
   ipcMain.handle("app.getOmarchyTheme", async () => omarchyTheme);
+  ipcMain.on("app.omarchyChrome", (event) => {
+    event.returnValue = omarchyChrome;
+  });
+  ipcMain.handle("app.getOmarchyChrome", async () => omarchyChrome);
 
   ipcMain.handle("app.setTitleBarOverlayHeight", (event, height: unknown) => {
     const win = BrowserWindow.fromWebContents(event.sender);

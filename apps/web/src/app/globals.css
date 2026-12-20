@@ -37,6 +37,17 @@
   zoom: var(--ui-scale);
 }
 
+html[data-omarchy-chrome] body,
+html[data-omarchy-chrome] .md-boot,
+html[data-omarchy-chrome] .md-ui-scale {
+  font-family: var(--md-chrome-font);
+}
+
+/* The writing page keeps the document face and size. */
+html[data-omarchy-chrome] .page-inner {
+  font-family: Aptos, Calibri, Carlito, "Segoe UI", sans-serif;
+}
+
 html,
 body {
   height: 100%;
