@@ -27,6 +27,28 @@ function positivePx(value: number): number {
   return rounded > 1 ? rounded : 0;
 }
 
+function positiveScale(scale: number): number {
+  return Number.isFinite(scale) && scale > 0 ? scale : 1;
+}
+
+/**
+ * The title bar is painted with CSS zoom. Overlay caption buttons are not.
+ * Inverse zoom on the caption spacer keeps its specified width in window pixels.
+ */
+export function titleBarCaptionCounterZoom(uiScale: number): number {
+  return 1 / positiveScale(uiScale);
+}
+
+/** Painted caption reserve in window pixels after title-bar zoom. */
+export function paintedTitleBarCaptionWidth(
+  captionCssWidth: number,
+  titleBarZoom: number,
+  captionZoom = 1
+): number {
+  const width = Number.isFinite(captionCssWidth) ? Math.max(0, captionCssWidth) : 0;
+  return width * positiveScale(titleBarZoom) * positiveScale(captionZoom);
+}
+
 /**
  * Sidebar and Assistant sit on the right of the title bar. Overlay caption
  * buttons occupy that edge only when the window actually shows them.

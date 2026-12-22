@@ -187,6 +187,9 @@ html[data-omarchy-session] .md-titlebar-drag {
 
 .mdword-electron .md-titlebar-caption {
   display: block;
+  /* Title bar zoom scales CSS lengths. Overlay caption buttons stay in window
+     pixels, so cancel that zoom and keep this spacer in those same pixels. */
+  zoom: calc(1 / var(--ui-scale, 1));
   width: var(
     --titlebar-caption-width,
     max(0px, calc(100% - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100%)))
