@@ -168,6 +168,14 @@ body {
   app-region: drag;
 }
 
+/* On Omarchy the compositor title bar, dock, and Super+M own minimize, maximize,
+   and window drag. A Chromium drag caption would treat a double-click as the
+   GTK title-bar action, which can minimize the window. */
+html[data-omarchy-session] .md-titlebar-drag {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
 .md-titlebar-caption {
   display: none;
   flex: 0 0 auto;

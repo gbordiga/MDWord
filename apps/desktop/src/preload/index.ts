@@ -32,6 +32,7 @@ const api = {
     getPreferences: () => ipcRenderer.invoke("app.getPreferences"),
     setTitleBarOverlayHeight: (height: number) => ipcRenderer.invoke("app.setTitleBarOverlayHeight", height),
     setMinimumWidth: (width: number) => ipcRenderer.invoke("app.setMinimumWidth", width),
+    omarchySession: ipcRenderer.sendSync("app.omarchySession") === true,
     omarchyTheme: ipcRenderer.sendSync("app.omarchyTheme"),
     getOmarchyTheme: () => ipcRenderer.invoke("app.getOmarchyTheme"),
     onOmarchyTheme: (handler: (theme: unknown) => void) => {
