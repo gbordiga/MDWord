@@ -20,6 +20,7 @@ describe("ui scale", () => {
     expect(uiScaleShortcut({ ctrlKey: true, metaKey: false, altKey: false, code: "Equal", key: "=" })).toBe("in");
     expect(uiScaleShortcut({ ctrlKey: true, metaKey: false, altKey: false, code: "Equal", key: "+" })).toBe("in");
     expect(uiScaleShortcut({ ctrlKey: true, metaKey: false, altKey: false, code: "Minus", key: "-" })).toBe("out");
+    expect(uiScaleShortcut({ ctrlKey: true, metaKey: false, altKey: false, code: "Slash", key: "-" })).toBe("out");
     expect(uiScaleShortcut({ ctrlKey: true, metaKey: false, altKey: false, code: "Digit0", key: "0" })).toBe("reset");
     expect(uiScaleShortcut({ ctrlKey: false, metaKey: false, altKey: false, code: "Equal", key: "=" })).toBeNull();
   });

@@ -17,6 +17,7 @@ describe("keyboard shortcut sheet", () => {
   it("opens from F1 and Ctrl+?", () => {
     expect(isShortcutHelpKey({ key: "F1", code: "F1", ctrlKey: false, metaKey: false, altKey: false, shiftKey: false })).toBe(true);
     expect(isShortcutHelpKey({ key: "?", code: "Slash", ctrlKey: true, metaKey: false, altKey: false, shiftKey: true })).toBe(true);
+    expect(isShortcutHelpKey({ key: "?", code: "Minus", ctrlKey: true, metaKey: false, altKey: false, shiftKey: true })).toBe(true);
     expect(isShortcutHelpKey({ key: "/", code: "Slash", ctrlKey: true, metaKey: false, altKey: false, shiftKey: false })).toBe(true);
     expect(isShortcutHelpKey({ key: "/", code: "Digit7", ctrlKey: true, metaKey: false, altKey: false, shiftKey: true })).toBe(false);
     expect(
@@ -29,6 +30,10 @@ describe("keyboard shortcut sheet", () => {
         shiftKey: true
       } as KeyboardEvent)
     ).toBe("orderedList");
+    expect(isShortcutHelpKey({ key: "-", code: "Minus", ctrlKey: true, metaKey: false, altKey: false, shiftKey: false })).toBe(false);
+    // Italian and German layouts type "-" on the physical Slash key.
+    expect(isShortcutHelpKey({ key: "-", code: "Slash", ctrlKey: true, metaKey: false, altKey: false, shiftKey: false })).toBe(false);
+    expect(isShortcutHelpKey({ key: "_", code: "Slash", ctrlKey: true, metaKey: false, altKey: false, shiftKey: true })).toBe(false);
     expect(isShortcutHelpKey({ key: "b", code: "KeyB", ctrlKey: true, metaKey: false, altKey: false, shiftKey: false })).toBe(false);
   });
 

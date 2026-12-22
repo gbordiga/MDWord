@@ -133,7 +133,7 @@ export function formatShortcut(keys: string[]): string {
   return keys.join("+");
 }
 
-/** F1, or Ctrl/Cmd with ? or /. */
+/** F1, or Ctrl/Cmd with ? or /. Match the typed character: Slash is "-" on Italian and German layouts. */
 export function isShortcutHelpKey(event: {
   key: string;
   code: string;
@@ -144,7 +144,9 @@ export function isShortcutHelpKey(event: {
 }): boolean {
   if (event.key === "F1" && !event.ctrlKey && !event.metaKey && !event.altKey) return true;
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return false;
-  return event.code === "Slash";
+  if (event.key === "?") return true;
+  // Ctrl+Shift+7 types "/" on Italian, and that combo is numbered list.
+  return event.key === "/" && event.code !== "Digit7";
 }
 
 export function matchShortcut(e: KeyboardEvent): ShortcutId | null {
