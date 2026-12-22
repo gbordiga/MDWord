@@ -12,6 +12,7 @@ describe("keyboard shortcut sheet", () => {
     expect(rows.some((row) => row.label === "Bold" && formatShortcut(row.keys) === "Ctrl+B")).toBe(true);
     expect(rows.some((row) => formatShortcut(row.keys) === "F1")).toBe(true);
     expect(rows.some((row) => formatShortcut(row.keys) === "Ctrl+?")).toBe(true);
+    expect(new Set(rows.map((row) => row.id)).size).toBe(rows.length);
   });
 
   it("opens from F1 and Ctrl+?", () => {

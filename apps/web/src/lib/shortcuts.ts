@@ -7,7 +7,22 @@ export type ShortcutId =
 
 export type ShortcutGroup = "File" | "Edit" | "Format" | "View" | "Help";
 
+/** Extra sheet rows that are not in SHORTCUTS, such as Ctrl+Y redo and help keys. */
+export type ShortcutSheetExtraId =
+  | "redoY"
+  | "replace"
+  | "heading1Mod"
+  | "heading2Mod"
+  | "uiLarger"
+  | "uiSmaller"
+  | "uiReset"
+  | "helpF1"
+  | "helpSlash";
+
+export type ShortcutSheetId = ShortcutId | ShortcutSheetExtraId;
+
 export interface ShortcutSheetRow {
+  id: ShortcutSheetId;
   group: ShortcutGroup;
   label: string;
   keys: string[];
@@ -109,6 +124,7 @@ export function shortcutKeys(id: ShortcutId): string[] {
 /** Rows for the shortcut sheet and the README table. */
 export function shortcutSheet(mac = isMac()): ShortcutSheetRow[] {
   const rows: ShortcutSheetRow[] = SHEET_ORDER.map((id) => ({
+    id,
     group: SHORTCUT_LABELS[id].group,
     label: SHORTCUT_LABELS[id].label,
     keys: mac
@@ -116,15 +132,15 @@ export function shortcutSheet(mac = isMac()): ShortcutSheetRow[] {
       : ["Ctrl", ...(SHORTCUTS[id].alt ? ["Alt"] : []), ...(SHORTCUTS[id].shift ? ["Shift"] : []), SHORTCUTS[id].key]
   }));
   rows.push(
-    { group: "Edit", label: "Redo", keys: modKeys(mac, ["Ctrl", "Y"]) },
-    { group: "Edit", label: "Replace", keys: modKeys(mac, ["Ctrl", "H"]) },
-    { group: "Format", label: "Heading 1", keys: modKeys(mac, ["Ctrl", "1"]) },
-    { group: "Format", label: "Heading 2", keys: modKeys(mac, ["Ctrl", "2"]) },
-    { group: "View", label: "Larger interface", keys: modKeys(mac, ["Ctrl", "+"]) },
-    { group: "View", label: "Smaller interface", keys: modKeys(mac, ["Ctrl", "-"]) },
-    { group: "View", label: "Reset interface size", keys: modKeys(mac, ["Ctrl", "0"]) },
-    { group: "Help", label: "Keyboard shortcuts", keys: ["F1"] },
-    { group: "Help", label: "Keyboard shortcuts", keys: modKeys(mac, ["Ctrl", "?"]) }
+    { id: "redoY", group: "Edit", label: "Redo", keys: modKeys(mac, ["Ctrl", "Y"]) },
+    { id: "replace", group: "Edit", label: "Replace", keys: modKeys(mac, ["Ctrl", "H"]) },
+    { id: "heading1Mod", group: "Format", label: "Heading 1", keys: modKeys(mac, ["Ctrl", "1"]) },
+    { id: "heading2Mod", group: "Format", label: "Heading 2", keys: modKeys(mac, ["Ctrl", "2"]) },
+    { id: "uiLarger", group: "View", label: "Larger interface", keys: modKeys(mac, ["Ctrl", "+"]) },
+    { id: "uiSmaller", group: "View", label: "Smaller interface", keys: modKeys(mac, ["Ctrl", "-"]) },
+    { id: "uiReset", group: "View", label: "Reset interface size", keys: modKeys(mac, ["Ctrl", "0"]) },
+    { id: "helpF1", group: "Help", label: "Keyboard shortcuts", keys: ["F1"] },
+    { id: "helpSlash", group: "Help", label: "Keyboard shortcuts", keys: modKeys(mac, ["Ctrl", "?"]) }
   );
   return rows;
 }
