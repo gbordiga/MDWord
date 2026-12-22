@@ -61,6 +61,7 @@ Optional; inert until the user connects an OpenRouter key and accepts the privac
 - **Omarchy theme:** the main process reads only the active `colors.toml` under the Omarchy current-theme directory, accepts a bounded file of hex colors, and sends that palette to the renderer. The renderer does not receive a filesystem path.
 - **Omarchy fonts:** the main process reads the GTK interface font name and the fontconfig monospace family, accepts a bounded family name, and sends those names to the renderer. The renderer does not run `gsettings` or `fc-match`.
 - **Hyprland rounding:** the main process asks `hyprctl` for `decoration:rounding`, accepts an integer from 0 to 64, and sends that number to the renderer. The renderer does not receive a socket path.
+- **Omarchy title bar:** the main process reports only whether the session is Omarchy. On that session the MDWord title bar is not a Chromium drag caption, so a double-click does not run the GTK title-bar action.
 - **Recent files** are written only by the main process when the user opens or saves
   a file. `files.openRecent` reopens a path only if it is already in that list, so
   `allowedRoots` is never widened by the renderer. `app.setPreferences` strips

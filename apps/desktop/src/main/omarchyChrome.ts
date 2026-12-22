@@ -52,7 +52,11 @@ function readSmallFile(file: string): string | null {
   }
 }
 
-function omarchySessionPresent(env: NodeJS.ProcessEnv, home: string): boolean {
+/** True when this user session looks like Omarchy, from the theme files or the config directory. */
+export function omarchySessionPresent(
+  env: NodeJS.ProcessEnv = process.env,
+  home = os.homedir()
+): boolean {
   for (const file of omarchyThemeColorFiles(env, home)) {
     if (fs.existsSync(file)) return true;
   }

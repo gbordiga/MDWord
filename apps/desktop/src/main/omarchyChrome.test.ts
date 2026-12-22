@@ -2,7 +2,12 @@ import { mkdir, mkdtemp, rm, symlink, unlink, writeFile } from "node:fs/promises
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { omarchyShellTomlFiles, readOmarchyChromeStyle, watchOmarchyChromeStyle } from "./omarchyChrome";
+import {
+  omarchySessionPresent,
+  omarchyShellTomlFiles,
+  readOmarchyChromeStyle,
+  watchOmarchyChromeStyle
+} from "./omarchyChrome";
 
 async function tempHome(): Promise<string> {
   return mkdtemp(path.join(os.tmpdir(), "mdword-omarchy-chrome-"));
@@ -127,6 +132,19 @@ describe("Omarchy chrome font and text size", () => {
           source: () => "JetBrainsMono Nerd Font"
         })
       ).toBeNull();
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("Omarchy session detection", () => {
+  it("is present when the Omarchy config directory exists", async () => {
+    const home = await tempHome();
+    try {
+      expect(omarchySessionPresent({}, home)).toBe(false);
+      await mkdir(path.join(home, ".config", "omarchy"), { recursive: true });
+      expect(omarchySessionPresent({}, home)).toBe(true);
     } finally {
       await rm(home, { recursive: true, force: true });
     }

@@ -37,7 +37,7 @@ import {
 import { linuxPasswordStore } from "./assistantCore";
 import { prepareOmarchyDesktopIcon } from "./omarchyIcons";
 import { readOmarchyWindowTheme, watchOmarchyWindowTheme } from "./omarchyTheme";
-import { readOmarchyChromeStyle, watchOmarchyChromeStyle } from "./omarchyChrome";
+import { omarchySessionPresent, readOmarchyChromeStyle, watchOmarchyChromeStyle } from "./omarchyChrome";
 import { readHyprlandRounding, watchHyprlandRounding } from "./omarchyRounding";
 import { showOpenFileDialog, showSaveFileDialog } from "./linuxFileDialogs";
 import type { OmarchyChromeStyle, OmarchyWindowTheme } from "@mdword/shared";
@@ -362,6 +362,7 @@ async function atomicWrite(filePath: string, content: string): Promise<void> {
 let mainWindow: BrowserWindow | null = null;
 let omarchyTheme: OmarchyWindowTheme | null = null;
 let omarchyChrome: OmarchyChromeStyle | null = null;
+let omarchySession = false;
 let hyprlandRounding: number | null = null;
 let titleBarOverlayHeight = 40;
 let stopOmarchyThemeWatch: (() => void) | null = null;
@@ -626,6 +627,7 @@ app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   mkdirSync(userData("recovery"), { recursive: true });
   mkdirSync(userData("logs"), { recursive: true });
+  omarchySession = omarchySessionPresent();
   omarchyTheme = readOmarchyWindowTheme();
   stopOmarchyThemeWatch = watchOmarchyWindowTheme((theme) => {
     omarchyTheme = theme;
@@ -894,6 +896,9 @@ function registerIpc(): void {
     return path.relative(root, dest).replace(/\\/g, "/");
   });
 
+  ipcMain.on("app.omarchySession", (event) => {
+    event.returnValue = omarchySession;
+  });
   ipcMain.on("app.omarchyTheme", (event) => {
     event.returnValue = omarchyTheme;
   });

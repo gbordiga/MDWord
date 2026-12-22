@@ -190,6 +190,8 @@ export interface HostApi {
     omarchyChrome?: import("./omarchyChrome").OmarchyChromeStyle | null;
     getOmarchyChrome?(): Promise<import("./omarchyChrome").OmarchyChromeStyle | null>;
     onOmarchyChrome?(handler: (style: import("./omarchyChrome").OmarchyChromeStyle | null) => void): () => void;
+    /** Desktop: true when this session is Omarchy. The title bar then leaves window actions to the compositor. */
+    omarchySession?: boolean;
     /** Desktop: Hyprland window rounding in pixels, when the session is Hyprland. */
     omarchyRounding?: number | null;
     getOmarchyRounding?(): Promise<number | null>;

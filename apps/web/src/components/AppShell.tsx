@@ -45,6 +45,7 @@ import { applyUiScale } from "@/lib/uiScale";
 import { startOmarchyWindowTheme } from "@/lib/omarchyTheme";
 import { startOmarchyChromeStyle } from "@/lib/omarchyChrome";
 import { startHyprlandRounding } from "@/lib/omarchyRounding";
+import { startOmarchyTitlebar } from "@/lib/omarchyTitlebar";
 
 export function AppShell() {
   const editorRef = useRef<Editor | null>(null);
@@ -88,6 +89,7 @@ function AppShellInner({
   useEffect(() => startOmarchyWindowTheme(), []);
   useEffect(() => startOmarchyChromeStyle(), []);
   useEffect(() => startHyprlandRounding(), []);
+  useEffect(() => startOmarchyTitlebar(), []);
   useCrashDraft();
   usePeriodicCrashDraft();
   useUnsavedCloseGuard();
