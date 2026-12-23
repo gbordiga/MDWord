@@ -54,6 +54,11 @@ describe("Omarchy theme boot", () => {
     expect(css).toContain("html[data-omarchy-theme] * {\n  scrollbar-color: color-mix(in srgb, var(--md-ink) 30%, transparent)");
     expect(css).toContain("color-mix(in srgb, var(--md-ink) 12%, transparent)");
     expect(css).toContain("html[data-omarchy-theme] *::-webkit-scrollbar-thumb");
+    expect(css).toContain(
+      "html[data-omarchy-theme] .page-inner * {\n  scrollbar-color: color-mix(in srgb, #2b2b2b 30%, transparent)"
+    );
+    expect(css).toContain("color-mix(in srgb, #2b2b2b 12%, transparent)");
+    expect(css).toContain("html[data-omarchy-theme] .page-inner *::-webkit-scrollbar-thumb");
     expect(css).toContain('html[data-omarchy-theme] [class*="scrollbar-width:none"]');
     expect(css).toContain("scrollbar-width: none");
   });

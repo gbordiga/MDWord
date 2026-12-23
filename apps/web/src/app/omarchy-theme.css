@@ -742,7 +742,10 @@ html[data-omarchy-theme="dark"] .cm-line {
 
 /* Omarchy paints scrollbar tracks from foreground at 12% and thumbs at 30%.
    scrollbar-color inherits, so every overflow area follows a live theme change.
-   Width stays the user-agent default; hidden ribbon and tab strips restore none. */
+   Width stays the user-agent default; hidden ribbon and tab strips restore none.
+   The writing page keeps paper colors, including #f2f2f2 code, math, and
+   diagrams, so paper overflow uses paper ink. A dark-palette light thumb
+   would vanish on those surfaces. */
 html[data-omarchy-theme],
 html[data-omarchy-theme] * {
   scrollbar-color: color-mix(in srgb, var(--md-ink) 30%, transparent)
@@ -764,6 +767,33 @@ html[data-omarchy-theme] *::-webkit-scrollbar-thumb:hover {
 
 html[data-omarchy-theme] *::-webkit-scrollbar-corner {
   background: color-mix(in srgb, var(--md-ink) 12%, transparent);
+}
+
+html[data-omarchy-theme] .page-inner,
+html[data-omarchy-theme] .page-inner * {
+  scrollbar-color: color-mix(in srgb, #2b2b2b 30%, transparent)
+    color-mix(in srgb, #2b2b2b 12%, transparent);
+}
+
+html[data-omarchy-theme] .page-inner::-webkit-scrollbar,
+html[data-omarchy-theme] .page-inner *::-webkit-scrollbar {
+  background: color-mix(in srgb, #2b2b2b 12%, transparent);
+}
+
+html[data-omarchy-theme] .page-inner::-webkit-scrollbar-thumb,
+html[data-omarchy-theme] .page-inner *::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, #2b2b2b 30%, transparent);
+  border-radius: 999px;
+}
+
+html[data-omarchy-theme] .page-inner::-webkit-scrollbar-thumb:hover,
+html[data-omarchy-theme] .page-inner *::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, #2b2b2b 48%, transparent);
+}
+
+html[data-omarchy-theme] .page-inner::-webkit-scrollbar-corner,
+html[data-omarchy-theme] .page-inner *::-webkit-scrollbar-corner {
+  background: color-mix(in srgb, #2b2b2b 12%, transparent);
 }
 
 html[data-omarchy-theme] [class*="scrollbar-width:none"] {
