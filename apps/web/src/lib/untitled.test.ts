@@ -7,7 +7,8 @@ describe("untitledDocument", () => {
     const source = untitledDocument(new Date("2026-09-10T12:00:00.000Z"));
     expect(source).toContain('title: "Untitled"');
     expect(source).toContain("date: 2026-09-10");
-    expect(source).toContain("language: it");
+    expect(source).not.toMatch(/^language:/m);
+    expect(source).not.toMatch(/^lingua:/m);
     expect(source).toContain("version: 1");
     expect(source).toContain("size: A4");
     expect(source).toContain("orientation: portrait");

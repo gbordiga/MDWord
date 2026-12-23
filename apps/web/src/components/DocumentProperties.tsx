@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { AlertTriangle, ChevronDown, FileText, Frame, ListTree, PanelTop, Ruler, Tags, type LucideIcon } from "lucide-react";
 import { FONT_SCALES, matchFontScale, matchMarginPreset } from "@mdword/layout-engine";
 import { documentDate, documentTitle, documentTitleKey } from "@mdword/shared";
-import { listCustomFrontmatterKeys } from "@mdword/document-model";
+import { listCustomFrontmatterKeys, removeFrontmatterKey } from "@mdword/document-model";
 import { useApp } from "@/lib/store";
 import { FrontmatterEditor } from "./FrontmatterEditor";
 import { MarginEditor } from "./MarginEditor";
@@ -168,9 +168,21 @@ export function DocumentProperties({
           </Field>
           <Field label="Language">
             <input
+              data-testid={testIds ? "prop-language" : "fm-value-language"}
               className={fieldClass}
-              value={String(model.frontmatter[languageKey] ?? "it")}
-              onChange={(e) => patchFrontmatter({ [languageKey]: e.target.value })}
+              value={String(model.frontmatter[languageKey] ?? "")}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (!value.trim()) {
+                  if (model.frontmatter[languageKey] == null) return;
+                  const state = useApp.getState();
+                  state.replaceFrontmatterModel(
+                    removeFrontmatterKey(state.model, languageKey, state.workspace?.workspaceMdoc)
+                  );
+                  return;
+                }
+                patchFrontmatter({ [languageKey]: value });
+              }}
             />
           </Field>
         </div>

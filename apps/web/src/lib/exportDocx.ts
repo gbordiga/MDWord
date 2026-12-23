@@ -4,7 +4,7 @@ import type { DocxImageData } from "@mdword/renderer/docx";
 import {
   displayDocumentTitle,
   documentDate,
-  documentLanguage,
+  resolveDocumentLanguage,
   resolveExternalImagePath,
   suggestedDocxFileName
 } from "@mdword/shared";
@@ -128,7 +128,7 @@ export async function prepareDocxBytes(options: {
     subtitle: String(model.frontmatter.subtitle ?? model.frontmatter.sottotitolo ?? ""),
     author,
     date: documentDate(model.frontmatter),
-    language: documentLanguage(model.frontmatter),
+    language: resolveDocumentLanguage(model.frontmatter, model.ast),
     filename: path ?? "document.md",
     resolveImage,
     renderMermaid

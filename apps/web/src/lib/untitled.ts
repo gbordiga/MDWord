@@ -16,7 +16,6 @@ export function untitledDocument(now = new Date()): string {
   return `---
 title: "Untitled"
 date: ${date}
-language: it
 mdoc:
   version: ${NEW_DOCUMENT_MDOC.version ?? 1}
   page:
