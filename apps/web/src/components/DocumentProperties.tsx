@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { AlertTriangle, ChevronDown, FileText, Frame, ListTree, PanelTop, Ruler, Tags, type LucideIcon } from "lucide-react";
 import { FONT_SCALES, matchFontScale, matchMarginPreset } from "@mdword/layout-engine";
 import { documentDate, documentTitle, documentTitleKey } from "@mdword/shared";
-import { listCustomFrontmatterKeys, removeFrontmatterKey } from "@mdword/document-model";
+import { listCustomFrontmatterKeys } from "@mdword/document-model";
 import { useApp } from "@/lib/store";
 import { FrontmatterEditor } from "./FrontmatterEditor";
 import { MarginEditor } from "./MarginEditor";
@@ -82,6 +82,7 @@ export function DocumentProperties({
 }) {
   const model = useApp((s) => s.model);
   const patchFrontmatter = useApp((s) => s.patchFrontmatter);
+  const removeFrontmatterKey = useApp((s) => s.removeFrontmatterKey);
   const patchMdoc = useApp((s) => s.patchMdoc);
   const titleKey = documentTitleKey(model.frontmatter);
   const title = documentTitle(model.frontmatter, "");
@@ -175,10 +176,7 @@ export function DocumentProperties({
                 const value = e.target.value;
                 if (!value.trim()) {
                   if (model.frontmatter[languageKey] == null) return;
-                  const state = useApp.getState();
-                  state.replaceFrontmatterModel(
-                    removeFrontmatterKey(state.model, languageKey, state.workspace?.workspaceMdoc)
-                  );
+                  removeFrontmatterKey(languageKey);
                   return;
                 }
                 patchFrontmatter({ [languageKey]: value });
