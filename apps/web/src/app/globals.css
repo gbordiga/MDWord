@@ -149,7 +149,6 @@ body {
   width: 100%;
   padding: 0;
   overflow: hidden;
-  container-type: inline-size;
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }
@@ -165,21 +164,25 @@ body {
   margin-left: var(--titlebar-area-left, env(titlebar-area-x, 0px));
   padding-left: 8px;
   padding-right: 8px;
+  /* Query the usable drag width. The full title bar still includes the
+     Windows caption spacer and the macOS traffic-light inset. */
+  container-type: inline-size;
+  container-name: md-titlebar-drag;
   -webkit-app-region: drag;
   app-region: drag;
 }
 
 /* The palette, sidebar, and assistant buttons stay on the right. Below these
-   widths the wordmark and then Undo/Redo yield so those controls and a
+   usable widths the wordmark and then Undo/Redo yield so those controls and a
    document tab remain on screen. */
-@container (max-width: 27rem) {
+@container md-titlebar-drag (max-width: 27rem) {
   .md-titlebar-brand,
   .md-titlebar-brand-rule {
     display: none;
   }
 }
 
-@container (max-width: 22rem) {
+@container md-titlebar-drag (max-width: 22rem) {
   .md-titlebar-history {
     display: none;
   }
