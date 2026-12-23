@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelLeft, Redo2, Sparkles, Undo2 } from "lucide-react";
+import { Command, PanelLeft, Redo2, Sparkles, Undo2 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { assistantSupported } from "@/lib/assistant/store";
 import { DocumentTabBar } from "./DocumentTabBar";
@@ -64,20 +64,33 @@ export function DesktopTopBar() {
       className="md-titlebar md-ui-scale hidden min-w-0 w-full shrink-0 border-b border-[#e7e7e7] bg-[#f6f6f6] chrome-desktop:flex"
     >
       <div className="md-titlebar-drag">
-        <span className="shrink-0 text-[13px] font-semibold tracking-tight text-[#2b2b2b]">MDWord</span>
-        <span className="h-4 w-px shrink-0 bg-[#e7e7e7]" aria-hidden />
+        <span className="md-titlebar-brand shrink-0 text-[13px] font-semibold tracking-tight text-[#2b2b2b]">MDWord</span>
+        <span className="md-titlebar-brand-rule h-4 w-px shrink-0 bg-[#e7e7e7]" aria-hidden />
         <div className="flex shrink-0 items-center gap-0.5" data-testid="topbar-quick">
           <OpenFileMenu compact disabled={fileBusy && !openingFile} busy={openingFile} />
           <OpenProjectMenu compact disabled={fileBusy && !openingFolder} busy={openingFolder} />
-          <span className="mx-0.5 h-4 w-px shrink-0 bg-[#e7e7e7]" aria-hidden />
-          <QuickBtn title="Undo" shortcut="undo" testId="topbar-undo" disabled={!canUndo} onClick={() => useApp.getState().undoDocument()}>
-            <Undo2 size={14} />
-          </QuickBtn>
-          <QuickBtn title="Redo" shortcut="redo" testId="topbar-redo" disabled={!canRedo} onClick={() => useApp.getState().redoDocument()}>
-            <Redo2 size={14} />
-          </QuickBtn>
+          <span className="md-titlebar-history flex shrink-0 items-center gap-0.5">
+            <span className="mx-0.5 h-4 w-px shrink-0 bg-[#e7e7e7]" aria-hidden />
+            <QuickBtn title="Undo" shortcut="undo" testId="topbar-undo" disabled={!canUndo} onClick={() => useApp.getState().undoDocument()}>
+              <Undo2 size={14} />
+            </QuickBtn>
+            <QuickBtn title="Redo" shortcut="redo" testId="topbar-redo" disabled={!canRedo} onClick={() => useApp.getState().redoDocument()}>
+              <Redo2 size={14} />
+            </QuickBtn>
+          </span>
         </div>
         <DocumentTabBar />
+        <Tooltip label="Command palette" shortcut="palette">
+        <button
+          type="button"
+          data-testid="topbar-palette"
+          aria-label="Command palette"
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#404040] hover:bg-[#eeeeee]"
+          onClick={() => useApp.getState().setPalette(true)}
+        >
+          <Command size={14} />
+        </button>
+        </Tooltip>
         <Tooltip label="Toggle sidebar">
         <button
           type="button"
