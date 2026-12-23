@@ -6,13 +6,14 @@ import {
   composeWithYaml,
   openDocument,
   saveDocument,
+  removeFrontmatterKey as deleteFrontmatterKey,
   setFrontmatterValues,
   type DocumentModel
 } from "@mdword/document-model";
 import {
   displayDocumentTitle,
   documentDate,
-  documentLanguage,
+  resolveDocumentLanguage,
   forgetRecentFile,
   isMarkdownFileName,
   isNotAllowedError,
@@ -186,7 +187,7 @@ async function preparePrintHtml(state: Pick<AppState, "model" | "path">): Promis
       title: displayDocumentTitle(model.frontmatter, path),
       subtitle: String(model.frontmatter.subtitle ?? model.frontmatter.sottotitolo ?? ""),
       date: documentDate(model.frontmatter),
-      language: documentLanguage(model.frontmatter),
+      language: await resolveDocumentLanguage(model.frontmatter, model.ast),
       filename: path ?? "document.md",
       runningInBody: false,
       pagedScriptUrl: webPagedScriptUrl(host.platform)
@@ -301,6 +302,7 @@ export interface AppState {
   exportHtml: () => Promise<void>;
   patchMdoc: (mdoc: Mdoc) => void;
   patchFrontmatter: (patch: Record<string, unknown>) => void;
+  removeFrontmatterKey: (key: string) => void;
   replaceFrontmatterModel: (model: DocumentModel) => void;
   setZoom: (zoom: number) => void;
   setUiScale: (scale: number) => void;
@@ -1399,6 +1401,19 @@ export const useApp = create<AppState>((set, get) => {
         next.source,
         frontmatterUndoKind(patch)
       )
+    });
+  },
+  removeFrontmatterKey: (key) => {
+    flushVisualEdits();
+    flushSourceEdits();
+    const current = get().model;
+    const next = deleteFrontmatterKey(current, key, get().workspace?.workspaceMdoc);
+    if (next.source === current.source) return;
+    patchActiveTab({
+      model: next,
+      dirty: next.source !== get().lastSavedContent,
+      editGeneration: get().editGeneration + 1,
+      documentUndo: recordDocumentChange(get().documentUndo, current.source, next.source, "frontmatter")
     });
   },
   replaceFrontmatterModel: (model) => {

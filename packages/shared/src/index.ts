@@ -8,6 +8,7 @@ export * from "./host";
 export * from "./constants";
 export * from "./wikilink";
 export * from "./title";
+export * from "./language";
 export * from "./lineDiff";
 export * from "./changeHunks";
 export * from "./workspaceList";

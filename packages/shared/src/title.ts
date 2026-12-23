@@ -103,7 +103,7 @@ export function documentDate(
 
 const LANG_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
 
-/** Document language from `language` or Italian `lingua`. Empty when unset or invalid. */
+/** Document language from `language` or `lingua`. Empty when unset or invalid. */
 export function documentLanguage(
   frontmatter: Record<string, unknown> | null | undefined
 ): string {

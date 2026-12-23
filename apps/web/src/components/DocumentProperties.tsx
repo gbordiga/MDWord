@@ -82,6 +82,7 @@ export function DocumentProperties({
 }) {
   const model = useApp((s) => s.model);
   const patchFrontmatter = useApp((s) => s.patchFrontmatter);
+  const removeFrontmatterKey = useApp((s) => s.removeFrontmatterKey);
   const patchMdoc = useApp((s) => s.patchMdoc);
   const titleKey = documentTitleKey(model.frontmatter);
   const title = documentTitle(model.frontmatter, "");
@@ -168,9 +169,18 @@ export function DocumentProperties({
           </Field>
           <Field label="Language">
             <input
+              data-testid={testIds ? "prop-language" : "fm-value-language"}
               className={fieldClass}
-              value={String(model.frontmatter[languageKey] ?? "it")}
-              onChange={(e) => patchFrontmatter({ [languageKey]: e.target.value })}
+              value={String(model.frontmatter[languageKey] ?? "")}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (!value.trim()) {
+                  if (model.frontmatter[languageKey] == null) return;
+                  removeFrontmatterKey(languageKey);
+                  return;
+                }
+                patchFrontmatter({ [languageKey]: value });
+              }}
             />
           </Field>
         </div>

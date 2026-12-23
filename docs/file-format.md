@@ -40,6 +40,8 @@ Rules:
 
 Standard keys MDWord reads: `title`, `subtitle`, `authors` (or `author`), `date`, `language`, `tags`, `exports`, plus any other MyST frontmatter.
 
+`language` is optional. A new document omits it. Print and HTML export use `language` or `lingua` when present; otherwise they may infer a language from the body for the HTML `lang` attribute. Inference is not written into the file.
+
 ## mdoc
 
 See `docs/mdoc-schema.md` and `schemas/mdoc.schema.json`.

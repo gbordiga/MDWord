@@ -17,7 +17,7 @@ Instructions for coding agents working in this repository. Humans use `CONTRIBUT
 
 - The Markdown string is the source of truth. Save writes that string. Do not re-serialize the whole document to “clean it up”.
 - Do not invent a markup dialect. Prefer MyST. Unknown directives must survive a save.
-- Interface copy is English. The app shell is `<html lang="en">`. A document’s language comes from frontmatter (`language` or `lingua`) and is used for print HTML.
+- Interface copy is English. The app shell is `<html lang="en">`. A document’s language comes from frontmatter (`language` or `lingua`) and is used for print HTML. If that key is missing, print may infer a language from the body. Inference is not saved.
 - Do not log document bodies.
 - Do not push to `main`. Open a pull request from a branch.
 - Keep each pull request monothematic: one bug, one feature, or one refactor. Tests, fixtures, and docs required by that change stay in the same PR. An unrelated fix found along the way gets its own branch and pull request.
