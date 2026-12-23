@@ -48,4 +48,13 @@ describe("Omarchy theme boot", () => {
     expect(css).not.toContain(".bg-accent.text-white:disabled");
     expect(css).toContain(".bg-accent.text-white.disabled\\:bg-\\[\\#dedede\\]:disabled");
   });
+
+  it("paints window scrollbars from the Omarchy ink and keeps hidden strips hidden", () => {
+    const css = readFileSync(path.resolve(__dirname, "../app/omarchy-theme.css"), "utf8");
+    expect(css).toContain("html[data-omarchy-theme] * {\n  scrollbar-color: color-mix(in srgb, var(--md-ink) 30%, transparent)");
+    expect(css).toContain("color-mix(in srgb, var(--md-ink) 12%, transparent)");
+    expect(css).toContain("html[data-omarchy-theme] *::-webkit-scrollbar-thumb");
+    expect(css).toContain('html[data-omarchy-theme] [class*="scrollbar-width:none"]');
+    expect(css).toContain("scrollbar-width: none");
+  });
 });
