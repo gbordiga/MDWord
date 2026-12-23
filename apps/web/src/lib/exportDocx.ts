@@ -128,7 +128,7 @@ export async function prepareDocxBytes(options: {
     subtitle: String(model.frontmatter.subtitle ?? model.frontmatter.sottotitolo ?? ""),
     author,
     date: documentDate(model.frontmatter),
-    language: resolveDocumentLanguage(model.frontmatter, model.ast),
+    language: await resolveDocumentLanguage(model.frontmatter, model.ast),
     filename: path ?? "document.md",
     resolveImage,
     renderMermaid

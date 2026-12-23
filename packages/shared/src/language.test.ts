@@ -17,21 +17,21 @@ const PORTUGUESE =
   "O gestor deve verificar os documentos quando o processo muda. Este controle se aplica como regra para todas as unidades.";
 
 describe("detectLanguage", () => {
-  it("recognizes common document languages", () => {
-    expect(detectLanguage(ITALIAN)).toBe("it");
-    expect(detectLanguage(ITALIAN_ORDINARY)).toBe("it");
-    expect(detectLanguage(ENGLISH)).toBe("en");
-    expect(detectLanguage(FRENCH)).toBe("fr");
-    expect(detectLanguage(GERMAN)).toBe("de");
-    expect(detectLanguage(SPANISH)).toBe("es");
-    expect(detectLanguage(PORTUGUESE)).toBe("pt");
+  it("recognizes common document languages", async () => {
+    expect(await detectLanguage(ITALIAN)).toBe("it");
+    expect(await detectLanguage(ITALIAN_ORDINARY)).toBe("it");
+    expect(await detectLanguage(ENGLISH)).toBe("en");
+    expect(await detectLanguage(FRENCH)).toBe("fr");
+    expect(await detectLanguage(GERMAN)).toBe("de");
+    expect(await detectLanguage(SPANISH)).toBe("es");
+    expect(await detectLanguage(PORTUGUESE)).toBe("pt");
   });
 
-  it("stays empty for short or code-like samples", () => {
-    expect(detectLanguage("")).toBe("");
-    expect(detectLanguage("# ")).toBe("");
-    expect(detectLanguage("Hello MDWord")).toBe("");
-    expect(detectLanguage("const value = items.map((item) => item.id);")).toBe("");
+  it("stays empty for short or code-like samples", async () => {
+    expect(await detectLanguage("")).toBe("");
+    expect(await detectLanguage("# ")).toBe("");
+    expect(await detectLanguage("Hello MDWord")).toBe("");
+    expect(await detectLanguage("const value = items.map((item) => item.id);")).toBe("");
   });
 });
 
@@ -243,19 +243,19 @@ describe("documentPlainText", () => {
 });
 
 describe("resolveDocumentLanguage", () => {
-  it("prefers an explicit frontmatter tag", () => {
-    expect(resolveDocumentLanguage({ language: "it-IT" }, ENGLISH)).toBe("it-IT");
-    expect(resolveDocumentLanguage({ lingua: "de" }, ENGLISH)).toBe("de");
+  it("prefers an explicit frontmatter tag", async () => {
+    expect(await resolveDocumentLanguage({ language: "it-IT" }, ENGLISH)).toBe("it-IT");
+    expect(await resolveDocumentLanguage({ lingua: "de" }, ENGLISH)).toBe("de");
   });
 
-  it("falls back to the body when the file has no language", () => {
-    expect(resolveDocumentLanguage({}, ITALIAN)).toBe("it");
-    expect(resolveDocumentLanguage({ title: "Untitled" }, "Hello")).toBe("");
+  it("falls back to the body when the file has no language", async () => {
+    expect(await resolveDocumentLanguage({}, ITALIAN)).toBe("it");
+    expect(await resolveDocumentLanguage({ title: "Untitled" }, "Hello")).toBe("");
   });
 
-  it("uses Italian captions and titles when they are the visible prose", () => {
+  it("uses Italian captions and titles when they are the visible prose", async () => {
     expect(
-      resolveDocumentLanguage(
+      await resolveDocumentLanguage(
         {},
         {
           type: "root",
@@ -295,11 +295,11 @@ describe("resolveDocumentLanguage", () => {
     ).toBe("it");
   });
 
-  it("ignores English diagram source when the prose is Italian", () => {
+  it("ignores English diagram source when the prose is Italian", async () => {
     const english =
       "The procedure describes how the quality manager reviews the documents and records nonconformities. This check applies to every process in the system.";
     expect(
-      resolveDocumentLanguage(
+      await resolveDocumentLanguage(
         {},
         {
           type: "root",

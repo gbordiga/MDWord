@@ -1,7 +1,28 @@
-import { eld } from "eld/medium";
 import type { GenericNode } from "./constants";
 import { isMystCalloutKind, MYST_TABLE_DIRECTIVES } from "./mystRegistry";
 import { documentLanguage } from "./title";
+
+type EldDetector = {
+  detect: (text: string) => {
+    language: string;
+    isReliable: () => boolean;
+  };
+};
+
+let eldLoading: Promise<EldDetector> | null = null;
+
+/** Load the medium ELD database only when a print or export actually infers a language. */
+function loadEld(): Promise<EldDetector> {
+  if (!eldLoading) {
+    eldLoading = import("eld/medium")
+      .then((mod) => mod.eld)
+      .catch((error: unknown) => {
+        eldLoading = null;
+        throw error;
+      });
+  }
+  return eldLoading;
+}
 
 const SKIP_TYPES = new Set(["code", "inlineCode", "math", "inlineMath", "html", "yaml", "mermaid"]);
 const NON_PROSE_DIRECTIVES = new Set([
@@ -112,11 +133,12 @@ export function documentPlainText(ast: GenericNode | null | undefined): string {
 
 /**
  * Best-effort ISO 639-1 tag from prose, using ELD. Empty when the sample is
- * too short or the detector is not reliable.
+ * too short or the detector is not reliable. The detector loads on first use.
  */
-export function detectLanguage(text: string): string {
+export async function detectLanguage(text: string): Promise<string> {
   const sample = text.trim();
   if (letterCount(sample) < MIN_LETTERS) return "";
+  const eld = await loadEld();
   const result = eld.detect(sample);
   if (!result.language || !result.isReliable()) return "";
   return result.language;
@@ -125,12 +147,12 @@ export function detectLanguage(text: string): string {
 /**
  * Language for print and export. An explicit `language` / `lingua` wins.
  * Otherwise the body may supply a detected tag. Detection is never written
- * back to the file.
+ * back to the file. ELD loads only when inference runs.
  */
-export function resolveDocumentLanguage(
+export async function resolveDocumentLanguage(
   frontmatter: Record<string, unknown> | null | undefined,
   astOrText?: GenericNode | string | null
-): string {
+): Promise<string> {
   const declared = documentLanguage(frontmatter);
   if (declared) return declared;
   const sample = typeof astOrText === "string" ? astOrText : documentPlainText(astOrText);

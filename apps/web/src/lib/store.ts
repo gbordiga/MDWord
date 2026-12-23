@@ -187,7 +187,7 @@ async function preparePrintHtml(state: Pick<AppState, "model" | "path">): Promis
       title: displayDocumentTitle(model.frontmatter, path),
       subtitle: String(model.frontmatter.subtitle ?? model.frontmatter.sottotitolo ?? ""),
       date: documentDate(model.frontmatter),
-      language: resolveDocumentLanguage(model.frontmatter, model.ast),
+      language: await resolveDocumentLanguage(model.frontmatter, model.ast),
       filename: path ?? "document.md",
       runningInBody: false,
       pagedScriptUrl: webPagedScriptUrl(host.platform)
