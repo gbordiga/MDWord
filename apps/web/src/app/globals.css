@@ -149,6 +149,7 @@ body {
   width: 100%;
   padding: 0;
   overflow: hidden;
+  container-type: inline-size;
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }
@@ -166,6 +167,22 @@ body {
   padding-right: 8px;
   -webkit-app-region: drag;
   app-region: drag;
+}
+
+/* The palette, sidebar, and assistant buttons stay on the right. Below these
+   widths the wordmark and then Undo/Redo yield so those controls and a
+   document tab remain on screen. */
+@container (max-width: 27rem) {
+  .md-titlebar-brand,
+  .md-titlebar-brand-rule {
+    display: none;
+  }
+}
+
+@container (max-width: 22rem) {
+  .md-titlebar-history {
+    display: none;
+  }
 }
 
 /* On Omarchy the compositor title bar, dock, and Super+M own minimize, maximize,
