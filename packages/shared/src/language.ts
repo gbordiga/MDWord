@@ -27,10 +27,48 @@ function directiveText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+/** Code units matched by JavaScript `\s`. Same set as the GFM cell scan. */
+function isJsWhitespace(code: number): boolean {
+  return (
+    code === 9 ||
+    code === 10 ||
+    code === 11 ||
+    code === 12 ||
+    code === 13 ||
+    code === 32 ||
+    code === 0xa0 ||
+    code === 0x1680 ||
+    (code >= 0x2000 && code <= 0x200a) ||
+    code === 0x2028 ||
+    code === 0x2029 ||
+    code === 0x202f ||
+    code === 0x205f ||
+    code === 0x3000 ||
+    code === 0xfeff
+  );
+}
+
+/**
+ * True when a line start, after optional whitespace, is a fence or directive opener.
+ * A regex such as `/(^|\n)\s*(```|:::)/` is polynomial on long newline runs.
+ */
+function holdsFencedOrDirectiveSource(value: string): boolean {
+  const length = value.length;
+  let index = 0;
+  while (index < length) {
+    while (index < length && isJsWhitespace(value.charCodeAt(index))) index += 1;
+    if (value.startsWith("```", index) || value.startsWith(":::", index)) return true;
+    const newline = value.indexOf("\n", index);
+    if (newline < 0) return false;
+    index = newline + 1;
+  }
+  return false;
+}
+
 /** Figure `value` is a caption unless it still holds fenced diagram or code source. */
 function isVisibleFigureCaption(value: string): boolean {
   if (!value) return false;
-  if (/(^|\n)\s*(```|:::)/.test(value)) return false;
+  if (holdsFencedOrDirectiveSource(value)) return false;
   if (value.startsWith("![")) return false;
   return true;
 }

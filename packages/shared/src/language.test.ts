@@ -194,6 +194,52 @@ describe("documentPlainText", () => {
     expect(text).not.toContain("quality manager");
     expect(text).not.toContain("A-->B");
   });
+
+  it("keeps a figure caption with a long newline run, quickly", () => {
+    const started = Date.now();
+    // Interior newlines survive trim. Repeated newlines are the shape CodeQL flagged.
+    const caption = `Schema della pompa di processo.${"\n".repeat(100_000)}Fine.`;
+    const text = documentPlainText({
+      type: "root",
+      children: [
+        {
+          type: "mystDirective",
+          name: "figure",
+          value: caption,
+          children: [{ type: "image", url: "./images/pump.png" }]
+        }
+      ]
+    });
+    expect(text).toContain("Schema della pompa di processo.");
+    expect(text).toContain("Fine.");
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
+  it("still skips fenced figure source after a long newline run", () => {
+    const started = Date.now();
+    const english =
+      "The procedure describes how the quality manager reviews the documents and records nonconformities.";
+    const text = documentPlainText({
+      type: "root",
+      children: [
+        {
+          type: "mystDirective",
+          name: "figure",
+          value: `${"\n".repeat(1_000)}\`\`\`mermaid\ngraph TD\n  A-->B\n\`\`\`${"\n".repeat(100_000)}\n${english}`,
+          children: [
+            {
+              type: "paragraph",
+              children: [{ type: "text", value: "Schema della pompa di processo." }]
+            }
+          ]
+        }
+      ]
+    });
+    expect(text).toContain("Schema della pompa di processo.");
+    expect(text).not.toContain("quality manager");
+    expect(text).not.toContain("A-->B");
+    expect(Date.now() - started).toBeLessThan(500);
+  });
 });
 
 describe("resolveDocumentLanguage", () => {
