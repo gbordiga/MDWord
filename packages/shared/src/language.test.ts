@@ -101,6 +101,99 @@ describe("documentPlainText", () => {
     });
     expect(text).toContain("Keep this warning.");
   });
+
+  it("keeps figure captions from directive value", () => {
+    const text = documentPlainText({
+      type: "root",
+      children: [
+        {
+          type: "mystDirective",
+          name: "figure",
+          args: "./images/pump.png",
+          value: "Schema della pompa di processo.",
+          children: [{ type: "image", url: "./images/pump.png" }]
+        }
+      ]
+    });
+    expect(text).toContain("Schema della pompa di processo.");
+    expect(text).not.toContain("pump.png");
+  });
+
+  it("keeps table captions from directive args", () => {
+    const text = documentPlainText({
+      type: "root",
+      children: [
+        {
+          type: "mystDirective",
+          name: "table",
+          args: "Riepilogo dei registri di qualità.",
+          value: "| Voce | Valore |\n| --- | --- |\n| A | 1 |",
+          children: [
+            {
+              type: "table",
+              children: [
+                {
+                  type: "tableRow",
+                  children: [{ type: "tableCell", children: [{ type: "text", value: "A" }] }]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    });
+    expect(text).toContain("Riepilogo dei registri di qualità.");
+    expect(text).not.toContain("| --- |");
+  });
+
+  it("keeps callout titles from directive args", () => {
+    const text = documentPlainText({
+      type: "root",
+      children: [
+        {
+          type: "mystDirective",
+          name: "warning",
+          args: "Chiudere la valvola di scarico.",
+          children: [
+            { type: "paragraph", children: [{ type: "text", value: "Il turno è finito." }] }
+          ]
+        }
+      ]
+    });
+    expect(text).toContain("Chiudere la valvola di scarico.");
+    expect(text).toContain("Il turno è finito.");
+  });
+
+  it("keeps a mermaid figure caption without the diagram source", () => {
+    const english =
+      "The procedure describes how the quality manager reviews the documents and records nonconformities.";
+    const text = documentPlainText({
+      type: "root",
+      children: [
+        {
+          type: "mystDirective",
+          name: "figure",
+          value: `\`\`\`mermaid\ngraph TD\n  A-->B\n\`\`\`\n\n${english}`,
+          children: [
+            {
+              type: "container",
+              kind: "figure",
+              children: [
+                { type: "code", lang: "mermaid", value: `graph TD\n  A-->B\n${english}` },
+                {
+                  type: "paragraph",
+                  children: [{ type: "text", value: "Schema della pompa di processo." }]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    });
+    expect(text).toContain("Schema della pompa di processo.");
+    expect(text).not.toContain("quality manager");
+    expect(text).not.toContain("A-->B");
+  });
 });
 
 describe("resolveDocumentLanguage", () => {
@@ -112,6 +205,48 @@ describe("resolveDocumentLanguage", () => {
   it("falls back to the body when the file has no language", () => {
     expect(resolveDocumentLanguage({}, ITALIAN)).toBe("it");
     expect(resolveDocumentLanguage({ title: "Untitled" }, "Hello")).toBe("");
+  });
+
+  it("uses Italian captions and titles when they are the visible prose", () => {
+    expect(
+      resolveDocumentLanguage(
+        {},
+        {
+          type: "root",
+          children: [
+            {
+              type: "mystDirective",
+              name: "figure",
+              args: "./images/pump.png",
+              value: ITALIAN,
+              children: [{ type: "image", url: "./images/pump.png" }]
+            },
+            {
+              type: "mystDirective",
+              name: "table",
+              args: ITALIAN_ORDINARY,
+              children: [
+                {
+                  type: "table",
+                  children: [
+                    {
+                      type: "tableRow",
+                      children: [{ type: "tableCell", children: [{ type: "text", value: "A" }] }]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              type: "mystDirective",
+              name: "note",
+              args: "Attenzione al controllo qualità.",
+              children: [{ type: "paragraph", children: [{ type: "text", value: "Vedi allegato." }] }]
+            }
+          ]
+        }
+      )
+    ).toBe("it");
   });
 
   it("ignores English diagram source when the prose is Italian", () => {

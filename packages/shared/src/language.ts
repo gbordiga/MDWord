@@ -1,6 +1,6 @@
 import { eld } from "eld/medium";
 import type { GenericNode } from "./constants";
-import { isMystCalloutKind } from "./mystRegistry";
+import { isMystCalloutKind, MYST_TABLE_DIRECTIVES } from "./mystRegistry";
 import { documentLanguage } from "./title";
 
 const SKIP_TYPES = new Set(["code", "inlineCode", "math", "inlineMath", "html", "yaml", "mermaid"]);
@@ -16,10 +16,39 @@ const NON_PROSE_DIRECTIVES = new Set([
   "contents",
   "page-break"
 ]);
+const FIGURE_DIRECTIVES = new Set(["figure", "image"]);
 const MIN_LETTERS = 32;
 
 function letterCount(text: string): number {
   return (text.match(/\p{L}/gu) ?? []).length;
+}
+
+function directiveText(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** Figure `value` is a caption unless it still holds fenced diagram or code source. */
+function isVisibleFigureCaption(value: string): boolean {
+  if (!value) return false;
+  if (/(^|\n)\s*(```|:::)/.test(value)) return false;
+  if (value.startsWith("![")) return false;
+  return true;
+}
+
+function collectDirectiveProse(node: GenericNode, name: string, into: string[]): void {
+  const args = directiveText(node.args);
+  if (args && (isMystCalloutKind(name) || MYST_TABLE_DIRECTIVES.has(name))) {
+    into.push(args);
+  }
+  const value = directiveText(node.value);
+  if (!value) return;
+  if (isMystCalloutKind(name) && !node.children?.length) {
+    into.push(value);
+    return;
+  }
+  if (FIGURE_DIRECTIVES.has(name) && isVisibleFigureCaption(value)) {
+    into.push(value);
+  }
 }
 
 function collectPlainText(node: GenericNode, into: string[]): void {
@@ -27,20 +56,15 @@ function collectPlainText(node: GenericNode, into: string[]): void {
   if (node.type === "mystDirective") {
     const name = String(node.name ?? "").toLowerCase();
     if (NON_PROSE_DIRECTIVES.has(name)) return;
-    if (node.children?.length) {
-      for (const child of node.children) collectPlainText(child, into);
-      return;
-    }
-    if (isMystCalloutKind(name) && typeof node.value === "string" && node.value) {
-      into.push(node.value);
-    }
+    collectDirectiveProse(node, name, into);
+    for (const child of node.children ?? []) collectPlainText(child, into);
     return;
   }
   if (typeof node.value === "string" && node.value) into.push(node.value);
   for (const child of node.children ?? []) collectPlainText(child, into);
 }
 
-/** Visible prose from a document AST, without code, math, or raw HTML. */
+/** Visible prose from a document AST, including captions and titles, without code, math, or raw HTML. */
 export function documentPlainText(ast: GenericNode | null | undefined): string {
   if (!ast) return "";
   const parts: string[] = [];
