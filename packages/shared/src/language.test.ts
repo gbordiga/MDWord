@@ -3,6 +3,8 @@ import { detectLanguage, documentPlainText, resolveDocumentLanguage } from "./la
 
 const ITALIAN =
   "La procedura descrive come il responsabile della qualità verifica i documenti e registra le non conformità. Questo controllo si applica a tutti i processi del sistema.";
+const ITALIAN_ORDINARY =
+  "Il responsabile verifica i documenti e registra le non conformità. La procedura si applica a tutti i processi del sistema di qualità.";
 const ENGLISH =
   "The procedure describes how the quality manager reviews the documents and records nonconformities. This check applies to every process in the system.";
 const FRENCH =
@@ -11,14 +13,18 @@ const GERMAN =
   "Das Verfahren beschreibt, wie der Qualitätsmanager die Dokumente prüft und Abweichungen erfasst. Diese Prüfung gilt für alle Prozesse des Systems.";
 const SPANISH =
   "El procedimiento describe cómo el responsable de calidad verifica los documentos y registra las no conformidades. Este control se aplica a todos los procesos del sistema.";
+const PORTUGUESE =
+  "O gestor deve verificar os documentos quando o processo muda. Este controle se aplica como regra para todas as unidades.";
 
 describe("detectLanguage", () => {
   it("recognizes common document languages", () => {
     expect(detectLanguage(ITALIAN)).toBe("it");
+    expect(detectLanguage(ITALIAN_ORDINARY)).toBe("it");
     expect(detectLanguage(ENGLISH)).toBe("en");
     expect(detectLanguage(FRENCH)).toBe("fr");
     expect(detectLanguage(GERMAN)).toBe("de");
     expect(detectLanguage(SPANISH)).toBe("es");
+    expect(detectLanguage(PORTUGUESE)).toBe("pt");
   });
 
   it("stays empty for short or code-like samples", () => {
@@ -43,6 +49,58 @@ describe("documentPlainText", () => {
     expect(text).not.toContain("secret_token");
     expect(text).not.toContain("alsoHidden");
   });
+
+  it("drops MyST code, math, and mermaid directive source", () => {
+    const english =
+      "The procedure describes how the quality manager reviews the documents and records nonconformities.";
+    const text = documentPlainText({
+      type: "root",
+      children: [
+        { type: "paragraph", children: [{ type: "text", value: "Visible sentence." }] },
+        {
+          type: "mystDirective",
+          name: "code",
+          value: english,
+          children: [{ type: "code", lang: "python", value: english }]
+        },
+        {
+          type: "mystDirective",
+          name: "math",
+          value: "E = mc^2",
+          children: [{ type: "math", value: "E = mc^2" }]
+        },
+        {
+          type: "mystDirective",
+          name: "mermaid",
+          value: english,
+          children: [{ type: "mermaid", value: english }]
+        }
+      ]
+    });
+    expect(text).toContain("Visible sentence.");
+    expect(text).not.toContain("quality manager");
+    expect(text).not.toContain("mc^2");
+  });
+
+  it("keeps callout prose", () => {
+    const text = documentPlainText({
+      type: "root",
+      children: [
+        {
+          type: "mystDirective",
+          name: "note",
+          value: "Keep this warning.",
+          children: [
+            {
+              type: "admonition",
+              children: [{ type: "paragraph", children: [{ type: "text", value: "Keep this warning." }] }]
+            }
+          ]
+        }
+      ]
+    });
+    expect(text).toContain("Keep this warning.");
+  });
 });
 
 describe("resolveDocumentLanguage", () => {
@@ -54,5 +112,27 @@ describe("resolveDocumentLanguage", () => {
   it("falls back to the body when the file has no language", () => {
     expect(resolveDocumentLanguage({}, ITALIAN)).toBe("it");
     expect(resolveDocumentLanguage({ title: "Untitled" }, "Hello")).toBe("");
+  });
+
+  it("ignores English diagram source when the prose is Italian", () => {
+    const english =
+      "The procedure describes how the quality manager reviews the documents and records nonconformities. This check applies to every process in the system.";
+    expect(
+      resolveDocumentLanguage(
+        {},
+        {
+          type: "root",
+          children: [
+            { type: "paragraph", children: [{ type: "text", value: ITALIAN_ORDINARY }] },
+            {
+              type: "mystDirective",
+              name: "mermaid",
+              value: `${english} ${english}`,
+              children: [{ type: "mermaid", value: `${english} ${english}` }]
+            }
+          ]
+        }
+      )
+    ).toBe("it");
   });
 });
