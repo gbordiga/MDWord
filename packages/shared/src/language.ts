@@ -161,19 +161,53 @@ function visibleImageAlt(node: GenericNode): string {
   return alt;
 }
 
+function findFigureImage(node: GenericNode): GenericNode | undefined {
+  if (node.type === "image" || node.type === "imageReference") return node;
+  for (const child of node.children ?? []) {
+    const found = findFigureImage(child);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function directiveOptions(node: GenericNode): Record<string, unknown> {
+  const options = node.options;
+  return options && typeof options === "object" ? (options as Record<string, unknown>) : {};
+}
+
+/**
+ * Print and export use `image.alt ?? options.alt`. Parsed `{image}` / figure
+ * directives keep `:alt:` on `options.alt`, and a figure with no child image
+ * stores the caption only there.
+ */
+function visibleFigureDirectiveAlt(node: GenericNode): string {
+  const image = findFigureImage(node);
+  if (image && image.alt != null) return "";
+  const options = directiveOptions(node);
+  const alt = image ? options.alt : (node.alt ?? options.alt);
+  return visibleImageAlt({
+    type: "image",
+    alt,
+    url: image ? (image.url ?? image.urlSource ?? image.src) : (node.args ?? node.url ?? node.src)
+  });
+}
+
 function collectDirectiveProse(node: GenericNode, name: string, into: string[]): void {
   const args = directiveText(node.args);
   if (args && (isMystCalloutKind(name) || MYST_TABLE_DIRECTIVES.has(name))) {
     into.push(args);
   }
   const value = directiveText(node.value);
-  if (!value) return;
-  if (isMystCalloutKind(name) && !node.children?.length) {
-    into.push(value);
-    return;
+  if (value) {
+    if (isMystCalloutKind(name) && !node.children?.length) {
+      into.push(value);
+    } else if (FIGURE_DIRECTIVES.has(name) && isVisibleFigureCaption(value)) {
+      into.push(value);
+    }
   }
-  if (FIGURE_DIRECTIVES.has(name) && isVisibleFigureCaption(value)) {
-    into.push(value);
+  if (FIGURE_DIRECTIVES.has(name)) {
+    const caption = visibleFigureDirectiveAlt(node);
+    if (caption) into.push(caption);
   }
 }
 

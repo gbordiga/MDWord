@@ -119,6 +119,67 @@ describe("documentPlainText", () => {
     expect(text).not.toContain("pump.png");
   });
 
+  it("keeps a figure or image caption that lives only on options.alt", () => {
+    const text = documentPlainText({
+      type: "root",
+      children: [
+        {
+          type: "mystDirective",
+          name: "image",
+          args: "./images/pump.png",
+          options: { alt: "Schema della pompa di processo." },
+          children: [{ type: "image", url: "./images/pump.png" }]
+        },
+        {
+          type: "mystDirective",
+          name: "figure",
+          options: { alt: "Dettaglio della valvola di scarico." },
+          children: [{ type: "container", kind: "figure", children: [] }]
+        },
+        {
+          type: "mystDirective",
+          name: "figure",
+          args: "./images/pump.png",
+          options: { alt: "pump.png" },
+          children: [{ type: "image", url: "./images/pump.png" }]
+        },
+        {
+          type: "mystDirective",
+          name: "image",
+          args: "./images/empty.png",
+          options: { alt: "" }
+        },
+        {
+          type: "mystDirective",
+          name: "image",
+          args: "./images/path.png",
+          options: { alt: "./images/path.png" }
+        },
+        {
+          type: "mystDirective",
+          name: "figure",
+          args: "https://cdn.example.com/a.png",
+          options: { alt: "https://cdn.example.com/a.png" }
+        },
+        {
+          type: "mystDirective",
+          name: "figure",
+          options: {
+            alt: "```mermaid\ngraph TD\n  A-->B\n```\nThe procedure describes how the quality manager reviews the documents."
+          },
+          children: [{ type: "container", kind: "figure", children: [] }]
+        }
+      ]
+    });
+    expect(text).toContain("Schema della pompa di processo.");
+    expect(text).toContain("Dettaglio della valvola di scarico.");
+    expect(text).not.toContain("pump.png");
+    expect(text).not.toContain("./images/path.png");
+    expect(text).not.toContain("https://cdn.example.com/a.png");
+    expect(text).not.toContain("quality manager");
+    expect(text).not.toContain("A-->B");
+  });
+
   it("keeps image and imageReference alt captions and drops filenames and URLs", () => {
     const text = documentPlainText({
       type: "root",
@@ -385,6 +446,38 @@ describe("resolveDocumentLanguage", () => {
             },
             { type: "image", url: "./images/photo.png", alt: "photo.png" },
             { type: "image", url: "https://cdn.example.com/en.png", alt: "https://cdn.example.com/en.png" }
+          ]
+        }
+      )
+    ).toBe("it");
+  });
+
+  it("uses Italian figure :alt: text when that is the only substantial prose", async () => {
+    expect(
+      await resolveDocumentLanguage(
+        {},
+        {
+          type: "root",
+          children: [
+            {
+              type: "mystDirective",
+              name: "image",
+              args: "./images/pump.png",
+              options: { alt: ITALIAN },
+              children: [{ type: "image", url: "./images/pump.png" }]
+            },
+            {
+              type: "mystDirective",
+              name: "figure",
+              options: { alt: ITALIAN_ORDINARY },
+              children: [{ type: "container", kind: "figure", children: [] }]
+            },
+            {
+              type: "mystDirective",
+              name: "figure",
+              args: "./images/photo.png",
+              options: { alt: "photo.png" }
+            }
           ]
         }
       )
