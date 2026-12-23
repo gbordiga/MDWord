@@ -100,6 +100,67 @@ function isVisibleFigureCaption(value: string): boolean {
   return true;
 }
 
+function hasWhitespace(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    if (isJsWhitespace(value.charCodeAt(index))) return true;
+  }
+  return false;
+}
+
+function startsWithIgnoreCase(value: string, prefix: string): boolean {
+  if (value.length < prefix.length) return false;
+  for (let index = 0; index < prefix.length; index += 1) {
+    const code = value.charCodeAt(index);
+    const lower = code >= 65 && code <= 90 ? code + 32 : code;
+    if (lower !== prefix.charCodeAt(index)) return false;
+  }
+  return true;
+}
+
+function isAsciiAlphanumeric(code: number): boolean {
+  return (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+}
+
+/** True when the whole alt string is a URL, path, or filename rather than caption prose. */
+function isUrlPathOrFilename(value: string): boolean {
+  if (hasWhitespace(value)) return false;
+  if (
+    startsWithIgnoreCase(value, "http://") ||
+    startsWithIgnoreCase(value, "https://") ||
+    startsWithIgnoreCase(value, "blob:") ||
+    startsWithIgnoreCase(value, "data:") ||
+    startsWithIgnoreCase(value, "file:") ||
+    startsWithIgnoreCase(value, "mailto:")
+  ) {
+    return true;
+  }
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code === 47 || code === 92) return true;
+    if (code === 58 && value.charCodeAt(index + 1) === 47 && value.charCodeAt(index + 2) === 47) {
+      return true;
+    }
+  }
+  const dot = value.lastIndexOf(".");
+  if (dot <= 0 || dot === value.length - 1) return false;
+  const extLength = value.length - dot - 1;
+  if (extLength > 8) return false;
+  for (let index = dot + 1; index < value.length; index += 1) {
+    if (!isAsciiAlphanumeric(value.charCodeAt(index))) return false;
+  }
+  return true;
+}
+
+/** Default figures store the visible caption on `image.alt` / `imageReference.alt`. */
+function visibleImageAlt(node: GenericNode): string {
+  const alt = directiveText(node.alt);
+  if (!isVisibleFigureCaption(alt)) return "";
+  if (isUrlPathOrFilename(alt)) return "";
+  const url = directiveText(node.url ?? node.urlSource ?? node.src);
+  if (url && alt === url) return "";
+  return alt;
+}
+
 function collectDirectiveProse(node: GenericNode, name: string, into: string[]): void {
   const args = directiveText(node.args);
   if (args && (isMystCalloutKind(name) || MYST_TABLE_DIRECTIVES.has(name))) {
@@ -118,6 +179,11 @@ function collectDirectiveProse(node: GenericNode, name: string, into: string[]):
 
 function collectPlainText(node: GenericNode, into: string[]): void {
   if (SKIP_TYPES.has(node.type)) return;
+  if (node.type === "image" || node.type === "imageReference") {
+    const caption = visibleImageAlt(node);
+    if (caption) into.push(caption);
+    return;
+  }
   if (node.type === "mystDirective") {
     const name = String(node.name ?? "").toLowerCase();
     if (NON_PROSE_DIRECTIVES.has(name)) return;

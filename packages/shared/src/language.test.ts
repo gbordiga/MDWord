@@ -119,6 +119,66 @@ describe("documentPlainText", () => {
     expect(text).not.toContain("pump.png");
   });
 
+  it("keeps image and imageReference alt captions and drops filenames and URLs", () => {
+    const text = documentPlainText({
+      type: "root",
+      children: [
+        { type: "image", url: "./images/pump.png", alt: "Schema della pompa di processo." },
+        {
+          type: "imageReference",
+          identifier: "img-x",
+          label: "img-x",
+          alt: "Dettaglio della valvola di scarico."
+        },
+        { type: "image", url: "./images/pump.png", alt: "pump.png" },
+        { type: "image", url: "https://cdn.example.com/a.png", alt: "https://cdn.example.com/a.png" },
+        { type: "image", url: "./images/empty.png", alt: "" },
+        { type: "image", url: "./images/path.png", alt: "./images/path.png" },
+        {
+          type: "mystDirective",
+          name: "figure",
+          value: "![Schema della pompa][img-x]",
+          children: [
+            {
+              type: "container",
+              kind: "figure",
+              children: [
+                {
+                  type: "image",
+                  url: "data:image/png;base64,AAAA",
+                  alt: "Schema della pompa dopo il collaudo."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    });
+    expect(text).toContain("Schema della pompa di processo.");
+    expect(text).toContain("Dettaglio della valvola di scarico.");
+    expect(text).toContain("Schema della pompa dopo il collaudo.");
+    expect(text).not.toContain("pump.png");
+    expect(text).not.toContain("https://cdn.example.com/a.png");
+    expect(text).not.toContain("./images/path.png");
+    expect(text).not.toContain("![Schema della pompa]");
+  });
+
+  it("skips fenced source left in an image alt", () => {
+    const english =
+      "The procedure describes how the quality manager reviews the documents and records nonconformities.";
+    const text = documentPlainText({
+      type: "root",
+      children: [
+        { type: "paragraph", children: [{ type: "text", value: "Visible sentence." }] },
+        { type: "image", url: "./images/diagram.png", alt: `\`\`\`mermaid\ngraph TD\n  A-->B\n\`\`\`\n${english}` },
+        { type: "imageReference", identifier: "img-x", alt: `~~~\n${english}\n~~~` }
+      ]
+    });
+    expect(text).toContain("Visible sentence.");
+    expect(text).not.toContain("quality manager");
+    expect(text).not.toContain("A-->B");
+  });
+
   it("keeps table captions from directive args", () => {
     const text = documentPlainText({
       type: "root",
@@ -295,6 +355,40 @@ describe("resolveDocumentLanguage", () => {
   it("falls back to the body when the file has no language", async () => {
     expect(await resolveDocumentLanguage({}, ITALIAN)).toBe("it");
     expect(await resolveDocumentLanguage({ title: "Untitled" }, "Hello")).toBe("");
+  });
+
+  it("uses Italian image alt captions when they are the only substantial prose", async () => {
+    expect(
+      await resolveDocumentLanguage(
+        {},
+        {
+          type: "root",
+          children: [
+            { type: "image", url: "./images/pump.png", alt: ITALIAN },
+            {
+              type: "imageReference",
+              identifier: "img-valve",
+              label: "img-valve",
+              alt: ITALIAN_ORDINARY
+            },
+            {
+              type: "mystDirective",
+              name: "figure",
+              value: "![pompa][img-pump]",
+              children: [
+                {
+                  type: "container",
+                  kind: "figure",
+                  children: [{ type: "image", url: "data:image/png;base64,AAAA", alt: ITALIAN }]
+                }
+              ]
+            },
+            { type: "image", url: "./images/photo.png", alt: "photo.png" },
+            { type: "image", url: "https://cdn.example.com/en.png", alt: "https://cdn.example.com/en.png" }
+          ]
+        }
+      )
+    ).toBe("it");
   });
 
   it("uses Italian captions and titles when they are the visible prose", async () => {
