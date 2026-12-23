@@ -71,14 +71,20 @@ function isJsWhitespace(code: number): boolean {
 
 /**
  * True when a line start, after optional whitespace, is a fence or directive opener.
- * A regex such as `/(^|\n)\s*(```|:::)/` is polynomial on long newline runs.
+ * A regex such as `/(^|\n)\s*(```|~~~|:::)/` is polynomial on long newline runs.
  */
 function holdsFencedOrDirectiveSource(value: string): boolean {
   const length = value.length;
   let index = 0;
   while (index < length) {
     while (index < length && isJsWhitespace(value.charCodeAt(index))) index += 1;
-    if (value.startsWith("```", index) || value.startsWith(":::", index)) return true;
+    if (
+      value.startsWith("```", index) ||
+      value.startsWith("~~~", index) ||
+      value.startsWith(":::", index)
+    ) {
+      return true;
+    }
     const newline = value.indexOf("\n", index);
     if (newline < 0) return false;
     index = newline + 1;

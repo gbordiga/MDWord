@@ -195,6 +195,50 @@ describe("documentPlainText", () => {
     expect(text).not.toContain("A-->B");
   });
 
+  it("skips a tilde-fenced diagram or code block left in a figure value", () => {
+    const english =
+      "The procedure describes how the quality manager reviews the documents and records nonconformities.";
+    const diagram = documentPlainText({
+      type: "root",
+      children: [
+        {
+          type: "mystDirective",
+          name: "figure",
+          value: `  ~~~mermaid\ngraph TD\n  A-->B\n~~~\n\n${english}`,
+          children: [
+            {
+              type: "paragraph",
+              children: [{ type: "text", value: "Schema della pompa di processo." }]
+            }
+          ]
+        }
+      ]
+    });
+    expect(diagram).toContain("Schema della pompa di processo.");
+    expect(diagram).not.toContain("quality manager");
+    expect(diagram).not.toContain("A-->B");
+
+    const code = documentPlainText({
+      type: "root",
+      children: [
+        {
+          type: "mystDirective",
+          name: "figure",
+          value: `~~~python\n${english}\nprint("ok")\n~~~`,
+          children: [
+            {
+              type: "paragraph",
+              children: [{ type: "text", value: "Schema della pompa di processo." }]
+            }
+          ]
+        }
+      ]
+    });
+    expect(code).toContain("Schema della pompa di processo.");
+    expect(code).not.toContain("quality manager");
+    expect(code).not.toContain("print");
+  });
+
   it("keeps a figure caption with a long newline run, quickly", () => {
     const started = Date.now();
     // Interior newlines survive trim. Repeated newlines are the shape CodeQL flagged.
