@@ -1,24 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <title>MDWord</title>
-  <desc>MDWord themed icon. A slanted Markdown hash seen from the front, with a hard shadow and darker faces where the bars overlap.</desc>
-  <!-- One hard shadow under the whole mark, as Hype's slides. -->
-  <g fill="{{ icon_shadow }}" transform="translate(0 8)">
-    <polygon points="114.04,187.73 425.89,187.73 404.58,239.71 92.73,239.71"/>
-    <polygon points="111.71,276.17 417.36,276.17 396.05,328.15 90.4,328.15"/>
-    <polygon points="230.79,111.71 288.97,111.71 169.7,402.62 111.52,402.62"/>
-    <polygon points="333.19,111.71 391.37,111.71 272.1,402.62 213.92,402.62"/>
-  </g>
-  <g fill="{{ icon_main }}">
-    <polygon points="114.04,187.73 425.89,187.73 404.58,239.71 92.73,239.71"/>
-    <polygon points="111.71,276.17 417.36,276.17 396.05,328.15 90.4,328.15"/>
-    <polygon points="230.79,111.71 288.97,111.71 169.7,402.62 111.52,402.62"/>
-    <polygon points="333.19,111.71 391.37,111.71 272.1,402.62 213.92,402.62"/>
-  </g>
-  <g fill="{{ icon_edge }}">
-    <polygon points="181.78,187.73 198.84,187.73 177.53,239.71 160.47,239.71"/>
-    <polygon points="256.28,192.39 258.99,192.39 254.45,239.71 236.88,239.71"/>
-    <polygon points="324.72,276.17 343.33,276.17 322.02,328.15 303.41,328.15"/>
-    <polygon points="280.39,240.48 338.57,240.48 332.21,256.0 274.03,256.0"/>
-    <polygon points="141.41,329.7 199.59,329.7 193.23,345.21 135.05,345.21"/>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 1254 1254" role="img" aria-labelledby="title desc">
+  <title id="title">MDWord</title>
+  <desc id="desc">MDWord themed icon. Interwoven Markdown hashtag with four alternating crossings and consistent solid shadows on a transparent background.</desc>
+  <!-- All ribbons share exactly the same shear. No background, gradients,
+       raster images, strokes, masks, filters, or alpha-blended fills. -->
+  <g transform="translate(-5 -11)">
+    <g transform="matrix(1 0 -0.41 1 0 0)">
+      <!-- Consistent physical depth: (8.92,12) in sheared coordinates,
+           equivalent to a (4,12) screen-space offset. -->
+      <g fill="{{ icon_shadow }}">
+        <path d="M458 458H1238L1246.92 470V601H466.92L458 589Z"/>
+        <path d="M537 679H1317L1325.92 691V822H545.92L537 810Z"/>
+        <path d="M674 264H822L830.92 276V1012H682.92L674 1000Z"/>
+        <path d="M934 264H1082L1090.92 276V1012H942.92L934 1000Z"/>
+      </g>
+      <!-- Four identical-width / identical-inclination front ribbons. -->
+      <g fill="{{ icon_main }}">
+        <rect x="458" y="458" width="780" height="131"/>
+        <rect x="537" y="679" width="780" height="131"/>
+        <rect x="674" y="264" width="148" height="736"/>
+        <rect x="934" y="264" width="148" height="736"/>
+      </g>
+      <!-- Light from upper-left; four alternating over-under crossings.
+           The shadows exist only on the underlying ribbon. -->
+      <g fill="{{ icon_edge }}">
+        <rect x="822" y="458" width="34" height="131"/>
+        <rect x="1082" y="679" width="34" height="131"/>
+        <rect x="934" y="589" width="148" height="38"/>
+        <rect x="674" y="810" width="148" height="38"/>
+      </g>
+      <!-- Exposed thickness of the four overpassing edges. -->
+      <g fill="{{ icon_shadow }}">
+        <rect x="822" y="458" width="8.92" height="131"/>
+        <rect x="1082" y="679" width="8.92" height="131"/>
+        <rect x="934" y="589" width="148" height="12"/>
+        <rect x="674" y="810" width="148" height="12"/>
+      </g>
+    </g>
   </g>
 </svg>
