@@ -213,10 +213,13 @@ describe("Omarchy themed icons", () => {
       path.join(__dirname, "../../resources/omarchy-icons/papercraft/MDWord.svg.tpl"),
       "utf8"
     );
-    const polygons = [...papercraft.matchAll(/points="([^"]+)"/g)].map((match) => match[1]);
-    expect(polygons.length).toBeGreaterThan(0);
-    for (const points of polygons) expect(packaged).toContain(`points="${points}"`);
-    expect(packaged).toContain('transform="translate(0 8)"');
+    const paths = [...papercraft.matchAll(/d="([^"]+)"/g)].map((match) => match[1]);
+    expect(paths.length).toBeGreaterThan(0);
+    for (const d of paths) expect(packaged).toContain(`d="${d}"`);
+    const rects = [...papercraft.matchAll(/<rect [^>]+>/g)].map((match) => match[0]);
+    expect(rects.length).toBeGreaterThan(0);
+    for (const rect of rects) expect(packaged).toContain(rect);
+    expect(packaged).toContain('transform="matrix(1 0 -0.41 1 0 0)"');
     expect(packaged).not.toContain('rx="74"');
   });
 
