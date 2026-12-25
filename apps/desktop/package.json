@@ -1,6 +1,6 @@
 {
   "name": "@mdword/desktop",
-  "version": "0.8.17",
+  "version": "0.8.18",
   "private": true,
   "license": "MIT",
   "description": "Write like Word. Save as Markdown.",
