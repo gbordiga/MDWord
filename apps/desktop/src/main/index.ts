@@ -25,6 +25,7 @@ import {
   registerMarkdownAssociation,
   writeMarkdownAssociation
 } from "./fileAssociation";
+import { killAcpSessions, registerAcpIpc } from "./acp";
 import { registerAssistantIpc } from "./assistant";
 import {
   PRINT_PREVIEW_CLOSE_URL,
@@ -663,6 +664,7 @@ app.on("before-quit", () => {
   stopHyprlandRoundingWatch?.();
   stopHyprlandRoundingWatch = null;
   killRunningShell();
+  killAcpSessions();
   allowPrintWindowClose = true;
   if (printWindow && !printWindow.isDestroyed()) printWindow.close();
   if (!closeConfirmed) quitAfterClose = true;
@@ -675,6 +677,7 @@ app.on("window-all-closed", () => {
 function registerIpc(): void {
   registerAssistantIpc();
   registerShellIpc((root) => projectRoots.has(path.resolve(root)));
+  registerAcpIpc((root) => projectRoots.has(path.resolve(root)));
   const filesOpen = z.object({});
   ipcMain.handle("files.open", async () => {
     const result = await showOpenFileDialog(dialog.showOpenDialog.bind(dialog), mainWindow, {

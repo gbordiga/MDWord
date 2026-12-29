@@ -112,6 +112,23 @@ const api = {
       run: (request: unknown) => ipcRenderer.invoke("assistant.shell.run", request),
       cancel: (id: string) => ipcRenderer.invoke("assistant.shell.cancel", id)
     },
+    acp: {
+      listAgents: () => ipcRenderer.invoke("assistant.acp.listAgents"),
+      startTurn: (request: unknown) => ipcRenderer.invoke("assistant.acp.startTurn", request),
+      cancelTurn: (turnId: string) => ipcRenderer.invoke("assistant.acp.cancelTurn", turnId),
+      resetSession: (sessionKey: string) => ipcRenderer.invoke("assistant.acp.resetSession", sessionKey),
+      respondPermission: (requestId: string, response: unknown) =>
+        ipcRenderer.invoke("assistant.acp.respondPermission", { requestId, response }),
+      respondFsRead: (requestId: string, response: unknown) =>
+        ipcRenderer.invoke("assistant.acp.respondFsRead", { requestId, response }),
+      respondFsWrite: (requestId: string, response: unknown) =>
+        ipcRenderer.invoke("assistant.acp.respondFsWrite", { requestId, response }),
+      onEvent: (handler: (event: unknown) => void) => {
+        const listener = (_event: unknown, payload: unknown) => handler(payload);
+        ipcRenderer.on("assistant.acp.event", listener);
+        return () => ipcRenderer.removeListener("assistant.acp.event", listener);
+      }
+    },
     history: {
       load: (key: string) => ipcRenderer.invoke("assistant.history.load", key),
       save: (key: string, json: string) => ipcRenderer.invoke("assistant.history.save", { key, json }),

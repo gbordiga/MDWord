@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@agentclientprotocol/sdk": "^2.16.1",
     "@mdword/renderer": "workspace:*",
     "@mdword/shared": "workspace:*",
     "electron-updater": "^6.8.11",
