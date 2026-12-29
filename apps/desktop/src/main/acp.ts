@@ -515,8 +515,9 @@ export async function testAcpAgent(raw: unknown): Promise<AcpTestResult> {
   }
 }
 
-async function runGrokOauthLogin(
+async function runCliOauthLogin(
   command: string,
+  args: string[],
   cwd: string,
   searchDirs: readonly string[],
   isScratchCwd: boolean,
@@ -558,7 +559,7 @@ async function runGrokOauthLogin(
     // it reliably without launching duplicate tabs.
     if (process.platform !== "win32") env.BROWSER = "/bin/true";
 
-    child = spawn(command, ["login", "--oauth"], {
+    child = spawn(command, args, {
       cwd,
       env,
       stdio: ["pipe", "pipe", "pipe"],
@@ -654,7 +655,21 @@ async function authenticateAcp(
   // Grok Build 1.0.122's `agent stdio` inline `authenticate` hangs silently on
   // non-TTY stdio; use its browser loopback OAuth login command directly.
   if (req.preset === "grok" && req.methodId === "grok.com") {
-    return runGrokOauthLogin(resolved.command, cwd, searchDirs, isScratchCwd, req);
+    return runCliOauthLogin(resolved.command, ["login", "--oauth"], cwd, searchDirs, isScratchCwd, req);
+  }
+
+  // Claude Agent ACP v0.120.x advertises `authMethods: []` in `initialize` and
+  // relies on the bundled/system `claude` CLI for OAuth login.
+  if (req.preset === "claude") {
+    const siblingName = process.platform === "win32" ? "claude.exe" : "claude";
+    const siblingPath = path.join(path.dirname(resolved.command), siblingName);
+    const claudeBin =
+      (await findExecutable(siblingPath, searchDirs)) ?? (await findExecutable("claude", searchDirs));
+    if (!claudeBin) {
+      if (isScratchCwd) void fs.rm(cwd, { recursive: true, force: true }).catch(() => undefined);
+      return { ok: false, error: "Claude CLI was not found. Sign in from your terminal with `claude auth login`." };
+    }
+    return runCliOauthLogin(claudeBin, ["auth", "login"], cwd, searchDirs, isScratchCwd, req);
   }
 
   const stderr = createStderrTail(2048);
