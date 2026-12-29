@@ -1330,13 +1330,13 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
             <div
               data-testid="assistant-acp-auth-banner"
               role="alert"
-              className="mx-3 mb-2 space-y-2 rounded-lg border border-[#f79009] bg-[#fffaeb] p-2.5"
+              className="mx-3 mb-2 space-y-2 rounded-lg border border-[#fedf89] bg-[#fffaeb] p-2.5"
             >
               <div className="space-y-0.5">
                 <p className="text-[11px] font-semibold text-[#b54708]">
                   {t("settings.acp.authRequired", { agent: acpLabel })}
                 </p>
-                <p className="text-[10px] leading-snug text-[#7a4b00]">
+                <p className="text-[10px] leading-snug text-[#5c5c5c]">
                   {t("settings.acp.authActionHint")}
                 </p>
               </div>
