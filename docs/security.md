@@ -88,3 +88,7 @@ Optional; inert until the user connects an OpenRouter key and accepts the privac
 ## Web
 
 Same sanitizer. File System Access API is user-gated. A web host serves only the static export.
+
+## Local ACP agents (desktop, ADR-012)
+
+Desktop builds optionally spawn a user-selected local ACP CLI (`claude`, `gemini`, `codex`, or custom executable) from the Electron main process only. Child processes receive a scrubbed environment (never `OPENROUTER_API_KEY` or `MDWORD_*` variables), file reads/writes are checked with `fs.realpath` containment against the open workspace root, writable paths are restricted to text/Markdown extensions, writes flow through MDWord's Apply diff cards, and `session/request_permission` requires explicit user approval.

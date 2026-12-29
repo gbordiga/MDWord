@@ -68,4 +68,20 @@ describe("electron assistant fetch", () => {
     expect(init.headers.length).toBeGreaterThanOrEqual(0);
     expect(await host.keyStatus()).toEqual({ hasKey: true, masked: "sk-or-…abcd" });
   });
+
+  it("forwards the optional ACP bridge when exposed by preload", async () => {
+    const { bridge } = fakeBridge();
+    const acp = {
+      listAgents: async () => [],
+      startTurn: async () => ({ ok: true as const, sessionId: "s1" }),
+      cancelTurn: async () => undefined,
+      resetSession: async () => undefined,
+      respondPermission: async () => undefined,
+      respondFsRead: async () => undefined,
+      respondFsWrite: async () => undefined,
+      onEvent: () => () => undefined
+    };
+    const host = createElectronAssistantHost({ ...bridge, acp });
+    expect(host.acp).toBe(acp);
+  });
 });

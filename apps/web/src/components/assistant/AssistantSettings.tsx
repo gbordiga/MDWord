@@ -15,9 +15,9 @@ import {
 } from "@mdword/agent";
 import { ArrowLeft, Check, ChevronDown, Info, Search } from "lucide-react";
 import { getHost } from "@/lib/host";
-import { shellModeOf, useAssistant } from "@/lib/assistant/store";
+import { activeProviderOf, shellModeOf, useAssistant } from "@/lib/assistant/store";
 import { useApp } from "@/lib/store";
-import type { ShellMode } from "@mdword/shared";
+import { ACP_PRESETS, ACP_PRESET_SPECS, type AcpAgentPreset, type ShellMode } from "@mdword/shared";
 import { ProviderIcon } from "./ProviderIcon";
 import { useModelLists } from "./useModelLists";
 
@@ -461,6 +461,130 @@ function ShellSection() {
   );
 }
 
+function AcpProviderSection() {
+  const s = useAssistant();
+  const host = getHost().assistant;
+  const acpAvailable = Boolean(host?.acp);
+  const provider = activeProviderOf(s);
+  const agents = s.acpAgents;
+
+  useEffect(() => {
+    if (acpAvailable && provider === "acp" && agents === null) {
+      void s.refreshAcpAgents();
+    }
+  }, [acpAvailable, provider, agents, s]);
+
+  if (!acpAvailable) return null;
+
+  return (
+    <Section title={t("settings.provider")} tip={t("settings.provider.note")}>
+      <div role="radiogroup" aria-label={t("settings.provider")} className="flex gap-1.5" data-testid="assistant-provider">
+        {(["openrouter", "acp"] as const).map((choice) => {
+          const selected = provider === choice;
+          return (
+            <button
+              key={choice}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              data-testid={`assistant-provider-${choice}`}
+              className={
+                selected
+                  ? "flex-1 rounded-md border border-accent bg-[#eef2ff] px-2.5 py-1.5 text-[12px] font-medium text-[#2b2b2b]"
+                  : "flex-1 rounded-md border border-[#d6d6d6] bg-white px-2.5 py-1.5 text-[12px] text-[#404040] hover:bg-[#f2f2f2]"
+              }
+              onClick={() => s.updateSettings({ provider: choice })}
+            >
+              {t(`settings.provider.${choice}`)}
+            </button>
+          );
+        })}
+      </div>
+
+      {provider === "acp" ? (
+        <div className="space-y-2.5 pt-1" data-testid="assistant-acp-settings">
+          <div className="space-y-1">
+            <span className="flex items-center gap-1 px-1 text-[12px] font-medium text-[#404040]">
+              {t("settings.acp.agent")}
+              <InfoTip text={t("settings.acp.agent.note")} />
+            </span>
+            <div role="radiogroup" aria-label={t("settings.acp.agent")} className="space-y-1">
+              {ACP_PRESETS.map((preset: AcpAgentPreset) => {
+                const spec = ACP_PRESET_SPECS.find((item) => item.preset === preset);
+                const info = agents?.find((item) => item.preset === preset);
+                const label = spec ? spec.label : t("settings.acp.custom");
+                const statusText =
+                  preset === "custom"
+                    ? null
+                    : info
+                      ? info.available
+                        ? t(info.viaNpx ? "settings.acp.viaNpx" : "settings.acp.available")
+                        : t("settings.acp.unavailable")
+                      : null;
+                const checked = s.settings.acpPreset === preset;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    role="radio"
+                    aria-checked={checked}
+                    data-testid={`assistant-acp-preset-${preset}`}
+                    className={
+                      checked
+                        ? "flex w-full items-center justify-between rounded-md border border-accent bg-[#eef2ff] px-2.5 py-1.5 text-left text-[12px] font-medium text-[#2b2b2b]"
+                        : "flex w-full items-center justify-between rounded-md border border-[#e0e0e0] bg-white px-2.5 py-1.5 text-left text-[12px] text-[#404040] hover:bg-[#f2f2f2]"
+                    }
+                    onClick={() => s.updateSettings({ acpPreset: preset })}
+                  >
+                    <span>{label}</span>
+                    {statusText ? <span className="text-[11px] text-[#6e6e6e]">{statusText}</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {s.settings.acpPreset === "custom" ? (
+            <div className="space-y-2">
+              <label className="block space-y-1">
+                <span className="px-1 text-[11px] font-medium text-[#404040]">{t("settings.acp.customCommand")}</span>
+                <input
+                  type="text"
+                  value={s.settings.acpCustomCommand}
+                  placeholder={t("settings.acp.customCommand.placeholder")}
+                  data-testid="assistant-acp-custom-command"
+                  className="w-full rounded-md border border-[#d6d6d6] bg-white px-2.5 py-1.5 font-mono text-[12px] text-[#2b2b2b]"
+                  onChange={(e) => s.updateSettings({ acpCustomCommand: e.target.value })}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="px-1 text-[11px] font-medium text-[#404040]">{t("settings.acp.customArgs")}</span>
+                <input
+                  type="text"
+                  value={s.settings.acpCustomArgs}
+                  placeholder={t("settings.acp.customArgs.placeholder")}
+                  data-testid="assistant-acp-custom-args"
+                  className="w-full rounded-md border border-[#d6d6d6] bg-white px-2.5 py-1.5 font-mono text-[12px] text-[#2b2b2b]"
+                  onChange={(e) => s.updateSettings({ acpCustomArgs: e.target.value })}
+                />
+              </label>
+            </div>
+          ) : null}
+
+          <button
+            type="button"
+            className={buttonClass}
+            data-testid="assistant-acp-reset"
+            onClick={() => void s.resetAcpSession()}
+          >
+            {t("settings.acp.reset")}
+          </button>
+        </div>
+      ) : null}
+    </Section>
+  );
+}
+
 export function AssistantSettings() {
   const s = useAssistant();
   const [draft, setDraft] = useState("");
@@ -469,6 +593,7 @@ export function AssistantSettings() {
   const host = getHost().assistant;
 
   const { current, currentImage, textList, imageList } = useModelLists();
+  const isAcp = activeProviderOf(s) === "acp";
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="assistant-settings">
@@ -489,7 +614,7 @@ export function AssistantSettings() {
         {!s.settings.noticeAccepted ? (
           <section className="space-y-2 rounded-lg border border-[#fedf89] bg-[#fffaeb] p-2.5" data-testid="assistant-notice">
             <h3 className="text-[12px] font-semibold text-[#93370d]">{t("settings.notice.title")}</h3>
-            <p className="text-[12px] leading-snug text-[#7a2e0e]">{t("settings.notice.body")}</p>
+            <p className="text-[12px] leading-snug text-[#7a2e0e]">{t(isAcp ? "settings.acp.notice.body" : "settings.notice.body")}</p>
             <button
               type="button"
               data-testid="assistant-notice-accept"
@@ -501,6 +626,10 @@ export function AssistantSettings() {
           </section>
         ) : null}
 
+        <AcpProviderSection />
+
+        {!isAcp ? (
+        <>
         <Section title={t("settings.account")} tip={s.key?.hasKey ? t("settings.key.note") : undefined}>
           {s.key?.hasKey ? (
             <div className="flex items-center gap-2">
@@ -681,6 +810,22 @@ export function AssistantSettings() {
         </Section>
 
         <ShellSection />
+        </>
+        ) : (
+          <Section title={t("settings.edits")} tip={t("settings.edits.note")}>
+            <ChoicePicker
+              testId="assistant-edit-approval"
+              label={t("settings.edits")}
+              value={s.settings.editApproval}
+              options={(["manual", "auto"] as const).map((choice) => ({
+                value: choice,
+                label: t(`settings.edits.${choice}`),
+                note: t(`settings.editsNote.${choice}`)
+              }))}
+              onSelect={(editApproval) => s.updateSettings({ editApproval })}
+            />
+          </Section>
+        )}
 
         <Section title={t("settings.history")} tip={t("settings.history.note")}>
           {confirmClear ? (
