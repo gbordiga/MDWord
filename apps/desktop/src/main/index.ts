@@ -630,10 +630,11 @@ app.whenReady().then(async () => {
   });
 
   const sess = session.defaultSession;
-  const allowFileSystem = (permission: string) => permission === "fileSystem";
-  sess.setPermissionCheckHandler((_contents, permission) => allowFileSystem(permission));
+  const allowPermission = (permission: string) =>
+    permission === "fileSystem" || permission === "clipboard-sanitized-write";
+  sess.setPermissionCheckHandler((_contents, permission) => allowPermission(permission));
   sess.setPermissionRequestHandler((_contents, permission, callback) => {
-    callback(allowFileSystem(permission));
+    callback(allowPermission(permission));
   });
 
   Menu.setApplicationMenu(null);

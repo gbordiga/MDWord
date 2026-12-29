@@ -61,6 +61,8 @@ export type ThreadItem =
       kind: "permission";
       id: string;
       title: string;
+      command?: string;
+      reason?: string;
       options: AcpPermissionOption[];
       status: "pending" | "selected" | "cancelled";
       selectedName?: string;

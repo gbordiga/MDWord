@@ -35,25 +35,37 @@ import {
 } from "@mdword/agent";
 import {
   ACP_PRESETS,
+  ALL_AGENT_IDS,
   looksLikeKey,
   redactKeys,
   type AcpAgentInfo,
+  type AcpAgentPreferences,
   type AcpAgentPreset,
+  type AcpAuthMethod,
+  type AcpConfigOption,
   type AcpHostEvent,
+  type AcpInstallError,
+  type AcpInstallResult,
+  type AcpModesState,
   type AcpPermissionResponse,
+  type AgentId,
   type AssistantKeyStatus,
   type AssistantProvider,
   type ShellAvailability,
   type ShellMode
 } from "@mdword/shared";
-import { acpAgentLabel, buildAcpWriteProposal, parseCustomAcpArgs, sliceAcpLines } from "./acpBridge";
+import { acpAgentPrefKey, buildAcpTurnPrompt, buildAcpWriteProposal, evaluateAcpExecutePermission, sliceAcpLines } from "./acpBridge";
 import { relativeWorkspacePath } from "@mdword/workspace";
 import { getHost } from "../host";
 import { attachedFilesContext, buildTurnContext, mentionFiles } from "./context";
 import { mentionedPaths } from "./mentions";
 import { embedImageSrc } from "@mdword/editor";
 import { imageReference } from "@mdword/shared";
-import { applyProposal, createAssistantEnv, deleteConfirmedFile,
+import {
+  activeOpenFileInfo,
+  applyProposal,
+  createAssistantEnv,
+  deleteConfirmedFile,
   inspectDelete,
   loadCapabilities,
   loadInstructionFiles,
@@ -96,10 +108,10 @@ export interface AssistantSettings {
   provider: AssistantProvider;
   /** Selected ACP agent preset (used when `provider === "acp"`). */
   acpPreset: AcpAgentPreset;
-  /** Custom executable when `acpPreset === "custom"`. User settings only. */
-  acpCustomCommand: string;
-  /** Custom argument line when `acpPreset === "custom"`. User settings only. */
-  acpCustomArgs: string;
+  /** Agents explicitly added by the user in the Agents panel. */
+  addedAgents: AgentId[];
+  /** Remembered ACP config values (model, thought_level, mode, etc.) per agent key. */
+  acpAgentPrefs: Record<string, AcpAgentPreferences>;
   /** Command mode per workspace. Missing means off. User level: a project cannot turn it on. */
   shell: Record<string, ShellMode>;
 }
@@ -117,19 +129,33 @@ const defaultSettings: AssistantSettings = {
   editApproval: "manual",
   noticeAccepted: false,
   provider: "openrouter",
-  acpPreset: "claude",
-  acpCustomCommand: "",
-  acpCustomArgs: "",
+  acpPreset: "agy",
+  addedAgents: [],
+  acpAgentPrefs: {},
   shell: {}
 };
+
+function parseAddedAgents(value: unknown): AgentId[] {
+  if (!Array.isArray(value)) return [];
+  const out: AgentId[] = [];
+  for (const item of value) {
+    if (ALL_AGENT_IDS.includes(item as AgentId) && !out.includes(item as AgentId)) {
+      out.push(item as AgentId);
+    }
+  }
+  return out;
+}
+
+export function activeAgentIdOf(state: Pick<AssistantState, "settings">): AgentId {
+  return activeProviderOf(state) === "acp" ? state.settings.acpPreset : "openrouter";
+}
 
 export function activeProviderOf(state: Pick<AssistantState, "settings">): AssistantProvider {
   return state.settings.provider === "acp" && Boolean(getHost().assistant?.acp) ? "acp" : "openrouter";
 }
 
 export function isAcpReady(state: Pick<AssistantState, "settings">): boolean {
-  if (activeProviderOf(state) !== "acp") return false;
-  return state.settings.acpPreset !== "custom" || state.settings.acpCustomCommand.trim().length > 0;
+  return activeProviderOf(state) === "acp";
 }
 
 function parseShellModes(value: unknown): Record<string, ShellMode> {
@@ -152,6 +178,14 @@ function loadSettings(): AssistantSettings {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return defaultSettings;
     const parsed = JSON.parse(raw) as Partial<AssistantSettings>;
+    const provider: AssistantProvider = parsed.provider === "acp" ? "acp" : "openrouter";
+    const acpPreset: AcpAgentPreset = ACP_PRESETS.includes(parsed.acpPreset as AcpAgentPreset)
+      ? (parsed.acpPreset as AcpAgentPreset)
+      : defaultSettings.acpPreset;
+    const addedAgents = parseAddedAgents(parsed.addedAgents);
+    if (provider === "acp" && !addedAgents.includes(acpPreset)) {
+      addedAgents.push(acpPreset);
+    }
     return {
       modelId: typeof parsed.modelId === "string" && parsed.modelId ? parsed.modelId : defaultSettings.modelId,
       reasoningEffort: parseReasoningEffort(parsed.reasoningEffort),
@@ -168,10 +202,13 @@ function loadSettings(): AssistantSettings {
       webSearch: parsed.webSearch !== false,
       editApproval: parsed.editApproval === "auto" ? "auto" : "manual",
       noticeAccepted: parsed.noticeAccepted === true,
-      provider: parsed.provider === "acp" ? "acp" : "openrouter",
-      acpPreset: ACP_PRESETS.includes(parsed.acpPreset as AcpAgentPreset) ? (parsed.acpPreset as AcpAgentPreset) : "claude",
-      acpCustomCommand: typeof parsed.acpCustomCommand === "string" ? parsed.acpCustomCommand : "",
-      acpCustomArgs: typeof parsed.acpCustomArgs === "string" ? parsed.acpCustomArgs : "",
+      provider,
+      acpPreset,
+      addedAgents,
+      acpAgentPrefs:
+        parsed.acpAgentPrefs && typeof parsed.acpAgentPrefs === "object"
+          ? (parsed.acpAgentPrefs as Record<string, AcpAgentPreferences>)
+          : {},
       shell: parseShellModes(parsed.shell)
     };
   } catch {
@@ -235,8 +272,34 @@ export interface AssistantState {
   refreshShell: () => Promise<void>;
   resolveCommand: (id: string, choice: "run" | "deny") => void;
   acpAgents: AcpAgentInfo[] | null;
+  acpScanning: boolean;
+  acpOpenAddForm: boolean;
+  acpConfigOptions: AcpConfigOption[];
+  acpModes: AcpModesState | null;
+  acpConfigLoadedFor: string | null;
+  acpLoadingConfig: boolean;
+  acpConfigError: string | null;
+  acpAuthRequiredFor: AcpAgentPreset | null;
+  acpAuthRequiredByPreset: Partial<Record<AcpAgentPreset, AcpAuthMethod[]>>;
+  acpAuthMethods: AcpAuthMethod[];
+  acpAuthenticating: boolean;
+  acpAuthError: string | null;
+  acpInstallingPreset: AcpAgentPreset | null;
+  acpInstallErrors: Partial<Record<AcpAgentPreset, string>>;
+  setAcpOpenAddForm: (open: boolean) => void;
   refreshAcpAgents: () => Promise<void>;
   resetAcpSession: () => Promise<void>;
+  prepareAcpSession: () => Promise<void>;
+  authenticateAcp: (preset: AcpAgentPreset, methodId: string) => Promise<boolean>;
+  cancelAcpAuth: () => Promise<void>;
+  setAcpConfigOption: (configId: string, value: string | boolean) => Promise<void>;
+  setAcpMode: (modeId: string) => Promise<void>;
+  installAcpAdapter: (preset: AcpAgentPreset) => Promise<AcpInstallResult | AcpInstallError>;
+  uninstallAcpAdapter: (preset: AcpAgentPreset) => Promise<void>;
+  addAgent: (id: AgentId) => void;
+  removeAgent: (id: AgentId) => void;
+  selectAgent: (id: AgentId) => void;
+  selectAcpAgent: (preset: AcpAgentPreset) => void;
   resolvePermission: (requestId: string, response: AcpPermissionResponse) => void;
 }
 
@@ -589,10 +652,26 @@ export const useAssistant = create<AssistantState>((set, get) => {
     workspaceKey: null,
     shellAvailability: null,
     acpAgents: null,
+    acpScanning: false,
+    acpOpenAddForm: false,
+    acpConfigOptions: [],
+    acpModes: null,
+    acpConfigLoadedFor: null,
+    acpLoadingConfig: false,
+    acpConfigError: null,
+    acpAuthRequiredFor: null,
+    acpAuthRequiredByPreset: {},
+    acpAuthMethods: [],
+    acpAuthenticating: false,
+    acpAuthError: null,
+    acpInstallingPreset: null,
+    acpInstallErrors: {},
+    setAcpOpenAddForm: (acpOpenAddForm) => set({ acpOpenAddForm }),
 
     init: async () => {
       set({ settings: loadSettings() });
       await get().refreshKey();
+      if (assistantHost()?.acp) void get().refreshAcpAgents();
     },
     setView: (view) => set({ view }),
     updateSettings: (patch) => {
@@ -859,18 +938,274 @@ export const useAssistant = create<AssistantState>((set, get) => {
     },
     refreshAcpAgents: async () => {
       const api = assistantHost()?.acp;
-      if (!api) return set({ acpAgents: null });
+      if (!api) return set({ acpAgents: null, acpScanning: false });
+      set({ acpScanning: true });
       try {
-        set({ acpAgents: await api.listAgents() });
+        set({ acpAgents: await api.listAgents(), acpScanning: false });
       } catch {
-        set({ acpAgents: [] });
+        set({ acpAgents: [], acpScanning: false });
       }
     },
     resetAcpSession: async () => {
       const api = assistantHost()?.acp;
       const sessionKey = get().workspaceKey ?? "default";
+      const preset = get().settings.acpPreset;
+      set((s) => {
+        const nextByPreset = { ...s.acpAuthRequiredByPreset };
+        delete nextByPreset[preset];
+        return {
+          acpConfigOptions: [],
+          acpModes: null,
+          acpConfigLoadedFor: null,
+          acpConfigError: null,
+          acpAuthRequiredFor: null,
+          acpAuthRequiredByPreset: nextByPreset,
+          acpAuthMethods: [],
+          acpAuthError: null
+        };
+      });
       if (!api) return;
       await api.resetSession(sessionKey).catch(() => undefined);
+    },
+    cancelAcpAuth: async () => {
+      const api = assistantHost()?.acp;
+      set({ acpAuthenticating: false, acpAuthError: null });
+      await api?.cancelAuthenticate?.().catch(() => undefined);
+    },
+    authenticateAcp: async (preset, methodId) => {
+      const api = assistantHost()?.acp;
+      if (!api?.authenticate) return false;
+      const state = get();
+      const root = useApp.getState().workspace?.root ?? null;
+      const sessionKey = state.workspaceKey ?? "default";
+      set({ acpAuthenticating: true, acpAuthError: null });
+      try {
+        const res = await api.authenticate({ preset, methodId, root, sessionKey });
+        if (!res.ok) {
+          set({ acpAuthenticating: false, acpAuthError: res.error });
+          return false;
+        }
+        set((s) => {
+          const nextByPreset = { ...s.acpAuthRequiredByPreset };
+          delete nextByPreset[preset];
+          return {
+            acpAuthenticating: false,
+            acpAuthError: null,
+            acpAuthRequiredFor: s.acpAuthRequiredFor === preset ? null : s.acpAuthRequiredFor,
+            acpAuthRequiredByPreset: nextByPreset,
+            acpAuthMethods: s.acpAuthRequiredFor === preset ? [] : s.acpAuthMethods,
+            acpConfigError: null
+          };
+        });
+        if (get().settings.acpPreset === preset) {
+          void get().prepareAcpSession();
+        }
+        return true;
+      } catch (error) {
+        set({
+          acpAuthenticating: false,
+          acpAuthError: error instanceof Error ? error.message : "Authentication failed."
+        });
+        return false;
+      }
+    },
+    prepareAcpSession: async () => {
+      const api = assistantHost()?.acp;
+      if (!api?.prepareSession) return;
+      const state = get();
+      const preset = state.settings.acpPreset;
+      const prefKey = acpAgentPrefKey(preset);
+      const prefs = state.settings.acpAgentPrefs[prefKey];
+      const sessionKey = state.workspaceKey ?? "default";
+      const root = useApp.getState().workspace?.root ?? null;
+      set({ acpLoadingConfig: true, acpConfigError: null });
+      try {
+        const res = await api.prepareSession({
+          sessionKey,
+          preset,
+          root,
+          ...(prefs?.config ? { configValues: prefs.config } : {}),
+          ...(prefs?.modeId ? { modeId: prefs.modeId } : {})
+        });
+        if (!res.ok) {
+          set((s) => {
+            if (!res.authRequired) return { acpLoadingConfig: false, acpConfigError: res.error };
+            const methods = res.authMethods ?? [];
+            return {
+              acpLoadingConfig: false,
+              acpConfigError: res.error,
+              acpAuthRequiredFor: preset,
+              acpAuthRequiredByPreset: { ...s.acpAuthRequiredByPreset, [preset]: methods },
+              acpAuthMethods: methods,
+              acpAuthError: null
+            };
+          });
+          return;
+        }
+        set((s) => {
+          const nextByPreset = { ...s.acpAuthRequiredByPreset };
+          delete nextByPreset[preset];
+          return {
+            acpLoadingConfig: false,
+            acpConfigError: null,
+            acpAuthRequiredFor: s.acpAuthRequiredFor === preset ? null : s.acpAuthRequiredFor,
+            acpAuthRequiredByPreset: nextByPreset,
+            acpAuthMethods: s.acpAuthRequiredFor === preset ? [] : s.acpAuthMethods,
+            acpAuthError: null,
+            acpConfigOptions: res.snapshot.configOptions,
+            acpModes: res.snapshot.modes,
+            acpConfigLoadedFor: prefKey
+          };
+        });
+      } catch {
+        set({ acpLoadingConfig: false, acpConfigError: "spawn-failed" });
+      }
+    },
+    setAcpConfigOption: async (configId, value) => {
+      const state = get();
+      const prefKey = acpAgentPrefKey(state.settings.acpPreset);
+      const prevPref = state.settings.acpAgentPrefs[prefKey] ?? {};
+      const nextPrefs = {
+        ...state.settings.acpAgentPrefs,
+        [prefKey]: {
+          ...prevPref,
+          config: { ...(prevPref.config ?? {}), [configId]: value }
+        }
+      };
+      get().updateSettings({ acpAgentPrefs: nextPrefs });
+      set({
+        acpConfigOptions: state.acpConfigOptions.map((opt) =>
+          opt.id === configId ? { ...opt, currentValue: value } : opt
+        )
+      });
+      const api = assistantHost()?.acp;
+      if (!api?.setConfigOption) return;
+      const sessionKey = state.workspaceKey ?? "default";
+      try {
+        const res = await api.setConfigOption({ sessionKey, configId, value });
+        if (res.ok) set({ acpConfigOptions: res.configOptions });
+      } catch {
+        /* keep saved preference; applied on next session start */
+      }
+    },
+    setAcpMode: async (modeId) => {
+      const state = get();
+      const prefKey = acpAgentPrefKey(state.settings.acpPreset);
+      const prevPref = state.settings.acpAgentPrefs[prefKey] ?? {};
+      get().updateSettings({
+        acpAgentPrefs: {
+          ...state.settings.acpAgentPrefs,
+          [prefKey]: { ...prevPref, modeId }
+        }
+      });
+      if (state.acpModes) {
+        set({ acpModes: { ...state.acpModes, currentModeId: modeId } });
+      }
+      const api = assistantHost()?.acp;
+      if (!api?.setMode) return;
+      const sessionKey = state.workspaceKey ?? "default";
+      try {
+        const res = await api.setMode({ sessionKey, modeId });
+        if (res.ok && get().acpModes) {
+          set({ acpModes: { ...get().acpModes!, currentModeId: res.currentModeId } });
+        }
+      } catch {
+        /* keep saved preference; applied on next session start */
+      }
+    },
+    installAcpAdapter: async (preset) => {
+      const api = assistantHost()?.acp;
+      if (!api?.installAdapter) return { ok: false, error: "Not available on this platform." };
+      set((s) => {
+        const nextErrors = { ...s.acpInstallErrors };
+        delete nextErrors[preset];
+        return { acpInstallingPreset: preset, acpInstallErrors: nextErrors };
+      });
+      try {
+        const res = await api.installAdapter(preset);
+        if (!res.ok) {
+          set((s) => ({
+            acpInstallingPreset: null,
+            acpInstallErrors: { ...s.acpInstallErrors, [preset]: res.error }
+          }));
+          return res;
+        }
+        set({ acpInstallingPreset: null });
+        await get().refreshAcpAgents();
+        if (get().settings.acpPreset === preset && !get().running) {
+          void get().prepareAcpSession();
+        }
+        return res;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Installation failed.";
+        set((s) => ({
+          acpInstallingPreset: null,
+          acpInstallErrors: { ...s.acpInstallErrors, [preset]: message }
+        }));
+        return { ok: false, error: message };
+      }
+    },
+    uninstallAcpAdapter: async (preset) => {
+      const api = assistantHost()?.acp;
+      if (!api?.uninstallAdapter) return;
+      await api.uninstallAdapter(preset).catch(() => undefined);
+      if (get().settings.acpPreset === preset) {
+        set({ acpConfigOptions: [], acpModes: null, acpConfigLoadedFor: null });
+      }
+      await get().refreshAcpAgents();
+    },
+    addAgent: (id) => {
+      const existing = get().settings.addedAgents;
+      const addedAgents = existing.includes(id) ? existing : [...existing, id];
+      if (id === "openrouter") {
+        get().updateSettings({ addedAgents, provider: "openrouter" });
+        return;
+      }
+      if (get().settings.acpPreset !== id) {
+        set({
+          acpConfigOptions: [],
+          acpModes: null,
+          acpConfigLoadedFor: null,
+          acpConfigError: null,
+          acpAuthRequiredFor: null,
+          acpAuthMethods: [],
+          acpAuthError: null
+        });
+      }
+      get().updateSettings({ addedAgents, provider: "acp", acpPreset: id });
+      if (!get().running && get().acpAgents?.some((a) => a.preset === id && a.available)) {
+        void get().prepareAcpSession();
+      }
+    },
+    removeAgent: (id) => {
+      const existing = get().settings.addedAgents;
+      const addedAgents = existing.filter((item) => item !== id);
+      const active = activeAgentIdOf(get());
+      if (active !== id) {
+        get().updateSettings({ addedAgents });
+        return;
+      }
+      const fallback = addedAgents[0];
+      if (!fallback || fallback === "openrouter") {
+        get().updateSettings({ addedAgents, provider: "openrouter" });
+      } else {
+        set({
+          acpConfigOptions: [],
+          acpModes: null,
+          acpConfigLoadedFor: null,
+          acpConfigError: null,
+          acpAuthRequiredFor: null,
+          acpAuthMethods: [],
+          acpAuthError: null
+        });
+        get().updateSettings({ addedAgents, provider: "acp", acpPreset: fallback });
+      }
+    },
+    selectAgent: (id) => {
+      get().addAgent(id);
+    },
+    selectAcpAgent: (preset) => {
+      get().addAgent(preset);
     },
     resolvePermission: (requestId, response) => {
       const resolve = pendingPermissions.get(requestId);
@@ -947,38 +1282,168 @@ export const useAssistant = create<AssistantState>((set, get) => {
             case "usage":
               if (event.costUsd != null) set({ sessionCostUsd: get().sessionCostUsd + event.costUsd });
               break;
+            case "config":
+              set({
+                acpConfigOptions: event.configOptions,
+                acpConfigLoadedFor: acpAgentPrefKey(state.settings.acpPreset)
+              });
+              break;
+            case "mode":
+              if (get().acpModes) {
+                set({ acpModes: { ...get().acpModes!, currentModeId: event.currentModeId } });
+              }
+              break;
             case "permission": {
               const cardId = event.requestId;
-              mutateThread((thread) => [
-                ...thread,
-                {
-                  kind: "permission",
-                  id: cardId,
-                  title: event.title,
-                  options: event.options,
-                  status: "pending"
-                }
-              ]);
-              void new Promise<AcpPermissionResponse>((resolve) => {
-                pendingPermissions.set(cardId, resolve);
-                controller.signal.addEventListener(
-                  "abort",
-                  () => {
-                    if (pendingPermissions.delete(cardId)) resolve({ outcome: "cancelled" });
-                  },
-                  { once: true }
-                );
-              }).then((decision) => {
-                const chosen =
-                  decision.outcome === "selected"
-                    ? event.options.find((opt) => opt.optionId === decision.optionId)?.name
-                    : undefined;
-                patchItem(cardId, {
-                  status: decision.outcome === "selected" ? "selected" : "cancelled",
-                  ...(chosen ? { selectedName: chosen } : {})
+              const askManual = (reason?: string) => {
+                mutateThread((thread) => [
+                  ...thread,
+                  {
+                    kind: "permission",
+                    id: cardId,
+                    title: event.title,
+                    ...(event.command ? { command: event.command } : {}),
+                    ...(reason ? { reason } : {}),
+                    options: event.options,
+                    status: "pending"
+                  }
+                ]);
+                void new Promise<AcpPermissionResponse>((resolve) => {
+                  pendingPermissions.set(cardId, resolve);
+                  controller.signal.addEventListener(
+                    "abort",
+                    () => {
+                      if (pendingPermissions.delete(cardId)) resolve({ outcome: "cancelled" });
+                    },
+                    { once: true }
+                  );
+                }).then((decision) => {
+                  const chosen =
+                    decision.outcome === "selected"
+                      ? event.options.find((opt) => opt.optionId === decision.optionId)?.name
+                      : undefined;
+                  patchItem(cardId, {
+                    status: decision.outcome === "selected" ? "selected" : "cancelled",
+                    ...(chosen ? { selectedName: chosen } : {})
+                  });
+                  void acpApi.respondPermission(event.requestId, decision).catch(() => undefined);
                 });
-                void acpApi.respondPermission(event.requestId, decision).catch(() => undefined);
-              });
+              };
+
+              if (event.kind === "execute") {
+                const cur = get();
+                const hasRoot = Boolean(root);
+                const mode = hasRoot ? shellModeOf(cur) : "manual";
+                const shell = cur.shellAvailability?.bash
+                  ? "bash"
+                  : cur.shellAvailability?.powershell
+                    ? "powershell"
+                    : /Win/i.test(navigator.userAgent)
+                      ? "powershell"
+                      : "bash";
+
+                if (hasRoot && mode === "ai" && event.command && cur.key?.hasKey) {
+                  const once = event.options.find((opt) => opt.kind === "allow_once");
+                  if (once) {
+                    const cmdText = event.command;
+                    void (async () => {
+                      try {
+                        const { classifyCommand } = await import("@mdword/agent/runtime");
+                        const verdict = await classifyCommand({
+                          fetch: (url, init) => host.fetch(url, init),
+                          command: cmdText,
+                          shell,
+                          folder: "",
+                          signal: controller.signal
+                        });
+                        if (verdict.costUsd != null) {
+                          set({ sessionCostUsd: get().sessionCostUsd + verdict.costUsd });
+                        }
+                        if (controller.signal.aborted) {
+                          await acpApi.respondPermission(event.requestId, { outcome: "cancelled" }).catch(() => undefined);
+                          return;
+                        }
+                        if (verdict.decision === "allow") {
+                          mutateThread((thread) => [
+                            ...thread,
+                            {
+                              kind: "permission",
+                              id: cardId,
+                              title: event.title,
+                              command: cmdText,
+                              options: event.options,
+                              status: "selected",
+                              selectedName: t("permission.autoAllowedAi", { command: cmdText })
+                            }
+                          ]);
+                          await acpApi
+                            .respondPermission(event.requestId, { outcome: "selected", optionId: once.optionId })
+                            .catch(() => undefined);
+                          return;
+                        }
+                        askManual(verdict.reason);
+                      } catch {
+                        askManual();
+                      }
+                    })();
+                    break;
+                  }
+                }
+
+                const decision = evaluateAcpExecutePermission({
+                  hasWorkspaceRoot: hasRoot,
+                  mode,
+                  command: event.command,
+                  shell,
+                  options: event.options,
+                  check: checkCommand
+                });
+                if (decision.action === "deny") {
+                  mutateThread((thread) => [
+                    ...thread,
+                    {
+                      kind: "permission",
+                      id: cardId,
+                      title: event.title,
+                      ...(event.command ? { command: event.command } : {}),
+                      options: event.options,
+                      status: "cancelled",
+                      selectedName: t("permission.blockedByPolicy")
+                    }
+                  ]);
+                  void acpApi
+                    .respondPermission(
+                      event.requestId,
+                      decision.optionId
+                        ? { outcome: "selected", optionId: decision.optionId }
+                        : { outcome: "cancelled" }
+                    )
+                    .catch(() => undefined);
+                  break;
+                }
+                if (decision.action === "allow") {
+                  mutateThread((thread) => [
+                    ...thread,
+                    {
+                      kind: "permission",
+                      id: cardId,
+                      title: event.title,
+                      command: event.command,
+                      options: event.options,
+                      status: "selected",
+                      selectedName: t("permission.autoAllowed", { command: event.command ?? event.title })
+                    }
+                  ]);
+                  void acpApi
+                    .respondPermission(event.requestId, { outcome: "selected", optionId: decision.optionId })
+                    .catch(() => undefined);
+                  break;
+                }
+                askManual(decision.reason);
+                break;
+              }
+
+              askManual();
               break;
             }
             case "fs_read":
@@ -1034,20 +1499,50 @@ export const useAssistant = create<AssistantState>((set, get) => {
         unsubscribeAcp?.();
         unsubscribeAcp = acpApi.onEvent(handleAcpEvent);
         try {
+          const prefKey = acpAgentPrefKey(state.settings.acpPreset);
+          const prefs = state.settings.acpAgentPrefs[prefKey];
+          const openInfo = activeOpenFileInfo();
+          const openContent = openInfo.rel ? await env.readFile(openInfo.rel) : null;
+          const mentioned = mentionedPaths(trimmed, mentionFiles().map((f) => f.rel));
+          const capabilities = await loadCapabilities();
+          const slash = resolveSlash(trimmed, capabilities);
+          const slashBody = slash ? await readCapabilityBody(slash.path) : null;
+          const modelText = slash
+            ? slash.request || t("skill.invoke.default", { kind: slash.kind, name: slash.name })
+            : trimmed;
+          const acpPrompt = buildAcpTurnPrompt(modelText, {
+            openFile: openInfo.rel,
+            unsaved: openInfo.unsaved,
+            openTabs: openInfo.openTabs,
+            workspaceRoot: root,
+            openContent,
+            turnContext: buildTurnContext(),
+            attachedContext: await attachedFilesContext(mentioned),
+            slashContext: slash && slashBody ? invokedContext(slash, slashBody) : ""
+          });
           const started = await acpApi.startTurn({
             turnId,
             sessionKey,
             preset: state.settings.acpPreset,
-            ...(state.settings.acpPreset === "custom"
-              ? {
-                  customCommand: state.settings.acpCustomCommand.trim(),
-                  customArgs: parseCustomAcpArgs(state.settings.acpCustomArgs)
-                }
-              : {}),
             root,
-            prompt: trimmed
+            ...(root === null && openInfo.rel && openContent !== null
+              ? { openFile: { name: openInfo.rel, content: openContent } }
+              : {}),
+            prompt: acpPrompt,
+            ...(prefs?.config ? { configValues: prefs.config } : {}),
+            ...(prefs?.modeId ? { modeId: prefs.modeId } : {})
           });
           if (!started.ok) {
+            if (started.authRequired) {
+              const methods = started.authMethods ?? [];
+              set((s) => ({
+                acpAuthRequiredFor: state.settings.acpPreset,
+                acpAuthRequiredByPreset: { ...s.acpAuthRequiredByPreset, [state.settings.acpPreset]: methods },
+                acpAuthMethods: methods,
+                acpAuthError: null,
+                acpConfigError: started.error
+              }));
+            }
             const key = started.error in ACP_ERRORS ? ACP_ERRORS[started.error as keyof typeof ACP_ERRORS] : null;
             mutateThread((thread) => [
               ...thread,
