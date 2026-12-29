@@ -1,3 +1,4 @@
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parsePackageBinEntry } from "./acpCore";
 import { nodeArchiveSuffix, parseNodeSha256Sums, portableNodeBinDir, portableNpmCliPath } from "./acpRegistry";
@@ -46,9 +47,13 @@ describe("portable Node runtime helpers", () => {
   });
 
   it("places Windows runtime binaries and npm-cli.js at the expected paths", () => {
-    expect(portableNodeBinDir("/data/acp", "win32")).toBe("/data/acp/_runtime");
-    expect(portableNodeBinDir("/data/acp", "linux")).toBe("/data/acp/_runtime/bin");
-    expect(portableNpmCliPath("/data/acp", "win32")).toBe("/data/acp/_runtime/node_modules/npm/bin/npm-cli.js");
-    expect(portableNpmCliPath("/data/acp", "linux")).toBe("/data/acp/_runtime/lib/node_modules/npm/bin/npm-cli.js");
+    expect(portableNodeBinDir("/data/acp", "win32")).toBe(path.join("/data/acp", "_runtime"));
+    expect(portableNodeBinDir("/data/acp", "linux")).toBe(path.join("/data/acp", "_runtime", "bin"));
+    expect(portableNpmCliPath("/data/acp", "win32")).toBe(
+      path.join("/data/acp", "_runtime", "node_modules", "npm", "bin", "npm-cli.js")
+    );
+    expect(portableNpmCliPath("/data/acp", "linux")).toBe(
+      path.join("/data/acp", "_runtime", "lib", "node_modules", "npm", "bin", "npm-cli.js")
+    );
   });
 });
