@@ -285,7 +285,7 @@ export type AcpHostEvent =
       sessionId: string;
       turnId: string;
       toolCallId: string;
-      title: string;
+      title?: string;
       kind?: string;
       status: AcpToolStatus;
       detail?: string;

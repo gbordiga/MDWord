@@ -851,7 +851,11 @@ async function createSession(
         }
         const out =
           event.type === "tool" && sessionRef.isScratchCwd
-            ? { ...event, title: sanitizeAcpScratchText(event.title, sessionRef.cwd) }
+            ? {
+                ...event,
+                ...(event.title ? { title: sanitizeAcpScratchText(event.title, sessionRef.cwd) } : {}),
+                ...(event.detail ? { detail: sanitizeAcpScratchText(event.detail, sessionRef.cwd) } : {})
+              }
             : event;
         sendEvent(sessionRef.sender, out);
       }

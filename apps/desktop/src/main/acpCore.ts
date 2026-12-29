@@ -536,6 +536,172 @@ export function isAcpAuthRequiredError(error: unknown): boolean {
   );
 }
 
+const MAX_TOOL_DETAIL_CHARS = 300;
+
+function truncateToolText(text: string, max = MAX_TOOL_DETAIL_CHARS): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return "";
+  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+}
+
+function isGenericToolTitle(title: string | null | undefined): boolean {
+  const t = (title ?? "").trim().toLowerCase();
+  return !t || t === "tool call" || t === "tool";
+}
+
+function formatToolLocation(loc: { path?: string; line?: number | null }): string | null {
+  if (!loc.path || loc.path.includes("\0")) return null;
+  const p = loc.path.trim();
+  if (!p) return null;
+  return typeof loc.line === "number" && Number.isFinite(loc.line) && loc.line > 0 ? `${p}:${loc.line}` : p;
+}
+
+function summarizeToolInput(rawInput: unknown): string | null {
+  if (!rawInput || typeof rawInput !== "object" || Array.isArray(rawInput)) return null;
+  const obj = rawInput as Record<string, unknown>;
+  const cmd =
+    typeof obj.command === "string"
+      ? obj.command
+      : Array.isArray(obj.command) && obj.command.every((v) => typeof v === "string")
+        ? obj.command.join(" ")
+        : typeof obj.cmd === "string"
+          ? obj.cmd
+          : null;
+  if (cmd && !cmd.includes("\0")) {
+    const t = truncateToolText(cmd, 240);
+    if (t) return t;
+  }
+  for (const key of ["query", "pattern", "search", "url", "file_path", "filePath", "target_file", "path"]) {
+    const val = obj[key];
+    if (typeof val === "string" && !val.includes("\0")) {
+      const t = truncateToolText(val, 240);
+      if (t) return t;
+    }
+  }
+  return null;
+}
+
+function extractToolErrorText(
+  content: readonly unknown[] | null | undefined,
+  rawOutput: unknown
+): string | null {
+  if (typeof rawOutput === "string" && rawOutput.trim()) {
+    return truncateToolText(rawOutput);
+  }
+  if (rawOutput && typeof rawOutput === "object" && !Array.isArray(rawOutput)) {
+    const obj = rawOutput as Record<string, unknown>;
+    for (const key of ["error", "message", "stderr"]) {
+      if (typeof obj[key] === "string" && obj[key].trim()) {
+        return truncateToolText(obj[key]);
+      }
+    }
+  }
+  if (Array.isArray(content)) {
+    for (const entry of content) {
+      if (entry && typeof entry === "object" && (entry as { type?: string }).type === "content") {
+        const inner = (entry as { content?: unknown }).content;
+        const text = extractText(inner);
+        if (text) return truncateToolText(text);
+      }
+    }
+  }
+  return null;
+}
+
+function toolKindVerb(kind: string | null | undefined): string | null {
+  switch (kind) {
+    case "read":
+      return "Read";
+    case "edit":
+      return "Edit";
+    case "delete":
+      return "Delete";
+    case "move":
+      return "Move";
+    case "search":
+      return "Search";
+    case "execute":
+      return "Run";
+    case "fetch":
+      return "Fetch";
+    default:
+      return null;
+  }
+}
+
+function buildToolEvent(
+  sessionId: string,
+  turnId: string,
+  update: {
+    toolCallId: string;
+    title?: string | null;
+    name?: string | null;
+    kind?: string | null;
+    status?: ToolCallStatus | null;
+    locations?: readonly { path: string; line?: number | null }[] | null;
+    rawInput?: unknown;
+    rawOutput?: unknown;
+    content?: readonly unknown[] | null;
+  },
+  isUpdate: boolean
+): AcpHostEvent {
+  const status = mapToolStatus(update.status);
+  const locText =
+    update.locations
+      ?.map((loc) => formatToolLocation(loc))
+      .filter((v): v is string => Boolean(v)) ?? [];
+  const inputSummary = summarizeToolInput(update.rawInput);
+  const rawTitle = update.title?.trim();
+  const rawName = update.name?.trim();
+
+  let title: string | undefined;
+  if (rawTitle && !isGenericToolTitle(rawTitle)) {
+    title = truncateToolText(rawTitle, 160);
+  } else {
+    const verb = toolKindVerb(update.kind);
+    const subject = locText[0] ?? inputSummary;
+    if (verb && subject) {
+      title = truncateToolText(`${verb} ${subject}`, 160);
+    } else if (rawName && !isGenericToolTitle(rawName)) {
+      title = truncateToolText(rawName, 160);
+    } else if (rawTitle) {
+      title = truncateToolText(rawTitle, 160);
+    } else if (!isUpdate) {
+      title = "Tool call";
+    }
+  }
+
+  const detailParts: string[] = [];
+  const seen = new Set<string>();
+  const addPart = (part: string | null | undefined) => {
+    const clean = part ? truncateToolText(part) : "";
+    if (!clean) return;
+    const norm = clean.toLowerCase();
+    if (seen.has(norm)) return;
+    if (title && title.toLowerCase().includes(norm)) return;
+    seen.add(norm);
+    detailParts.push(clean);
+  };
+
+  if (locText.length > 0) addPart(locText.join(", "));
+  addPart(inputSummary);
+  if (status === "error") {
+    addPart(extractToolErrorText(update.content, update.rawOutput));
+  }
+  const detail = detailParts.length > 0 ? truncateToolText(detailParts.join(" · ")) : undefined;
+
+  return {
+    type: "tool",
+    sessionId,
+    turnId,
+    toolCallId: update.toolCallId,
+    ...(title ? { title } : {}),
+    ...(update.kind ? { kind: update.kind } : {}),
+    status,
+    ...(detail ? { detail } : {})
+  };
+}
+
 export function mapSessionUpdateToEvents(
   sessionId: string,
   turnId: string,
@@ -551,30 +717,10 @@ export function mapSessionUpdateToEvents(
       return text ? [{ type: "thought", sessionId, turnId, text }] : [];
     }
     case "tool_call": {
-      return [
-        {
-          type: "tool",
-          sessionId,
-          turnId,
-          toolCallId: update.toolCallId,
-          title: update.title || update.name || "Tool call",
-          ...(update.kind ? { kind: update.kind } : {}),
-          status: mapToolStatus(update.status)
-        }
-      ];
+      return [buildToolEvent(sessionId, turnId, update, false)];
     }
     case "tool_call_update": {
-      return [
-        {
-          type: "tool",
-          sessionId,
-          turnId,
-          toolCallId: update.toolCallId,
-          title: update.title ?? "Tool call",
-          ...(update.kind ? { kind: update.kind } : {}),
-          status: mapToolStatus(update.status)
-        }
-      ];
+      return [buildToolEvent(sessionId, turnId, update, true)];
     }
     case "usage_update": {
       const costUsd = update.cost && update.cost.currency === "USD" ? update.cost.amount : null;
