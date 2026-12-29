@@ -40,9 +40,13 @@ export function upsertWorkspaceFile(
 ): WorkspaceFileEntry[] {
   const pathKey = normalize(entry.path);
   const nameKey = entry.name.toLowerCase();
-  const index = files.findIndex(
-    (f) => normalize(f.path) === pathKey || f.name.toLowerCase() === nameKey
-  );
+  const entryIsBare = !pathKey.includes("/");
+  const index = files.findIndex((f) => {
+    const existingKey = normalize(f.path);
+    if (existingKey === pathKey) return true;
+    // Fall back to filename only when either side is a basename-only web save.
+    return (entryIsBare || !existingKey.includes("/")) && f.name.toLowerCase() === nameKey;
+  });
   if (index >= 0) {
     const next = files.slice();
     next[index] = { ...files[index], ...entry };

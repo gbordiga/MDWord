@@ -150,6 +150,8 @@ export interface HostApi {
       path: string,
       onChange: (info: { path: string; kind: "change" | "delete" }) => void
     ): () => void;
+    /** Desktop: watch the open project directory for external file/folder changes. */
+    watchWorkspace?(root: string, onChange: () => void): () => void;
   };
   app: {
     getPreferences(): Promise<UserPreferences>;

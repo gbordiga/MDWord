@@ -61,6 +61,14 @@ describe("workspace file list", () => {
     );
     expect(files.map((f) => f.name)).toEqual(["a.md", "b.md"]);
   });
+
+  it("keeps files with the same name in different folders", () => {
+    const files = upsertWorkspaceFile(
+      [{ path: "/notes/ch1/index.md", name: "index.md", isDirectory: false }],
+      { path: "/notes/ch2/index.md", name: "index.md", isDirectory: false }
+    );
+    expect(files.map((f) => f.path)).toEqual(["/notes/ch1/index.md", "/notes/ch2/index.md"]);
+  });
 });
 
 describe("loadWorkspace", () => {

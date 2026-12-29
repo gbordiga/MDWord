@@ -15,6 +15,8 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronsDownUp,
+  ClipboardPaste,
+  Copy,
   File,
   FileCode,
   FileJson,
@@ -23,14 +25,19 @@ import {
   Folder,
   FolderOpen,
   FolderPlus,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Pencil,
+  RefreshCw,
+  Trash2
 } from "lucide-react";
 import { cn } from "@mdword/ui";
 import {
   buildFileTree,
   expandFolderPathsForSelection,
   isOpenableWorkspaceFile,
+  isPathOrDescendant,
   isSameWorkspacePath,
+  rewriteWorkspacePath,
   targetFolderPath,
   uniqueChildName,
   childNamesInFolder,
@@ -98,7 +105,9 @@ function TreeRow({
   currentPath,
   onToggle,
   onOpenFile,
-  onContextMenu
+  onContextMenu,
+  onRenameTarget,
+  onDeleteTarget
 }: {
   node: FileTreeNode;
   depth: number;
@@ -107,6 +116,8 @@ function TreeRow({
   onToggle: (path: string) => void;
   onOpenFile: (path: string, options?: { preview?: boolean }) => void;
   onContextMenu: (event: ReactMouseEvent, target: MenuTarget) => void;
+  onRenameTarget: (target: MenuTarget) => void;
+  onDeleteTarget: (target: MenuTarget) => void;
 }) {
   const open = node.isDirectory && expanded.has(node.path);
   const selected = !node.isDirectory && isSameWorkspacePath(node.path, currentPath);
@@ -114,7 +125,17 @@ function TreeRow({
   const paddingLeft = 6 + depth * 12;
   const target: MenuTarget = { path: node.path, name: node.name, isDirectory: node.isDirectory };
 
-  const onKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (event.key === "F2") {
+      event.preventDefault();
+      onRenameTarget(target);
+      return;
+    }
+    if (event.key === "Delete" || event.key === "Backspace") {
+      event.preventDefault();
+      onDeleteTarget(target);
+      return;
+    }
     if (node.isDirectory) {
       if (event.key === "ArrowRight") {
         event.preventDefault();
@@ -183,6 +204,7 @@ function TreeRow({
         </button>
       ) : (
         <div
+          tabIndex={0}
           data-testid="workspace-file"
           data-path={node.path}
           data-kind="file"
@@ -190,6 +212,7 @@ function TreeRow({
           style={{ paddingLeft }}
           className={cn(rowClass, "cursor-default text-[#6e6e6e]")}
           onContextMenu={(event) => onContextMenu(event, target)}
+          onKeyDown={onKeyDown}
         >
           <span className="inline-block w-3.5 shrink-0" />
           <FileTypeIcon name={node.name} isDirectory={false} />
@@ -208,6 +231,8 @@ function TreeRow({
               onToggle={onToggle}
               onOpenFile={onOpenFile}
               onContextMenu={onContextMenu}
+              onRenameTarget={onRenameTarget}
+              onDeleteTarget={onDeleteTarget}
             />
           ))}
         </ul>
@@ -291,6 +316,7 @@ function FileContextMenu({
   const item = (
     action: "file" | "folder" | "rename" | "copy" | "paste" | "delete",
     label: string,
+    icon: ReactNode,
     disabled?: boolean
   ) => (
     <button
@@ -299,7 +325,7 @@ function FileContextMenu({
       data-testid={`workspace-menu-${action}`}
       disabled={disabled}
       className={cn(
-        "flex w-full items-center px-3 py-2 text-left text-[13px] disabled:cursor-not-allowed disabled:text-[#9a9a9a] disabled:hover:bg-transparent",
+        "flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] disabled:cursor-not-allowed disabled:text-[#9a9a9a] disabled:hover:bg-transparent",
         action === "delete"
           ? "text-[#b42318] hover:bg-[#fef3f2]"
           : "text-[#2b2b2b] hover:bg-[#f2f2f2]"
@@ -309,7 +335,10 @@ function FileContextMenu({
         onAction(action);
       }}
     >
-      {label}
+      <span className="shrink-0 opacity-80" aria-hidden>
+        {icon}
+      </span>
+      <span>{label}</span>
     </button>
   );
 
@@ -321,14 +350,14 @@ function FileContextMenu({
       className="md-ui-scale fixed z-[70] min-w-44 rounded-lg border border-[#e7e7e7] bg-white py-1 shadow-[0_8px_24px_rgb(16_24_40_/_18%)]"
       style={{ left: x, top: y }}
     >
-      {item("file", "New file")}
-      {item("folder", "New folder")}
+      {item("file", "New file", <FilePlus size={14} />)}
+      {item("folder", "New folder", <FolderPlus size={14} />)}
       <div className="my-1 border-t border-[#e7e7e7]" />
-      {item("rename", "Rename", Boolean(target.isRoot))}
-      {item("copy", "Copy", Boolean(target.isRoot))}
-      {item("paste", "Paste", !canPaste)}
+      {item("rename", "Rename", <Pencil size={14} />, Boolean(target.isRoot))}
+      {item("copy", "Copy", <Copy size={14} />, Boolean(target.isRoot))}
+      {item("paste", "Paste", <ClipboardPaste size={14} />, !canPaste)}
       <div className="my-1 border-t border-[#e7e7e7]" />
-      {item("delete", "Delete", Boolean(target.isRoot))}
+      {item("delete", "Delete", <Trash2 size={14} />, Boolean(target.isRoot))}
     </div>,
     document.body
   );
@@ -357,10 +386,25 @@ export function FileTree({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<MenuTarget | null>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setActiveFolder(root);
   }, [root]);
+
+  useEffect(() => {
+    if (!nameDialog) return;
+    const frame = requestAnimationFrame(() => {
+      const input = nameInputRef.current;
+      if (!input) return;
+      input.focus();
+      const value = nameDialog.initial;
+      const dot = nameDialog.mode === "folder" ? -1 : value.lastIndexOf(".");
+      const end = dot > 0 ? dot : value.length;
+      input.setSelectionRange(0, end);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [nameDialog]);
 
   useEffect(() => {
     setExpanded((prev) => {
@@ -442,7 +486,16 @@ export function FileTree({
         return;
       }
       if (nameDialog.fromPath) {
-        await actions.renameWorkspaceEntry(nameDialog.fromPath, nameValue);
+        const fromPath = nameDialog.fromPath;
+        const dest = await actions.renameWorkspaceEntry(fromPath, nameValue);
+        if (dest !== fromPath) {
+          setActiveFolder((prev) => rewriteWorkspacePath(prev, fromPath, dest));
+          setExpanded((prev) => {
+            const next = new Set<string>();
+            for (const entry of prev) next.add(rewriteWorkspacePath(entry, fromPath, dest));
+            return next;
+          });
+        }
         setNameDialog(null);
       }
     } catch (err) {
@@ -468,9 +521,20 @@ export function FileTree({
 
   const confirmDelete = async () => {
     if (!pendingDelete) return;
+    const deleted = pendingDelete;
     setBusy(true);
     try {
-      await useApp.getState().deleteWorkspaceEntry(pendingDelete.path);
+      await useApp.getState().deleteWorkspaceEntry(deleted.path);
+      setActiveFolder((prev) =>
+        isPathOrDescendant(prev, deleted.path) ? workspaceParentPath(deleted.path, root) : prev
+      );
+      setExpanded((prev) => {
+        const next = new Set<string>();
+        for (const entry of prev) {
+          if (!isPathOrDescendant(entry, deleted.path)) next.add(entry);
+        }
+        return next;
+      });
       setPendingDelete(null);
     } catch (err) {
       setPendingDelete(null);
@@ -507,6 +571,7 @@ export function FileTree({
   return (
     <div
       data-testid="workspace-files"
+      className="min-h-full"
       onContextMenu={(event) => openMenu(event, rootTarget)}
     >
       <div className="sticky top-0 z-10 -mx-2 mb-1 border-b border-[#eeeeee] bg-white px-2 pb-1.5">
@@ -520,6 +585,13 @@ export function FileTree({
             <FolderOpen size={16} className="shrink-0 text-amber-600" aria-hidden />
             <span className="min-w-0 truncate">{workspaceFolderName(root)}</span>
           </div>
+          <ToolbarButton
+            title="Refresh files"
+            testId="workspace-refresh"
+            onClick={() => void useApp.getState().refreshWorkspace()}
+          >
+            <RefreshCw size={15} />
+          </ToolbarButton>
           <ToolbarButton
             title="Collapse all"
             testId="workspace-collapse-all"
@@ -560,6 +632,8 @@ export function FileTree({
                 onOpenFile(path, options);
               }}
               onContextMenu={openMenu}
+              onRenameTarget={(target) => openNameDialog("rename", target)}
+              onDeleteTarget={(target) => setPendingDelete(target)}
             />
           ))}
         </ul>
@@ -598,6 +672,7 @@ export function FileTree({
         >
           <DialogField label="Name">
             <input
+              ref={nameInputRef}
               data-testid="workspace-name-input"
               className={dialogInputClass}
               value={nameValue}

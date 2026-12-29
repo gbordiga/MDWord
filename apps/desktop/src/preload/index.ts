@@ -14,6 +14,17 @@ const api = {
     openRecentFolder: (path: string) => ipcRenderer.invoke("files.openRecentFolder", path),
     removeRecentFolder: (path: string) => ipcRenderer.invoke("files.removeRecentFolder", path),
     list: (folder: string) => ipcRenderer.invoke("files.list", folder),
+    watchWorkspace: (folder: string, onChange: () => void) => {
+      const listener = (_event: unknown, changedRoot: string) => {
+        if (changedRoot === folder) onChange();
+      };
+      ipcRenderer.on("files.workspaceChanged", listener);
+      void ipcRenderer.invoke("files.watchWorkspace", folder);
+      return () => {
+        ipcRenderer.removeListener("files.workspaceChanged", listener);
+        void ipcRenderer.invoke("files.unwatchWorkspace", folder);
+      };
+    },
     read: (path: string) => ipcRenderer.invoke("files.read", path),
     readBytes: (path: string) => ipcRenderer.invoke("files.readBytes", path),
     readDataUrl: (path: string) => ipcRenderer.invoke("files.readDataUrl", path),
