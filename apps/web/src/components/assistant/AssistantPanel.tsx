@@ -1237,7 +1237,7 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
                           key={agent.preset}
                           type="button"
                           data-testid={`assistant-setup-agent-${agent.preset}`}
-                          className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#e7e7e7] bg-[#f9fafb] px-2.5 py-2 text-left transition-colors hover:border-accent hover:bg-[#eef2ff]"
+                          className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#e7e7e7] bg-[#f7f7f7] px-2.5 py-2 text-left transition-colors hover:border-accent hover:bg-[#eef2ff]"
                           onClick={() => s.selectAgent(agent.preset)}
                         >
                           <span className="flex min-w-0 items-center gap-2">
