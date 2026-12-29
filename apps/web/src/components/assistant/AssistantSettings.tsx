@@ -911,7 +911,7 @@ function AcpProviderSection() {
                           </button>
                         ) : null}
                       </div>
-                      {s.acpAuthenticating && id === "grok" && acpApi?.submitAuthCode ? (
+                      {s.acpAuthenticating && (id === "grok" || id === "claude") && acpApi?.submitAuthCode ? (
                         <form
                           className="flex items-center gap-1.5"
                           onSubmit={(event) => {
