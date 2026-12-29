@@ -22,10 +22,10 @@ const LICENSE_COPIES = [
 ];
 
 /**
- * Stage the files electron-builder does not put in the pacman package.
- * fpm maps this directory onto `/` before it hashes the artifact.
+ * Stage the extra files electron-builder does not put in Linux system packages
+ * (pacman, deb, rpm). fpm maps this directory onto `/` before hashing.
  */
-export function stagePacmanExtra(stageDir, appOutDir, repoRoot) {
+export function stageLinuxExtra(stageDir, appOutDir, repoRoot) {
   fs.rmSync(stageDir, { recursive: true, force: true });
 
   const binDir = path.join(stageDir, "usr/bin");
