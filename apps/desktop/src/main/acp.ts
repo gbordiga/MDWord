@@ -57,6 +57,7 @@ import {
 import {
   installAcpAdapter,
   readManagedAcpInstall,
+  readPortableNodeRuntime,
   uninstallAcpAdapter
 } from "./acpRegistry";
 import { isInside } from "./shellCore";
@@ -227,6 +228,8 @@ async function collectSearchDirs(): Promise<string[]> {
     ]);
     dynamicDirs.push(...nvm, ...miseNode, ...fnm);
   }
+  const runtime = await readPortableNodeRuntime(acpRootDir());
+  if (runtime) dynamicDirs.push(runtime.binDir);
   return buildAcpSearchDirs(process.env, home, process.platform, dynamicDirs);
 }
 
@@ -275,13 +278,25 @@ async function resolveCommandForPreset(
   if (managed) {
     // Cursor's ACP server rejects untrusted folders unless `--trust` is passed
     // (managed registry installs store `args: ["acp"]`). Never pass `--force`/`--yolo`.
-    const args =
+    const baseArgs =
       preset === "cursor" && !managed.args.includes("--trust")
         ? ["--trust", ...managed.args]
         : managed.args;
+    if (managed.runtime === "node") {
+      const nodePath = await findExecutable("node", searchDirs);
+      if (nodePath) {
+        return {
+          command: nodePath,
+          args: [managed.command, ...baseArgs],
+          viaNpx: false,
+          installedByMdword: true,
+          installedVersion: managed.version
+        };
+      }
+    }
     return {
       command: managed.command,
-      args,
+      args: baseArgs,
       viaNpx: false,
       installedByMdword: true,
       installedVersion: managed.version

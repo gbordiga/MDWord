@@ -19,6 +19,34 @@ import { isInside } from "./shellCore";
 
 /** Pure ACP helpers and SDK client factory (ADR-012). No Electron, no disk I/O. */
 
+/**
+ * Resolve a safe relative JS entrypoint from a package.json `bin` field so
+ * managed npm adapters can be launched directly via `node <script>` without
+ * invoking `cmd.exe` or `.cmd` shims on Windows.
+ */
+export function parsePackageBinEntry(
+  pkgJson: unknown,
+  binName: string
+): string | null {
+  if (!pkgJson || typeof pkgJson !== "object" || Array.isArray(pkgJson)) return null;
+  const bin = (pkgJson as { bin?: unknown }).bin;
+  let rel: string | null = null;
+  if (typeof bin === "string") {
+    rel = bin;
+  } else if (bin && typeof bin === "object" && !Array.isArray(bin)) {
+    const map = bin as Record<string, unknown>;
+    if (typeof map[binName] === "string") rel = map[binName];
+    else {
+      const first = Object.values(map).find((v): v is string => typeof v === "string");
+      rel = first ?? null;
+    }
+  }
+  if (!rel || rel.includes("\0")) return null;
+  const cleaned = rel.replace(/\\/g, "/").replace(/^\.\//, "").trim();
+  if (!cleaned || cleaned.startsWith("/") || cleaned.split("/").includes("..")) return null;
+  return /\.(cjs|mjs|js)$/i.test(cleaned) ? cleaned : null;
+}
+
 const ACP_ENV_ALLOW = new Set([
   "PATH",
   "PATHEXT",
