@@ -6,8 +6,16 @@ import { mermaidCaptionText } from "./mermaidCaption";
 
 export const MERMAID_TYPOGRAPHY_EVENT = "mdword:mermaid-typography";
 
+function getEditorViewDom(editor: Editor): HTMLElement | null {
+  try {
+    return editor.view?.dom ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function readEditorTypography(editor: Editor): MermaidRenderOptions {
-  const viewDom = editor.view?.dom;
+  const viewDom = getEditorViewDom(editor);
   if (!viewDom) return {};
   const dataSize = viewDom.dataset.mdFontSize?.trim();
   const dataFamily = viewDom.dataset.mdFontFamily?.trim();
@@ -172,8 +180,15 @@ export function createMermaidView({
     if (nextKey === lastTypographyKey) return;
     void render(String(current.attrs.source ?? ""));
   };
-  const viewDom = editor.view?.dom;
-  viewDom?.addEventListener(MERMAID_TYPOGRAPHY_EVENT, onTypographyChange);
+  let viewDom: HTMLElement | null = null;
+  const attachTypographyListener = () => {
+    const next = getEditorViewDom(editor);
+    if (!next || next === viewDom) return;
+    viewDom?.removeEventListener(MERMAID_TYPOGRAPHY_EVENT, onTypographyChange);
+    viewDom = next;
+    viewDom.addEventListener(MERMAID_TYPOGRAPHY_EVENT, onTypographyChange);
+  };
+  attachTypographyListener();
 
   editBtn.addEventListener("click", (event) => {
     event.preventDefault();
@@ -222,6 +237,7 @@ export function createMermaidView({
     dom,
     update(updated) {
       if (updated.type.name !== "mermaid") return false;
+      attachTypographyListener();
       const next = String(updated.attrs.source ?? "");
       const prev = String(current.attrs.source ?? "");
       current = updated;
