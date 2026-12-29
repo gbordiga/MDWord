@@ -1,4 +1,4 @@
-import type { AssistantHostApi, ShellHostApi } from "@mdword/shared";
+import type { AcpHostApi, AssistantHostApi, ShellHostApi } from "@mdword/shared";
 
 type RequestEvent =
   | { id: string; type: "chunk"; data: Uint8Array }
@@ -21,6 +21,7 @@ export interface ElectronAssistantBridge {
   onRequestEvent(handler: (event: RequestEvent) => void): () => void;
   history: AssistantHostApi["history"];
   shell?: ShellHostApi;
+  acp?: AcpHostApi;
 }
 
 let counter = 0;
@@ -48,6 +49,7 @@ export function createElectronAssistantHost(bridge: ElectronAssistantBridge): As
     cancelSignIn: () => bridge.cancelSignIn(),
     history: bridge.history,
     ...(bridge.shell ? { shell: bridge.shell } : {}),
+    ...(bridge.acp ? { acp: bridge.acp } : {}),
     async fetch(url, init) {
       counter += 1;
       const id = `req-${Date.now().toString(36)}-${counter}`;

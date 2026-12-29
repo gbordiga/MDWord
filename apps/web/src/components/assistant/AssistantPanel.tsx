@@ -22,7 +22,8 @@ import { useApp } from "@/lib/store";
 import { groupThread, type ThreadBlock, type WorkEntry } from "@/lib/assistant/thread";
 import { linkifyWikilinks, safeHref, wikiTargetFromHref } from "@/lib/assistant/links";
 import { openWikiTarget } from "@/lib/openEditorLink";
-import { shellModeOf, useAssistant } from "@/lib/assistant/store";
+import { acpAgentLabel } from "@/lib/assistant/acpBridge";
+import { activeProviderOf, isAcpReady, shellModeOf, useAssistant } from "@/lib/assistant/store";
 import { mentionFiles } from "@/lib/assistant/context";
 import { instructionPaths, loadCapabilities } from "@/lib/assistant/env";
 import { activeMention, filterMentionFiles, isFolderMention, splitMentions, type MentionSegment } from "@/lib/assistant/mentions";
@@ -34,6 +35,7 @@ import { DeleteCard, DeleteStep } from "./DeleteCard";
 import { ImageCard } from "./ImageCard";
 import { ModelMenu } from "./ModelMenu";
 import { EditCard, EditStep } from "./EditCard";
+import { PermissionCard, PermissionStep } from "./PermissionCard";
 
 const iconButton =
   "rounded-md p-1 text-[#6e6e6e] hover:bg-[#f2f2f2] hover:text-[#2b2b2b] disabled:opacity-40";
@@ -153,6 +155,7 @@ function renderEntry(entry: WorkEntry, inProgress: boolean) {
   if (entry.kind === "tool") return <ToolLine key={entry.id} item={entry} inProgress={inProgress} />;
   if (entry.kind === "edit") return <EditStep key={entry.id} item={entry} inProgress={inProgress} />;
   if (entry.kind === "delete") return <DeleteStep key={entry.id} item={entry} inProgress={inProgress} />;
+  if (entry.kind === "permission") return <PermissionStep key={entry.id} item={entry} />;
   if (entry.kind === "thought") return <ThoughtStep key={entry.id} item={entry} inProgress={inProgress} />;
   return <CommandStep key={entry.id} item={entry} inProgress={inProgress} />;
 }
@@ -262,6 +265,8 @@ function ThreadView({ blocks, active }: { blocks: ThreadBlock[]; active: boolean
             return <ImageCard key={item.id} item={item} />;
           case "command":
             return <CommandCard key={item.id} item={item} />;
+          case "permission":
+            return <PermissionCard key={item.id} item={item} />;
           case "thought":
             return null;
           case "notice":
@@ -602,6 +607,7 @@ function Composer({ disabled, reason }: { disabled: boolean; reason?: string }) 
   const unqueue = useAssistant((s) => s.unqueue);
   const steer = useAssistant((s) => s.steer);
   const webSearch = useAssistant((s) => s.settings.webSearch);
+  const provider = useAssistant((s) => activeProviderOf(s));
   const updateSettings = useAssistant((s) => s.updateSettings);
   const path = useApp((s) => s.path);
   const root = useApp((s) => s.workspace?.root ?? null);
@@ -938,23 +944,29 @@ function Composer({ disabled, reason }: { disabled: boolean; reason?: string }) 
           >
             @
           </button>
-          <button
-            type="button"
-            data-testid="assistant-web-toggle"
-            aria-pressed={webSearch}
-            aria-label={t(webSearch ? "panel.web.on" : "panel.web.off")}
-            title={t(webSearch ? "panel.web.badge" : "panel.web.off")}
-            className={cn(
-              "flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors",
-              webSearch ? "bg-[#eef2ff] text-[#3538cd]" : "text-[#6e6e6e] hover:bg-[#f2f2f2]"
-            )}
-            onClick={() => updateSettings({ webSearch: !webSearch })}
-          >
-            <Globe size={13} aria-hidden />
-          </button>
-          <EditApprovalControl />
-          {root ? <ShellModeControl /> : null}
-          <ModelMenu disabled={disabled} />
+          {provider === "openrouter" ? (
+            <>
+              <button
+                type="button"
+                data-testid="assistant-web-toggle"
+                aria-pressed={webSearch}
+                aria-label={t(webSearch ? "panel.web.on" : "panel.web.off")}
+                title={t(webSearch ? "panel.web.badge" : "panel.web.off")}
+                className={cn(
+                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors",
+                  webSearch ? "bg-[#eef2ff] text-[#3538cd]" : "text-[#6e6e6e] hover:bg-[#f2f2f2]"
+                )}
+                onClick={() => updateSettings({ webSearch: !webSearch })}
+              >
+                <Globe size={13} aria-hidden />
+              </button>
+              <EditApprovalControl />
+              {root ? <ShellModeControl /> : null}
+              <ModelMenu disabled={disabled} />
+            </>
+          ) : (
+            <EditApprovalControl />
+          )}
           <span className="flex-1" />
           {running && canSend ? (
             <button
@@ -1002,7 +1014,11 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
   const s = useAssistant();
   const scroller = useRef<HTMLDivElement | null>(null);
   const hasKey = s.key?.hasKey ?? false;
-  const ready = hasKey && s.settings.noticeAccepted;
+  const provider = activeProviderOf(s);
+  const isAcp = provider === "acp";
+  const configured = isAcp ? isAcpReady(s) : hasKey;
+  const ready = configured && s.settings.noticeAccepted;
+  const acpLabel = acpAgentLabel(s.settings.acpPreset, s.settings.acpCustomCommand, t("settings.acp.custom"));
 
   // After a dev hot reload the store is recreated empty: reload what is saved.
   useEffect(() => {
@@ -1025,7 +1041,9 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
   };
   const webSearchOn = s.settings.webSearch;
   const waitingForUser = s.thread.some(
-    (i) => (i.kind === "edit" || i.kind === "command" || i.kind === "delete" || i.kind === "image") && i.status === "pending"
+    (i) =>
+      (i.kind === "edit" || i.kind === "command" || i.kind === "delete" || i.kind === "image" || i.kind === "permission") &&
+      i.status === "pending"
   );
   const blocks = useMemo(() => groupThread(s.thread), [s.thread]);
   const active = s.running && !waitingForUser;
@@ -1057,7 +1075,11 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
         <>
           <div className="flex shrink-0 items-center gap-1 border-b border-[#e7e7e7] px-3 py-2">
             <h2 className="flex-1 text-[11px] font-semibold uppercase tracking-wide text-[#6e6e6e]">{t("panel.title")}</h2>
-            {hasKey ? (
+            {isAcp ? (
+              <span className="truncate rounded bg-[#eef2ff] px-1.5 py-0.5 text-[10px] font-medium text-[#3538cd]" data-testid="assistant-acp-badge">
+                {t("panel.acp.badge", { agent: acpLabel })}
+              </span>
+            ) : hasKey ? (
               <span className="text-[11px] text-[#6e6e6e]" data-testid="assistant-cost">
                 {s.costUnknown && s.sessionCostUsd === 0 ? t("panel.cost.unknown") : t("panel.cost.session", { cost: formatUsd(s.sessionCostUsd) })}
               </span>
@@ -1113,10 +1135,10 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
             aria-label={t("panel.title")}
             className="min-h-0 flex-1 space-y-2.5 overflow-auto p-3"
           >
-            {!hasKey ? (
+            {!configured ? (
               <div className="space-y-2 rounded-lg border border-[#e7e7e7] bg-[#f7f7f7] p-3" data-testid="assistant-nokey">
-                <h3 className="text-[13px] font-semibold text-[#2b2b2b]">{t("panel.nokey.title")}</h3>
-                <p className="text-[12px] leading-snug text-[#6e6e6e]">{t("panel.nokey.body")}</p>
+                <h3 className="text-[13px] font-semibold text-[#2b2b2b]">{t(isAcp ? "panel.acp.setup.title" : "panel.nokey.title")}</h3>
+                <p className="text-[12px] leading-snug text-[#6e6e6e]">{t(isAcp ? "panel.acp.setup.body" : "panel.nokey.body")}</p>
                 <button
                   type="button"
                   className="rounded-md bg-accent px-2.5 py-1.5 text-[12px] font-medium text-white"
@@ -1128,7 +1150,7 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
               </div>
             ) : !s.settings.noticeAccepted ? (
               <div className="space-y-2 rounded-lg border border-[#fedf89] bg-[#fffaeb] p-3">
-                <p className="text-[12px] leading-snug text-[#7a2e0e]">{t("settings.notice.body")}</p>
+                <p className="text-[12px] leading-snug text-[#7a2e0e]">{t(isAcp ? "settings.acp.notice.body" : "settings.notice.body")}</p>
                 <button
                   type="button"
                   data-testid="assistant-notice-accept-chat"
@@ -1184,7 +1206,10 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
               </button>
             </div>
           ) : null}
-          <Composer disabled={!ready} reason={!hasKey ? t("panel.input.disabled") : undefined} />
+          <Composer
+            disabled={!ready}
+            reason={!configured ? t(isAcp ? "panel.acp.customMissing" : "panel.input.disabled") : undefined}
+          />
         </>
       )}
     </aside>

@@ -34,12 +34,19 @@ import {
   type TurnEvent
 } from "@mdword/agent";
 import {
+  ACP_PRESETS,
   looksLikeKey,
   redactKeys,
+  type AcpAgentInfo,
+  type AcpAgentPreset,
+  type AcpHostEvent,
+  type AcpPermissionResponse,
   type AssistantKeyStatus,
+  type AssistantProvider,
   type ShellAvailability,
   type ShellMode
 } from "@mdword/shared";
+import { acpAgentLabel, buildAcpWriteProposal, parseCustomAcpArgs, sliceAcpLines } from "./acpBridge";
 import { relativeWorkspacePath } from "@mdword/workspace";
 import { getHost } from "../host";
 import { attachedFilesContext, buildTurnContext, mentionFiles } from "./context";
@@ -85,6 +92,14 @@ export interface AssistantSettings {
   /** `manual` waits for Apply. `auto` writes the edit as soon as the model proposes it. */
   editApproval: "manual" | "auto";
   noticeAccepted: boolean;
+  /** Active backend provider. ACP is used only when the desktop host exposes `assistant.acp`. */
+  provider: AssistantProvider;
+  /** Selected ACP agent preset (used when `provider === "acp"`). */
+  acpPreset: AcpAgentPreset;
+  /** Custom executable when `acpPreset === "custom"`. User settings only. */
+  acpCustomCommand: string;
+  /** Custom argument line when `acpPreset === "custom"`. User settings only. */
+  acpCustomArgs: string;
   /** Command mode per workspace. Missing means off. User level: a project cannot turn it on. */
   shell: Record<string, ShellMode>;
 }
@@ -101,8 +116,21 @@ const defaultSettings: AssistantSettings = {
   webSearch: true,
   editApproval: "manual",
   noticeAccepted: false,
+  provider: "openrouter",
+  acpPreset: "claude",
+  acpCustomCommand: "",
+  acpCustomArgs: "",
   shell: {}
 };
+
+export function activeProviderOf(state: Pick<AssistantState, "settings">): AssistantProvider {
+  return state.settings.provider === "acp" && Boolean(getHost().assistant?.acp) ? "acp" : "openrouter";
+}
+
+export function isAcpReady(state: Pick<AssistantState, "settings">): boolean {
+  if (activeProviderOf(state) !== "acp") return false;
+  return state.settings.acpPreset !== "custom" || state.settings.acpCustomCommand.trim().length > 0;
+}
 
 function parseShellModes(value: unknown): Record<string, ShellMode> {
   const out: Record<string, ShellMode> = {};
@@ -140,6 +168,10 @@ function loadSettings(): AssistantSettings {
       webSearch: parsed.webSearch !== false,
       editApproval: parsed.editApproval === "auto" ? "auto" : "manual",
       noticeAccepted: parsed.noticeAccepted === true,
+      provider: parsed.provider === "acp" ? "acp" : "openrouter",
+      acpPreset: ACP_PRESETS.includes(parsed.acpPreset as AcpAgentPreset) ? (parsed.acpPreset as AcpAgentPreset) : "claude",
+      acpCustomCommand: typeof parsed.acpCustomCommand === "string" ? parsed.acpCustomCommand : "",
+      acpCustomArgs: typeof parsed.acpCustomArgs === "string" ? parsed.acpCustomArgs : "",
       shell: parseShellModes(parsed.shell)
     };
   } catch {
@@ -202,6 +234,10 @@ export interface AssistantState {
   shellAvailability: ShellAvailability | null;
   refreshShell: () => Promise<void>;
   resolveCommand: (id: string, choice: "run" | "deny") => void;
+  acpAgents: AcpAgentInfo[] | null;
+  refreshAcpAgents: () => Promise<void>;
+  resetAcpSession: () => Promise<void>;
+  resolvePermission: (requestId: string, response: AcpPermissionResponse) => void;
 }
 
 let history: ModelMessage[] = [];
@@ -217,6 +253,16 @@ const pending = new Map<string, { proposal: EditProposal; resolve: (d: EditDecis
 const pendingDeletes = new Map<string, { path: string; resolve: (d: DeleteDecision) => void }>();
 const pendingImages = new Map<string, { refId: string; image: string; definition: string; resolve: (ok: boolean) => void }>();
 const pendingCommands = new Map<string, (run: boolean) => void>();
+const pendingPermissions = new Map<string, (response: AcpPermissionResponse) => void>();
+let activeAcpTurnId: string | null = null;
+let unsubscribeAcp: (() => void) | null = null;
+
+const ACP_ERRORS = {
+  "agent-unavailable": "error.acp.unavailable",
+  "bad-root": "error.acp.badRoot",
+  busy: "error.acp.busy",
+  "spawn-failed": "error.acp.spawn"
+} as const;
 
 const SHELL_ERRORS = {
   "no-shell": "error.shell.noShell",
@@ -542,6 +588,7 @@ export const useAssistant = create<AssistantState>((set, get) => {
     signIn: "idle",
     workspaceKey: null,
     shellAvailability: null,
+    acpAgents: null,
 
     init: async () => {
       set({ settings: loadSettings() });
@@ -763,7 +810,12 @@ export const useAssistant = create<AssistantState>((set, get) => {
       await host.history.clear(indexKey(key));
       await host.history.clear(key);
     },
-    stop: () => abort?.abort(),
+    stop: () => {
+      abort?.abort();
+      if (activeAcpTurnId) {
+        void assistantHost()?.acp?.cancelTurn(activeAcpTurnId).catch(() => undefined);
+      }
+    },
     enqueue: (text) => {
       const trimmed = redactKeys(text.trim());
       if (!trimmed) return;
@@ -805,12 +857,35 @@ export const useAssistant = create<AssistantState>((set, get) => {
       pendingCommands.delete(id);
       resolve(choice === "run");
     },
+    refreshAcpAgents: async () => {
+      const api = assistantHost()?.acp;
+      if (!api) return set({ acpAgents: null });
+      try {
+        set({ acpAgents: await api.listAgents() });
+      } catch {
+        set({ acpAgents: [] });
+      }
+    },
+    resetAcpSession: async () => {
+      const api = assistantHost()?.acp;
+      const sessionKey = get().workspaceKey ?? "default";
+      if (!api) return;
+      await api.resetSession(sessionKey).catch(() => undefined);
+    },
+    resolvePermission: (requestId, response) => {
+      const resolve = pendingPermissions.get(requestId);
+      if (!resolve) return;
+      pendingPermissions.delete(requestId);
+      resolve(response);
+    },
     send: async (text) => {
       const host = assistantHost();
       // A pasted OpenRouter key is a mistake: never store it or send it on.
       const trimmed = redactKeys(text.trim());
       const state = get();
-      if (!host || !trimmed || state.running || !state.key?.hasKey || !state.settings.noticeAccepted) return;
+      const provider = activeProviderOf(state);
+      const canRun = provider === "acp" ? isAcpReady(state) : Boolean(state.key?.hasKey);
+      if (!host || !trimmed || state.running || !canRun || !state.settings.noticeAccepted) return;
       const controller = new AbortController();
       abort = controller;
       if (!get().activeId) set({ activeId: nextId("c") });
@@ -818,6 +893,207 @@ export const useAssistant = create<AssistantState>((set, get) => {
       set({ running: true });
       mutateThread((thread) => [...thread, { kind: "user", id: nextId("u"), text: trimmed }]);
       useApp.getState().flushPendingEdits();
+
+      if (provider === "acp" && host.acp) {
+        const acpApi = host.acp;
+        const turnId = nextId("acp");
+        activeAcpTurnId = turnId;
+        const env = createAssistantEnv({
+          propose,
+          proposeDelete,
+          generateImage
+        });
+        const root = useApp.getState().workspace?.root ?? null;
+        const sessionKey = get().workspaceKey ?? "default";
+        let streamedText = "";
+        let resolveTurn!: () => void;
+        const turnDone = new Promise<void>((resolve) => {
+          resolveTurn = resolve;
+        });
+
+        const handleAcpEvent = (event: AcpHostEvent) => {
+          if (gen !== convGen || event.turnId !== turnId) return;
+          switch (event.type) {
+            case "text":
+              streamedText += event.text;
+              onEvent({ type: "text", text: event.text });
+              break;
+            case "thought":
+              onEvent({ type: "reasoning", text: event.text });
+              break;
+            case "tool": {
+              const existing = get().thread.some((item) => item.kind === "tool" && item.id === event.toolCallId);
+              if (!existing) {
+                mutateThread((thread) => [
+                  ...thread.map((item) => (item.kind === "thought" && item.streaming ? { ...item, streaming: false } : item)),
+                  {
+                    kind: "tool",
+                    id: event.toolCallId,
+                    name: event.kind ?? "tool",
+                    label: event.title,
+                    status: event.status,
+                    ...(event.detail ? { detail: event.detail } : {})
+                  }
+                ]);
+              } else {
+                patchItem(event.toolCallId, {
+                  label: event.title,
+                  status: event.status,
+                  ...(event.detail ? { detail: event.detail } : {})
+                });
+              }
+              break;
+            }
+            case "usage":
+              if (event.costUsd != null) set({ sessionCostUsd: get().sessionCostUsd + event.costUsd });
+              break;
+            case "permission": {
+              const cardId = event.requestId;
+              mutateThread((thread) => [
+                ...thread,
+                {
+                  kind: "permission",
+                  id: cardId,
+                  title: event.title,
+                  options: event.options,
+                  status: "pending"
+                }
+              ]);
+              void new Promise<AcpPermissionResponse>((resolve) => {
+                pendingPermissions.set(cardId, resolve);
+                controller.signal.addEventListener(
+                  "abort",
+                  () => {
+                    if (pendingPermissions.delete(cardId)) resolve({ outcome: "cancelled" });
+                  },
+                  { once: true }
+                );
+              }).then((decision) => {
+                const chosen =
+                  decision.outcome === "selected"
+                    ? event.options.find((opt) => opt.optionId === decision.optionId)?.name
+                    : undefined;
+                patchItem(cardId, {
+                  status: decision.outcome === "selected" ? "selected" : "cancelled",
+                  ...(chosen ? { selectedName: chosen } : {})
+                });
+                void acpApi.respondPermission(event.requestId, decision).catch(() => undefined);
+              });
+              break;
+            }
+            case "fs_read":
+              void env
+                .readFile(event.path)
+                .then((content) => {
+                  if (content == null) {
+                    return acpApi.respondFsRead(event.requestId, { ok: false, error: `File not found: ${event.path}` });
+                  }
+                  return acpApi.respondFsRead(event.requestId, {
+                    ok: true,
+                    content: sliceAcpLines(content, event.line, event.limit)
+                  });
+                })
+                .catch(() => acpApi.respondFsRead(event.requestId, { ok: false, error: "Could not read file." }));
+              break;
+            case "fs_write":
+              void env
+                .readFile(event.path)
+                .then(async (before) => {
+                  const proposal = buildAcpWriteProposal(nextId("e"), event.path, before, event.content);
+                  if (!proposal) {
+                    await acpApi.respondFsWrite(event.requestId, { ok: true });
+                    return;
+                  }
+                  const decision = await propose(proposal, controller.signal);
+                  if (decision.status === "applied") {
+                    await acpApi.respondFsWrite(event.requestId, { ok: true });
+                  } else {
+                    await acpApi.respondFsWrite(event.requestId, {
+                      ok: false,
+                      error: decision.status === "stale" ? decision.reason : "User discarded the edit."
+                    });
+                  }
+                })
+                .catch(() => acpApi.respondFsWrite(event.requestId, { ok: false, error: "Could not apply edit." }));
+              break;
+            case "status":
+              if (event.status === "error") {
+                const key = event.message && event.message in ACP_ERRORS ? ACP_ERRORS[event.message as keyof typeof ACP_ERRORS] : null;
+                mutateThread((thread) => [
+                  ...thread,
+                  { kind: "notice", id: nextId("n"), text: key ? t(key) : (event.message ?? t("error.acp.spawn")) }
+                ]);
+                resolveTurn();
+              } else if (event.status === "done" || event.status === "cancelled") {
+                resolveTurn();
+              }
+              break;
+          }
+        };
+
+        unsubscribeAcp?.();
+        unsubscribeAcp = acpApi.onEvent(handleAcpEvent);
+        try {
+          const started = await acpApi.startTurn({
+            turnId,
+            sessionKey,
+            preset: state.settings.acpPreset,
+            ...(state.settings.acpPreset === "custom"
+              ? {
+                  customCommand: state.settings.acpCustomCommand.trim(),
+                  customArgs: parseCustomAcpArgs(state.settings.acpCustomArgs)
+                }
+              : {}),
+            root,
+            prompt: trimmed
+          });
+          if (!started.ok) {
+            const key = started.error in ACP_ERRORS ? ACP_ERRORS[started.error as keyof typeof ACP_ERRORS] : null;
+            mutateThread((thread) => [
+              ...thread,
+              { kind: "notice", id: nextId("n"), text: key ? t(key) : started.error }
+            ]);
+          } else {
+            await turnDone;
+          }
+          if (gen === convGen) {
+            history = [
+              ...history,
+              { role: "user", content: trimmed },
+              ...(streamedText.trim() ? [{ role: "assistant" as const, content: streamedText }] : [])
+            ];
+          }
+        } catch {
+          if (gen === convGen) {
+            mutateThread((thread) => [...thread, { kind: "notice", id: nextId("n"), text: t("error.acp.spawn") }]);
+          }
+        } finally {
+          unsubscribeAcp?.();
+          unsubscribeAcp = null;
+          if (activeAcpTurnId === turnId) activeAcpTurnId = null;
+          if (gen === convGen) {
+            for (const [id, resolve] of pendingPermissions) {
+              pendingPermissions.delete(id);
+              patchItem(id, { status: "cancelled" });
+              resolve({ outcome: "cancelled" });
+            }
+            for (const [id, entry] of pending) {
+              pending.delete(id);
+              patchItem(id, { status: "discarded" });
+              entry.resolve({ status: "rejected" });
+            }
+            if (get().thread.some((item) => item.kind === "thought" && item.streaming)) {
+              mutateThread((thread) =>
+                thread.map((item) => (item.kind === "thought" && item.streaming ? { ...item, streaming: false } : item))
+              );
+            }
+            if (abort === controller) abort = null;
+            set({ running: false });
+          }
+        }
+        return;
+      }
+
       const info = state.models?.find((m) => m.id === state.settings.modelId) ?? null;
       try {
         // The AI SDK is large: load it on the first message, not with the app.

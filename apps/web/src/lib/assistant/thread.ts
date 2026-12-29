@@ -1,4 +1,5 @@
 import { t, type ModelMessage } from "@mdword/agent";
+import type { AcpPermissionOption } from "@mdword/shared";
 
 
 export interface EditCardEdit {
@@ -56,6 +57,14 @@ export type ThreadItem =
       status: "pending" | "deleted" | "kept" | "failed";
       error?: string;
     }
+  | {
+      kind: "permission";
+      id: string;
+      title: string;
+      options: AcpPermissionOption[];
+      status: "pending" | "selected" | "cancelled";
+      selectedName?: string;
+    }
   | { kind: "thought"; id: string; text: string; streaming: boolean }
   | {
       kind: "image";
@@ -77,8 +86,9 @@ export type CommandItem = Extract<ThreadItem, { kind: "command" }>;
 export type EditItem = Extract<ThreadItem, { kind: "edit" }>;
 /** A step inside the work accordion: a tool, a thought, a command that already left the approval card, or an applied edit. */
 export type DeleteItem = Extract<ThreadItem, { kind: "delete" }>;
+export type PermissionItem = Extract<ThreadItem, { kind: "permission" }>;
 export type ThoughtItem = Extract<ThreadItem, { kind: "thought" }>;
-export type WorkEntry = ToolItem | CommandItem | EditItem | DeleteItem | ThoughtItem;
+export type WorkEntry = ToolItem | CommandItem | EditItem | DeleteItem | PermissionItem | ThoughtItem;
 export type ThreadBlock = { kind: "work"; id: string; entries: WorkEntry[] } | { kind: "item"; item: ThreadItem };
 
 /**
@@ -89,6 +99,7 @@ export type ThreadBlock = { kind: "work"; id: string; entries: WorkEntry[] } | {
 function isWorkEntry(item: ThreadItem): item is WorkEntry {
   if (item.kind === "edit") return item.status === "applied";
   if (item.kind === "delete") return item.status !== "pending";
+  if (item.kind === "permission") return item.status !== "pending";
   return item.kind === "tool" || item.kind === "thought" || (item.kind === "command" && item.status !== "pending" && item.status !== "denied");
 }
 
@@ -183,8 +194,10 @@ export function serializeThread(thread: ThreadItem[]): string {
               newText: hideStoredPayloads(edit.newText)
             }))
           }
-        :       item.kind === "delete" && item.status === "pending"
+        : item.kind === "delete" && item.status === "pending"
           ? { ...item, status: "kept" as const }
+        : item.kind === "permission" && item.status === "pending"
+          ? { ...item, status: "cancelled" as const }
         : item.kind === "thought"
           ? { ...item, streaming: false, text: item.text.slice(0, 12_000) }
         : item.kind === "image"
@@ -207,7 +220,7 @@ export function parseThread(json: string | null): ThreadItem[] {
       (item) =>
         item &&
         typeof item.id === "string" &&
-        ["user", "assistant", "tool", "edit", "command", "delete", "thought", "image", "notice"].includes(item.kind)
+        ["user", "assistant", "tool", "edit", "command", "delete", "permission", "thought", "image", "notice"].includes(item.kind)
     );
   } catch {
     return [];

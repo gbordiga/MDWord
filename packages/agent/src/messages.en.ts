@@ -259,7 +259,35 @@ export const messagesEn = {
   "error.shell.busy": "Four commands are already running.",
   "error.shell.badFolder": "That folder is not inside the project.",
   "error.shell.badRoot": "Open the project folder again, then retry.",
-  "error.shell.spawn": "The shell could not be started."
+  "error.shell.spawn": "The shell could not be started.",
+  "settings.provider": "Provider",
+  "settings.provider.openrouter": "OpenRouter",
+  "settings.provider.acp": "Local ACP agent",
+  "settings.provider.note": "Use your OpenRouter key, or connect a local coding agent (Claude Code, Gemini CLI, Codex) through ACP.",
+  "settings.acp.agent": "ACP agent",
+  "settings.acp.agent.note": "Uses your existing local login for the selected CLI. MDWord opens file edits through the same Apply cards.",
+  "settings.acp.available": "Installed",
+  "settings.acp.viaNpx": "via npx",
+  "settings.acp.unavailable": "Not found",
+  "settings.acp.custom": "Custom",
+  "settings.acp.customCommand": "Executable",
+  "settings.acp.customCommand.placeholder": "e.g. my-acp-agent",
+  "settings.acp.customArgs": "Arguments",
+  "settings.acp.customArgs.placeholder": "e.g. --acp --stdio",
+  "settings.acp.reset": "Restart agent session",
+  "settings.acp.notice.body":
+    "When you use a local ACP agent, your prompts and the files it reads are handled by that CLI and its provider. File writes still open as Apply cards in MDWord.",
+  "panel.acp.badge": "ACP: {agent}",
+  "panel.acp.customMissing": "Set an ACP executable in settings first.",
+  "panel.acp.setup.title": "Set up a local ACP agent",
+  "panel.acp.setup.body": "Choose a preset or enter a custom ACP command in assistant settings.",
+  "permission.card.title": "Permission requested",
+  "permission.selected": "Allowed: {option}",
+  "permission.cancelled": "Permission cancelled.",
+  "error.acp.unavailable": "The selected ACP agent was not found on PATH (and npx is unavailable).",
+  "error.acp.badRoot": "Open the project folder again, then retry.",
+  "error.acp.busy": "The ACP agent is already handling a request.",
+  "error.acp.spawn": "Could not start the ACP agent."
 } as const;
 
 export type MessageKey = keyof typeof messagesEn;
