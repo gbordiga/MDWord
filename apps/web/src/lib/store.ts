@@ -33,6 +33,7 @@ import {
   readShowChangeBars,
   writeShowChangeBars
 } from "./changeBars";
+import { readThemePage, writeThemePage } from "./themePage";
 import {
   emptyDocumentUndo,
   frontmatterUndoKind,
@@ -254,6 +255,9 @@ export interface AppState {
   /** Margin bars for unsaved edits. Stored locally; the Markdown file is unchanged. */
   showChangeBars: boolean;
   setShowChangeBars: (show: boolean) => void;
+  /** Preview the writing page using the active Omarchy theme colors. Print/PDF stay paper. */
+  themePage: boolean;
+  setThemePage: (enabled: boolean) => void;
   /** Replace the current document in one undo step, used by Revert on a change bar. */
   commitChange: (source: string) => void;
   documentUndo: DocumentUndoState;
@@ -802,6 +806,11 @@ export const useApp = create<AppState>((set, get) => {
   setShowChangeBars: (show) => {
     writeShowChangeBars(show);
     set({ showChangeBars: show });
+  },
+  themePage: typeof window === "undefined" ? false : readThemePage(),
+  setThemePage: (enabled) => {
+    writeThemePage(enabled);
+    set({ themePage: enabled });
   },
   commitChange: (source) => {
     flushVisualEdits();

@@ -36,7 +36,8 @@ import {
   RectangleHorizontal,
   RectangleVertical,
   Download,
-  FileDiff
+  FileDiff,
+  Palette
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useApp, type RibbonTab } from "@/lib/store";
@@ -486,6 +487,14 @@ export function Ribbon({ editor }: { editor: Editor | null }) {
               onClick={() => actions.setShowChangeBars(!actions.showChangeBars)}
             >
               <FileDiff size={16} /> Changes
+            </Btn>
+            <Btn
+              title="Show page and text in theme colors (print and PDF stay paper)"
+              testId="toggle-theme-page"
+              pressed={actions.themePage}
+              onClick={() => actions.setThemePage(!actions.themePage)}
+            >
+              <Palette size={16} /> Theme page
             </Btn>
             <Divider />
             <Btn title="Zoom out" onClick={() => actions.setZoom(actions.zoom - 0.1)}>

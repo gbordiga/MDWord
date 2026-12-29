@@ -42,6 +42,7 @@ import { useAssistantBootstrap } from "@/hooks/useAssistantBootstrap";
 import { assistantSupported } from "@/lib/assistant/store";
 import { applyChromeMode, isMobileChrome } from "@/lib/chrome";
 import { applyUiScale } from "@/lib/uiScale";
+import { applyThemePage } from "@/lib/themePage";
 import { startOmarchyWindowTheme } from "@/lib/omarchyTheme";
 import { startOmarchyChromeStyle } from "@/lib/omarchyChrome";
 import { startHyprlandRounding } from "@/lib/omarchyRounding";
@@ -86,6 +87,7 @@ function AppShellInner({
 
   useLayoutEffect(() => {
     applyUiScale(useApp.getState().uiScale);
+    applyThemePage(useApp.getState().themePage);
   }, []);
   useEffect(() => startOmarchyWindowTheme(), []);
   useEffect(() => startOmarchyChromeStyle(), []);
