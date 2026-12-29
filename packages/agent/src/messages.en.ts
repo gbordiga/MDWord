@@ -317,7 +317,6 @@ export const messagesEn = {
   "settings.acp.tab.agent": "Agents",
   "settings.acp.copy": "Copy",
   "settings.acp.copied": "Copied",
-  "settings.acp.testOk": "Connected",
   "settings.acp.testFailed": "Connection failed: {error}",
   "settings.acp.testTimeout": "Timed out waiting for the agent to respond.",
   "settings.acp.addAgent": "Add agent",
