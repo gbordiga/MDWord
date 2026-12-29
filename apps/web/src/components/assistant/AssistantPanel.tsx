@@ -14,7 +14,7 @@ import {
   type SlashChoice
 } from "@mdword/agent";
 import { cn } from "@mdword/ui";
-import { AlertCircle, Check, ChevronRight, ArrowDown, ArrowUp, CornerDownRight, FilePenLine, FileText, Folder, Globe, History, Loader2, Plus, RefreshCw, ScrollText, Settings, Sparkles, Square, Terminal, X } from "lucide-react";
+import { AlertCircle, Check, ChevronRight, ArrowDown, ArrowUp, CornerDownRight, FilePenLine, FileText, Folder, Globe, History, Loader2, LogIn, Plus, RefreshCw, ScrollText, Settings, Sparkles, Square, Terminal, X } from "lucide-react";
 import type { ShellMode } from "@mdword/shared";
 import { getHost } from "@/lib/host";
 import { relativeWorkspacePath } from "@mdword/workspace";
@@ -1042,12 +1042,15 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
   const s = useAssistant();
   const scroller = useRef<HTMLDivElement | null>(null);
   const hasKey = s.key?.hasKey ?? false;
-  const hasAcp = Boolean(getHost().assistant?.acp);
+  const acpApi = getHost().assistant?.acp;
+  const hasAcp = Boolean(acpApi);
   const provider = activeProviderOf(s);
   const isAcp = provider === "acp";
   const configured = isAcp ? isAcpReady(s) : hasKey;
   const ready = configured && s.settings.noticeAccepted;
   const acpLabel = acpAgentLabel(s.settings.acpPreset);
+  const acpAuthMethods = isAcp ? s.acpAuthRequiredByPreset[s.settings.acpPreset] : undefined;
+  const showAcpAuthBanner = Boolean(isAcp && acpAuthMethods && acpApi?.authenticate);
   const installedAcpAgents = useMemo(() => (s.acpAgents ?? []).filter((agent) => agent.available), [s.acpAgents]);
 
   // After a dev hot reload the store is recreated empty: reload what is saved.
@@ -1320,6 +1323,61 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
               >
                 <ArrowDown size={14} />
               </button>
+            </div>
+          ) : null}
+          {showAcpAuthBanner ? (
+            <div
+              data-testid="assistant-acp-auth-banner"
+              role="alert"
+              className="mx-3 mb-2 space-y-2 rounded-lg border border-[#f79009] bg-[#fffaeb] p-2.5"
+            >
+              <div className="space-y-0.5">
+                <p className="text-[11px] font-semibold text-[#b54708]">
+                  {t("settings.acp.authRequired", { agent: acpLabel })}
+                </p>
+                <p className="text-[10px] leading-snug text-[#7a4b00]">
+                  {t("settings.acp.authActionHint")}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(acpAuthMethods && acpAuthMethods.length > 0
+                  ? acpAuthMethods
+                  : [{ id: s.settings.acpPreset, name: acpLabel, type: "agent" as const }]
+                ).map((method) => (
+                  <button
+                    key={method.id}
+                    type="button"
+                    disabled={s.acpAuthenticating}
+                    data-testid={`assistant-acp-banner-signin-${method.id}`}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-accent px-2.5 py-1.5 text-[11px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+                    onClick={() => void s.authenticateAcp(s.settings.acpPreset, method.id)}
+                  >
+                    {s.acpAuthenticating ? (
+                      <>
+                        <Loader2 size={12} className="animate-spin" aria-hidden />
+                        <span>{t("settings.acp.signingIn")}</span>
+                      </>
+                    ) : (
+                      <>
+                        <LogIn size={12} aria-hidden />
+                        <span>{t("settings.acp.signIn", { method: method.name })}</span>
+                      </>
+                    )}
+                  </button>
+                ))}
+                {s.acpAuthenticating ? (
+                  <button
+                    type="button"
+                    className="rounded-md border border-[#d6d6d6] bg-white px-2 py-1.5 text-[11px] font-medium text-[#404040] hover:bg-[#f2f2f2]"
+                    onClick={() => void s.cancelAcpAuth()}
+                  >
+                    {t("settings.acp.cancelSignIn")}
+                  </button>
+                ) : null}
+              </div>
+              {s.acpAuthError ? (
+                <p className="text-[10px] leading-snug text-[#b42318]">{s.acpAuthError}</p>
+              ) : null}
             </div>
           ) : null}
           <Composer

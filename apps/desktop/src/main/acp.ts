@@ -677,9 +677,10 @@ async function authenticateAcp(
   // relies on the bundled/system `claude` CLI for OAuth login.
   if (req.preset === "claude") {
     const siblingName = process.platform === "win32" ? "claude.exe" : "claude";
-    const siblingPath = path.join(path.dirname(resolved.command), siblingName);
-    const claudeBin =
-      (await findExecutable(siblingPath, searchDirs)) ?? (await findExecutable("claude", searchDirs));
+    const entryDir = resolved.args[0] && path.isAbsolute(resolved.args[0]) ? path.dirname(resolved.args[0]) : null;
+    const siblingFromEntry = entryDir ? await findExecutable(path.join(entryDir, siblingName), searchDirs) : null;
+    const siblingFromCmd = await findExecutable(path.join(path.dirname(resolved.command), siblingName), searchDirs);
+    const claudeBin = siblingFromEntry ?? siblingFromCmd ?? (await findExecutable("claude", searchDirs));
     if (!claudeBin) {
       if (isScratchCwd) void fs.rm(cwd, { recursive: true, force: true }).catch(() => undefined);
       return { ok: false, error: "Claude CLI was not found. Sign in from your terminal with `claude auth login`." };
