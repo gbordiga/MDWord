@@ -5,18 +5,18 @@
 <h1 align="center">MDWord</h1>
 
 <p align="center">
-  <strong>Write like Word. Save as Markdown — the format Git and AI can actually read.</strong>
+  <strong>Write like Word. Collaborate with AI agents. Save as plain Markdown.</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/gbordiga/MDWord/releases/latest">Download Latest Release</a> ·
+  <a href="#ai-assistant">AI Assistant</a> ·
   <a href="docs/file-format.md">File Format</a> ·
-  <a href="docs/ai-assistant.md">AI Assistant</a> ·
   <a href="docs/architecture.md">Architecture</a>
 </p>
 
 <p align="center">
-  <img src="docs/images/editor.png" alt="MDWord document view showing A4 page, rulers, callout, comparison table, and equation" width="100%" />
+  <img src="docs/images/editor.png" alt="MDWord document view in dark theme showing A4 page, Properties, financial table, page break, and the AI Assistant using the Codex ACP harness with expandable tool calls" width="100%" />
 </p>
 
 ---
@@ -28,10 +28,28 @@ A `.docx` is a zip of Office XML. Humans see a page; Git and LLMs see binary noi
 MDWord gives you a real Word-like page (A4, margins, rulers, running headers, numbering, tables, math, diagrams) while keeping the source of truth as plain [MyST Markdown](https://mystmd.org/spec) plus a small `mdoc` YAML block for layout.
 
 ```text
-You  →  page on screen  →  report.md  →  Git, VS Code, LLMs, PDF
+You  ↔  AI agents  ↔  page on screen  →  report.md  →  Git, VS Code, LLMs, PDF
 ```
 
 No proprietary binary. No required cloud account. If MDWord disappears, your file is still a readable document.
+
+---
+
+## AI Assistant
+
+MDWord is built so AI agents can read and edit your documents safely — without converting to/from `.docx` or handing over blind write access.
+
+- **Bring your own local agent (desktop, [ADR-012](docs/adr/ADR-012-acp-agent-provider.md)):** Connect existing CLI coding agents over ACP — **Antigravity**, **Claude Code**, **Codex**, **Cursor**, **Grok Build**, or **OpenCode**. Spawned agents run in a scrubbed environment and never see MDWord's OpenRouter key.
+- **Or use OpenRouter (web & desktop):** Paste your own key or sign in with OAuth to use live tool-calling models with a configurable session spend cap and privacy/ZDR controls.
+- **Diff cards, never silent overwrites:** Every proposed edit appears as a reviewable **diff card**. Nothing is modified until you click **Apply**, and every applied edit is a single undo step (`Ctrl+Z`).
+- **Reads your live buffer:** Agents inspect unsaved changes in open tabs (not just stale files on disk), navigate your workspace, and preserve `mdoc` layout headers and unknown MyST directives.
+- **Optional & offline by default:** With no agent or key configured, the assistant is inert and nothing leaves your machine.
+
+Press **`Ctrl+J`** (`Cmd+J` on macOS) to open the assistant panel. Full design and security details: [docs/ai-assistant.md](docs/ai-assistant.md).
+
+<p align="center">
+  <img src="docs/images/ai-settings.png" alt="MDWord AI Assistant Agents panel showing local ACP harnesses (Antigravity, Codex, Grok Build, Claude Code, OpenCode) alongside OpenRouter" width="100%" />
+</p>
 
 ---
 
@@ -98,11 +116,7 @@ mdword --version
 - **Workspace:** Open a folder with tabs, `[[wikilinks]]`, search, backlinks, and recent files.
 - **Print & export:** Print, PDF, and HTML use the same page model as the canvas.
 - **Safe local-first editing:** Detects external disk edits before overwriting, drafts unsaved changes for crash recovery, and works fully offline.
-- **Optional AI assistant:** Use your own **OpenRouter** key (web & desktop) or connect a local coding agent via **ACP** (**Claude Code**, **Gemini CLI**, **Codex**, or a custom command — desktop only, [ADR-012](docs/adr/ADR-012-acp-agent-provider.md)). Every edit appears as a diff card; nothing is written until you click **Apply** (one undo step). See [docs/ai-assistant.md](docs/ai-assistant.md).
-
-<p align="center">
-  <img src="docs/images/source.png" alt="MDWord source view showing mdoc YAML frontmatter, MyST Markdown, and the optional AI assistant panel" width="100%" />
-</p>
+- **Optional AI assistant:** Local ACP agents (**Antigravity**, **Claude Code**, **Codex**, **Cursor**, **Grok Build**, **OpenCode**) on desktop, or **OpenRouter** on web & desktop — see [AI Assistant](#ai-assistant).
 
 ---
 
