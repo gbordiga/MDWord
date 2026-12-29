@@ -662,6 +662,9 @@ function AcpProviderSection() {
       if (rowRes && !rowRes.ok) {
         return { text: t("settings.acp.unavailable"), tone: "amber" };
       }
+      if (rowRes?.ok) {
+        return { text: t("settings.provider.connected"), tone: "green" };
+      }
       if (info.installedByMdword && info.installedVersion) {
         return { text: t("settings.acp.managed", { version: info.installedVersion }), tone: "green" };
       }
@@ -802,13 +805,9 @@ function AcpProviderSection() {
                       ? t("settings.acp.authRequired", { agent: agentLabelOf(id) })
                       : rowChecking
                         ? t("settings.acp.checking")
-                        : rowResult?.ok
-                          ? t("settings.acp.testOk", {
-                              agent: [rowResult.agentName, rowResult.agentVersion].filter(Boolean).join(" ") || agentLabelOf(id)
-                            })
-                          : rowResult
-                            ? formatAcpTestError(rowResult)
-                            : t(`settings.acp.desc.${id}`)
+                        : rowResult && !rowResult.ok
+                          ? formatAcpTestError(rowResult)
+                          : t(`settings.acp.desc.${id}`)
                     : info?.cliDetected && info.cliPath
                       ? info.cliPath
                       : t(`settings.acp.desc.${id}`);
@@ -857,6 +856,23 @@ function AcpProviderSection() {
                         {badge.text}
                       </span>
                     </button>
+                    {id !== "openrouter" && checked && info?.available ? (
+                      <button
+                        type="button"
+                        aria-label={t(restarted ? "settings.acp.restarted" : "settings.acp.reset")}
+                        title={t(restarted ? "settings.acp.restarted" : "settings.acp.reset")}
+                        data-testid="assistant-acp-reset"
+                        className="shrink-0 rounded p-1 text-[#9a9a9a] hover:bg-[#f2f2f2] hover:text-[#2b2b2b]"
+                        onClick={() => {
+                          void s.resetAcpSession().then(() => {
+                            setRestarted(true);
+                            setTimeout(() => setRestarted(false), 2000);
+                          });
+                        }}
+                      >
+                        {restarted ? <Check size={12} className="text-[#027a48]" aria-hidden /> : <RotateCcw size={12} aria-hidden />}
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       aria-label={t("settings.acp.removeAgent")}
@@ -1029,28 +1045,6 @@ function AcpProviderSection() {
                 ) : null}
               </div>
             ) : null}
-
-            <div className="flex items-center gap-2 border-t border-[#f0f0f0] pt-2">
-              <button
-                type="button"
-                className={`${buttonClass} inline-flex items-center gap-1.5`}
-                data-testid="assistant-acp-reset"
-                onClick={() => {
-                  void s.resetAcpSession().then(() => {
-                    setRestarted(true);
-                    setTimeout(() => setRestarted(false), 2000);
-                  });
-                }}
-              >
-                <RotateCcw size={12} aria-hidden />
-                <span>{t("settings.acp.reset")}</span>
-              </button>
-              {restarted ? (
-                <span className="text-[11px] text-[#027a48]" role="status">
-                  {t("settings.acp.restarted")}
-                </span>
-              ) : null}
-            </div>
           </>
         ) : null}
       </div>
