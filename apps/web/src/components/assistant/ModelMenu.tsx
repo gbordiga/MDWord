@@ -363,7 +363,7 @@ export function ModelMenu({ disabled = false }: { disabled?: boolean }) {
                   </div>
                 </div>
               ) : !hasKey && acpAvailable ? (
-                <div className="mt-1.5 space-y-2 rounded-lg border border-[#e7e7e7] bg-[#f9fafb] p-3 text-center">
+                <div className="mt-1.5 space-y-2 rounded-lg border border-[#e7e7e7] bg-[#f7f7f7] p-3 text-center">
                   <p className="text-[11px] leading-snug text-[#6e6e6e]">{t("panel.nokey.body")}</p>
                   <button
                     type="button"

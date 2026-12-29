@@ -238,7 +238,7 @@ export function AcpAgentMenu({ disabled = false }: { disabled?: boolean }) {
                   </div>
 
                   {!activeReady ? (
-                    <div className="space-y-2 rounded-lg border border-[#e7e7e7] bg-[#f9fafb] p-3 text-center">
+                    <div className="space-y-2 rounded-lg border border-[#e7e7e7] bg-[#f7f7f7] p-3 text-center">
                       <p className="text-[11px] text-[#6e6e6e]">{t("settings.acp.notInstalledHint")}</p>
                       <button
                         type="button"

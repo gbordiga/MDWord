@@ -803,7 +803,7 @@ function AcpProviderSection() {
               const cardClass = needsAuth
                 ? checked
                   ? "overflow-hidden rounded-lg border border-[#f79009] bg-[#fffaeb] transition-colors"
-                  : "overflow-hidden rounded-lg border border-[#fedf89] bg-[#fffcf5] transition-colors hover:border-[#f79009]"
+                  : "overflow-hidden rounded-lg border border-[#fedf89] bg-[#fffaeb] transition-colors hover:border-[#f79009]"
                 : checked
                   ? "overflow-hidden rounded-lg border border-accent bg-[#eef2ff] transition-colors"
                   : "overflow-hidden rounded-lg border border-[#e0e0e0] bg-white transition-colors hover:bg-[#f7f7f7]";
@@ -939,7 +939,7 @@ function AcpProviderSection() {
         {provider === "acp" ? (
           <>
             {selectedSpec && selectedInfo && !selectedInfo.available ? (
-              <div className="space-y-2 rounded-lg border border-[#e7e7e7] bg-[#f9fafb] p-2.5">
+              <div className="space-y-2 rounded-lg border border-[#e7e7e7] bg-[#f7f7f7] p-2.5">
                 <p className="text-[11px] leading-snug text-[#5c5c5c]">
                   {selectedInfo.cliDetected && selectedInfo.cliPath
                     ? t("settings.acp.cliFound", { path: selectedInfo.cliPath })
