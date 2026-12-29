@@ -19,6 +19,45 @@ import { isInside } from "./shellCore";
 
 /** Pure ACP helpers and SDK client factory (ADR-012). No Electron, no disk I/O. */
 
+export interface AcpSpawnSpec {
+  command: string;
+  args: string[];
+  windowsVerbatimArguments?: boolean;
+}
+
+function quoteCmdArg(arg: string): string {
+  if (!arg) return '""';
+  const escaped = arg.replace(/"/g, '""');
+  return /[\s&|<>^()"]/.test(arg) ? `"${escaped}"` : escaped;
+}
+
+/**
+ * Wrap `.cmd`/`.bat` shims on Windows via `cmd.exe /d /s /c` so Node 20.12+/22+/26+
+ * does not fail with `EINVAL` (CVE-2024-27980) and without enabling `shell: true`.
+ */
+export function resolveAcpSpawn(
+  command: string,
+  args: readonly string[],
+  platform: NodeJS.Platform = process.platform,
+  env: Record<string, string | undefined> = process.env
+): AcpSpawnSpec {
+  if (platform === "win32" && /\.(cmd|bat)$/i.test(command)) {
+    for (const value of [command, ...args]) {
+      if (/[\0\r\n]/.test(value)) {
+        throw new Error("Invalid control character in command arguments.");
+      }
+    }
+    const comspec = env.ComSpec || env.COMSPEC || "cmd.exe";
+    const line = [quoteCmdArg(command), ...args.map(quoteCmdArg)].join(" ");
+    return {
+      command: comspec,
+      args: ["/d", "/s", "/c", `"${line}"`],
+      windowsVerbatimArguments: true
+    };
+  }
+  return { command, args: [...args] };
+}
+
 const ACP_ENV_ALLOW = new Set([
   "PATH",
   "PATHEXT",

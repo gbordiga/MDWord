@@ -50,6 +50,7 @@ import {
   normalizeAcpWorkspacePath,
   pickScratchAutoAllowOption,
   resolveAcpPresetCommand,
+  resolveAcpSpawn,
   sanitizeAcpPermissionLabel,
   sanitizeAcpScratchText,
   scrubAcpEnv
@@ -57,6 +58,7 @@ import {
 import {
   installAcpAdapter,
   readManagedAcpInstall,
+  readPortableNodeRuntime,
   uninstallAcpAdapter
 } from "./acpRegistry";
 import { isInside } from "./shellCore";
@@ -227,6 +229,8 @@ async function collectSearchDirs(): Promise<string[]> {
     ]);
     dynamicDirs.push(...nvm, ...miseNode, ...fnm);
   }
+  const runtime = await readPortableNodeRuntime(acpRootDir());
+  if (runtime) dynamicDirs.push(runtime.binDir);
   return buildAcpSearchDirs(process.env, home, process.platform, dynamicDirs);
 }
 
@@ -444,12 +448,14 @@ export async function testAcpAgent(raw: unknown): Promise<AcpTestResult> {
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   try {
-    child = spawn(resolved.command, resolved.args, {
+    const spawnSpec = resolveAcpSpawn(resolved.command, resolved.args, process.platform, process.env);
+    child = spawn(spawnSpec.command, spawnSpec.args, {
       cwd,
       env: scrubAcpEnv(process.env, searchDirs),
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
-      detached: process.platform !== "win32"
+      detached: process.platform !== "win32",
+      ...(spawnSpec.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {})
     });
     const spawned = child;
     spawned.stderr?.on("data", (chunk: Buffer) => stderr.append(chunk));
@@ -559,12 +565,14 @@ async function runCliOauthLogin(
     // it reliably without launching duplicate tabs.
     if (process.platform !== "win32") env.BROWSER = "/bin/true";
 
-    child = spawn(command, args, {
+    const spawnSpec = resolveAcpSpawn(command, args, process.platform, env);
+    child = spawn(spawnSpec.command, spawnSpec.args, {
       cwd,
       env,
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
-      detached: process.platform !== "win32"
+      detached: process.platform !== "win32",
+      ...(spawnSpec.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {})
     });
     const spawned = child;
     activeAuth = {
@@ -679,12 +687,14 @@ async function authenticateAcp(
   let cancelled = false;
 
   try {
-    child = spawn(resolved.command, resolved.args, {
+    const spawnSpec = resolveAcpSpawn(resolved.command, resolved.args, process.platform, process.env);
+    child = spawn(spawnSpec.command, spawnSpec.args, {
       cwd,
       env: scrubAcpEnv(process.env, searchDirs),
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
-      detached: process.platform !== "win32"
+      detached: process.platform !== "win32",
+      ...(spawnSpec.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {})
     });
     const spawned = child;
     activeAuth = {
@@ -839,12 +849,14 @@ async function createSession(
   const fingerprint = JSON.stringify([preset, resolved.command, resolved.args, workspaceRoot ?? ""]);
   const stderr = createStderrTail();
 
-  const child = spawn(resolved.command, resolved.args, {
+  const spawnSpec = resolveAcpSpawn(resolved.command, resolved.args, process.platform, process.env);
+  const child = spawn(spawnSpec.command, spawnSpec.args, {
     cwd,
     env: scrubAcpEnv(process.env, searchDirs),
     stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true,
-    detached: process.platform !== "win32"
+    detached: process.platform !== "win32",
+    ...(spawnSpec.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {})
   });
 
   // Always drain stderr so verbose agents cannot deadlock on a full pipe.

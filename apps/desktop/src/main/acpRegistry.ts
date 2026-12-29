@@ -12,6 +12,143 @@ import {
   type AcpInstallResult
 } from "@mdword/shared";
 import { isInside } from "./shellCore";
+import { resolveAcpSpawn } from "./acpCore";
+
+const NODE_DIST_BASE_URL = "https://nodejs.org/dist/latest-v22.x";
+const NODE_ARCHIVE_NAME_RE =
+  /^node-v22\.\d+\.\d+-(win-x64\.zip|win-arm64\.zip|darwin-x64\.tar\.gz|darwin-arm64\.tar\.gz|linux-x64\.tar\.xz|linux-arm64\.tar\.xz)$/;
+
+export function nodeArchiveSuffix(
+  platform: NodeJS.Platform = process.platform,
+  arch: string = process.arch
+): string | null {
+  if (platform === "win32") {
+    if (arch === "x64") return "win-x64.zip";
+    if (arch === "arm64") return "win-arm64.zip";
+    return null;
+  }
+  if (platform === "darwin") {
+    if (arch === "x64") return "darwin-x64.tar.gz";
+    if (arch === "arm64") return "darwin-arm64.tar.gz";
+    return null;
+  }
+  if (platform === "linux") {
+    if (arch === "x64") return "linux-x64.tar.xz";
+    if (arch === "arm64") return "linux-arm64.tar.xz";
+    return null;
+  }
+  return null;
+}
+
+export function parseNodeSha256Sums(
+  sumsText: string,
+  suffix: string
+): { archiveName: string; sha256: string } | null {
+  for (const rawLine of sumsText.split(/\r?\n/)) {
+    const match = rawLine.trim().match(/^([0-9a-f]{64})\s+\*?([^\s]+)$/i);
+    if (!match) continue;
+    const sha256 = match[1]!.toLowerCase();
+    const archiveName = match[2]!;
+    if (!archiveName.endsWith(`-${suffix}`)) continue;
+    if (!NODE_ARCHIVE_NAME_RE.test(archiveName)) continue;
+    return { archiveName, sha256 };
+  }
+  return null;
+}
+
+export function portableNodeRuntimeDir(acpRootDir: string): string {
+  return path.join(acpRootDir, "_runtime");
+}
+
+export function portableNodeBinDir(
+  acpRootDir: string,
+  platform: NodeJS.Platform = process.platform
+): string {
+  const dir = portableNodeRuntimeDir(acpRootDir);
+  return platform === "win32" ? dir : path.join(dir, "bin");
+}
+
+export async function readPortableNodeRuntime(
+  acpRootDir: string
+): Promise<{ binDir: string; nodePath: string; npmPath: string } | null> {
+  const binDir = portableNodeBinDir(acpRootDir);
+  const nodePath = path.join(binDir, process.platform === "win32" ? "node.exe" : "node");
+  const npmPath = path.join(binDir, process.platform === "win32" ? "npm.cmd" : "npm");
+  if ((await isExecutableFile(nodePath)) && (await isExecutableFile(npmPath))) {
+    return { binDir, nodePath, npmPath };
+  }
+  return null;
+}
+
+let inFlightRuntime: Promise<{ binDir: string; nodePath: string; npmPath: string }> | null = null;
+
+async function ensurePortableNodeRuntime(
+  acpRootDir: string
+): Promise<{ binDir: string; nodePath: string; npmPath: string }> {
+  const existing = await readPortableNodeRuntime(acpRootDir);
+  if (existing) return existing;
+  if (inFlightRuntime) return inFlightRuntime;
+
+  const task = (async () => {
+    const suffix = nodeArchiveSuffix();
+    if (!suffix) {
+      throw new Error(`No portable Node.js runtime is available for ${process.platform}-${process.arch}.`);
+    }
+    const sumsRes = await fetch(`${NODE_DIST_BASE_URL}/SHASUMS256.txt`);
+    if (!sumsRes.ok) {
+      throw new Error(`Could not fetch Node.js checksums (HTTP ${sumsRes.status}).`);
+    }
+    const entry = parseNodeSha256Sums(await sumsRes.text(), suffix);
+    if (!entry) {
+      throw new Error(`Node.js checksum entry not found for ${suffix}.`);
+    }
+
+    const archiveUrl = `${NODE_DIST_BASE_URL}/${entry.archiveName}`;
+    const res = await fetch(archiveUrl);
+    if (!res.ok) {
+      throw new Error(`Node.js download failed (HTTP ${res.status}).`);
+    }
+    const bytes = Buffer.from(await res.arrayBuffer());
+    const digest = crypto.createHash("sha256").update(bytes).digest("hex");
+    if (digest.toLowerCase() !== entry.sha256) {
+      throw new Error("Portable Node.js checksum verification failed.");
+    }
+
+    await fs.mkdir(acpRootDir, { recursive: true });
+    const tmpDir = path.join(acpRootDir, `.tmp-runtime-${crypto.randomBytes(4).toString("hex")}`);
+    const workDir = path.join(tmpDir, "work");
+    const extractDir = path.join(tmpDir, "dist");
+    await fs.mkdir(workDir, { recursive: true });
+    await fs.mkdir(extractDir, { recursive: true });
+
+    try {
+      const archivePath = path.join(workDir, entry.archiveName);
+      await fs.writeFile(archivePath, bytes);
+      await extractArchive(archivePath, archiveUrl, extractDir);
+
+      // Unwrap the single top-level `node-v22.x-...` directory from the archive.
+      const entries = await fs.readdir(extractDir, { withFileTypes: true });
+      const topDir = entries.length === 1 && entries[0]!.isDirectory() ? path.join(extractDir, entries[0]!.name) : extractDir;
+      const targetDir = portableNodeRuntimeDir(acpRootDir);
+      await replaceDirAtomically(topDir, targetDir);
+
+      const installed = await readPortableNodeRuntime(acpRootDir);
+      if (!installed) {
+        throw new Error("Portable Node.js runtime extraction did not contain node and npm.");
+      }
+      return installed;
+    } finally {
+      await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => undefined);
+    }
+  })();
+
+  inFlightRuntime = task;
+  try {
+    return await task;
+  } finally {
+    inFlightRuntime = null;
+  }
+}
 
 /**
  * On-demand installer for official ACP Registry agents/adapters (ADR-012).
@@ -127,11 +264,19 @@ async function fetchRegistryAgents(): Promise<RegistryAgent[]> {
 
 function runCommand(command: string, args: string[], cwd: string, env?: NodeJS.ProcessEnv): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, {
+    let spec: ReturnType<typeof resolveAcpSpawn>;
+    try {
+      spec = resolveAcpSpawn(command, args, process.platform, env ?? process.env);
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    const child = spawn(spec.command, spec.args, {
       cwd,
       env: env ?? process.env,
       stdio: ["ignore", "pipe", "pipe"],
-      windowsHide: true
+      windowsHide: true,
+      ...(spec.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {})
     });
     let stderr = "";
     child.stderr?.on("data", (chunk: Buffer) => {
@@ -180,6 +325,10 @@ async function extractArchive(archivePath: string, archiveUrl: string, destDir: 
   }
   if (lower.endsWith(".tar.bz2") || lower.endsWith(".tbz2")) {
     await runCommand("tar", ["-xjf", archivePath, "-C", destDir], destDir);
+    return;
+  }
+  if (lower.endsWith(".tar.xz") || lower.endsWith(".txz")) {
+    await runCommand("tar", ["-xJf", archivePath, "-C", destDir], destDir);
     return;
   }
   if (lower.endsWith(".zip")) {
@@ -308,13 +457,13 @@ export async function installAcpAdapter(
       return { ok: false, error: `No official package is available for ${platformKey}.` };
     }
 
-    const npmPath = await deps.findExecutable("npm");
+    let npmPath = await deps.findExecutable("npm");
     const pnpmPath = npmPath ? null : await deps.findExecutable("pnpm");
     if (!npmPath && !pnpmPath) {
-      return {
-        ok: false,
-        error: "This adapter has no standalone binary yet and requires npm or pnpm on this computer."
-      };
+      const runtime = await ensurePortableNodeRuntime(deps.acpRootDir);
+      npmPath = runtime.npmPath;
+      const sep = process.platform === "win32" ? ";" : ":";
+      envWithPath.PATH = envWithPath.PATH ? `${runtime.binDir}${sep}${envWithPath.PATH}` : runtime.binDir;
     }
 
     await fs.writeFile(
