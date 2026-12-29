@@ -1,6 +1,6 @@
 # Releasing
 
-Product version is **0.8.18** (`package.json`, `apps/desktop`, `apps/web`, `apps/mobile`).
+Product version is **0.9.0** (`package.json`, `apps/desktop`, `apps/web`, `apps/mobile`).
 
 Store listings, code signing, and Apple/Google accounts stay on your machine — they are not in this repository.
 
@@ -24,7 +24,7 @@ electron-builder targets:
 - macOS: `.dmg` (build on macOS; notarize for distribution)
 - Linux: `.pacman` for Arch / Omarchy (`pnpm dist -- --linux pacman` from Linux). The package installs `mdword.desktop` (`Exec=/opt/MDWord/MDWord %F`), the `mdword` launcher, Markdown MIME globs, a scalable `MDWord.svg`, and licenses under `/usr/share/licenses/mdword`. `mdword --help` and `mdword --version` print to the terminal and exit. A packaged launch leaves that system entry in place and removes an earlier user copy that MDWord wrote, so the launcher keeps one MDWord entry. A desktop entry the user edited is left alone. Install with `sudo pacman -U ./MDWord-X.Y.Z.pacman`. Building it needs `bsdtar` (`libarchive-tools` on Ubuntu) and `zstd`. Local `pnpm dist -- --linux` can still emit AppImage and deb from `electron-builder.yml`. On Omarchy the desktop entry keeps `Icon=MDWord`. The pacman install and upgrade copy `MDWord.svg.tpl` into the user's Papercraft and Arcade icon sets, replace a template MDWord wrote earlier when the drawing changes, and redraw the set, so the launcher picks up the new icon before the app is opened. The app does the same on launch and removes the hicolor copies it wrote earlier. A template or hicolor icon the user already replaced is left alone. The window chrome reads the active theme's `colors.toml` (`~/.local/state/omarchy/current/theme/colors.toml`, or `~/.config/omarchy/current/theme/colors.toml` on Omarchy 3) and redraws when the theme changes. A theme switch replaces that directory, so the watcher attaches again to the new palette. On Omarchy the chrome also uses the fontconfig `monospace` family from `omarchy font set`, and its text size follows `[font] base-size` in `~/.config/omarchy/shell.toml` (`omarchy display text size`). On Hyprland the chrome corners follow `decoration:rounding` and update when the compositor reloads its config. On Linux, Open, Save, and folder dialogs stay attached to the MDWord window (Electron uses the desktop file-chooser portal when the session provides a compatible `xdg-desktop-portal`, and falls back to GTK otherwise). The document page stays paper, so print and PDF keep the document's own ink and type.
 
-The tag release runs the Playwright suite, builds the Linux `.pacman` package, and attaches that installer. Pull requests and `main` run tests, typecheck, and the web build.
+The tag release runs the Playwright suite, builds the Linux packages (`.pacman`, `.deb`, `.AppImage`, `.rpm`) and Windows NSIS installer, generates `SHA256SUMS.txt`, and attaches every artifact to the GitHub Release. Pull requests and `main` run tests, typecheck, and the web build.
 
 ## Mobile (Play / App Store)
 
@@ -56,13 +56,14 @@ embeds `resources/app-update.yml` and the release directory gets `latest.yml` /
 - Pushing a `vX.Y.Z` tag runs `.github/workflows/release.yml`. It first fails if
   the tag does not match `package.json`, then runs the unit tests and typecheck,
   then builds with
-  `pnpm --filter @mdword/desktop dist:publish -- --linux pacman|--win` and uploads the
+  `pnpm --filter @mdword/desktop dist:publish -- --linux pacman deb AppImage rpm` (Linux, needs `libarchive-tools`, `zstd`, and `rpm`) or `-- --win` (Windows) and uploads the
   installers **and** the update metadata to the GitHub Release using
   `secrets.GITHUB_TOKEN`.
+- The **`checksums` job** downloads every release asset, generates `SHA256SUMS.txt`, and uploads it to the release.
 - The **`windows` job publishes the NSIS installer from `windows-latest`**:
   `MDWord-Setup-X.Y.Z.exe`, its `.blockmap` and `latest.yml`.
 - The final `verify-release` job runs `node scripts/verify-release.mjs <tag>` and
-  fails the release when any of these is missing, when `latest.yml` /
+  fails the release when any of these (`exe`, `.blockmap`, `pacman`, `deb`, `AppImage`, `rpm`, `SHA256SUMS.txt`, `latest.yml`, `latest-linux.yml`) is missing, when `latest.yml` /
   `latest-linux.yml` do not point at the tag's version, or when
   `latest-linux.yml` does not name `MDWord-X.Y.Z.pacman`. Run the same script
   locally after a release to check it yourself.
@@ -124,9 +125,7 @@ network, or being offline.
    `packages/shared/src/constants.ts`, `next.config.ts` fallback)
 5. Tag `vX.Y.Z` and push the tag — the release workflow runs Playwright, then
    publishes the desktop installers and the update metadata to the GitHub Release
-6. Check the release: `latest.yml`, `latest-linux.yml` and the `.blockmap` files
-   must be attached, and `latest-linux.yml` must name `MDWord-X.Y.Z.pacman`,
-   otherwise installed apps cannot update
+6. Check the release: `MDWord-Setup-X.Y.Z.exe`, `.blockmap`, `MDWord-X.Y.Z.pacman`, `.deb`, `.AppImage`, `.rpm`, `SHA256SUMS.txt`, `latest.yml`, and `latest-linux.yml` must be attached, and `latest-linux.yml` must name `MDWord-X.Y.Z.pacman`, otherwise installed apps cannot update
 7. Attach the signed macOS build and (optionally) re-run the Windows
    build with a certificate
 8. Submit signed AAB / IPA from your machines
