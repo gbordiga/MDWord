@@ -1271,14 +1271,15 @@ export const useAssistant = create<AssistantState>((set, get) => {
                     kind: "tool",
                     id: event.toolCallId,
                     name: event.kind ?? "tool",
-                    label: event.title,
+                    label: event.title ?? "Tool call",
                     status: event.status,
                     ...(event.detail ? { detail: event.detail } : {})
                   }
                 ]);
               } else {
                 patchItem(event.toolCallId, {
-                  label: event.title,
+                  ...(event.kind ? { name: event.kind } : {}),
+                  ...(event.title ? { label: event.title } : {}),
                   status: event.status,
                   ...(event.detail ? { detail: event.detail } : {})
                 });

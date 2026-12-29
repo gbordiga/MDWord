@@ -319,6 +319,66 @@ describe("mapSessionUpdateToEvents", () => {
 
     expect(
       mapSessionUpdateToEvents("s1", "t1", {
+        sessionUpdate: "tool_call_update",
+        toolCallId: "tc1",
+        status: "completed"
+      })
+    ).toEqual([
+      {
+        type: "tool",
+        sessionId: "s1",
+        turnId: "t1",
+        toolCallId: "tc1",
+        status: "ok"
+      }
+    ]);
+
+    expect(
+      mapSessionUpdateToEvents("s1", "t1", {
+        sessionUpdate: "tool_call",
+        toolCallId: "tc2",
+        title: "Tool call",
+        kind: "execute",
+        status: "in_progress",
+        rawInput: { command: "git status" }
+      })
+    ).toEqual([
+      {
+        type: "tool",
+        sessionId: "s1",
+        turnId: "t1",
+        toolCallId: "tc2",
+        title: "Run git status",
+        kind: "execute",
+        status: "running"
+      }
+    ]);
+
+    expect(
+      mapSessionUpdateToEvents("s1", "t1", {
+        sessionUpdate: "tool_call_update",
+        toolCallId: "tc3",
+        title: "Read file",
+        kind: "read",
+        status: "failed",
+        locations: [{ path: "notes/draft.md", line: 14 }],
+        rawOutput: { error: "ENOENT: no such file" }
+      })
+    ).toEqual([
+      {
+        type: "tool",
+        sessionId: "s1",
+        turnId: "t1",
+        toolCallId: "tc3",
+        title: "Read file",
+        kind: "read",
+        status: "error",
+        detail: "notes/draft.md:14 · ENOENT: no such file"
+      }
+    ]);
+
+    expect(
+      mapSessionUpdateToEvents("s1", "t1", {
         sessionUpdate: "usage_update",
         used: 1200,
         size: 100000,

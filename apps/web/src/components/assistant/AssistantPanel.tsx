@@ -43,22 +43,45 @@ const iconButton =
   "rounded-md p-1 text-[#6e6e6e] hover:bg-[#f2f2f2] hover:text-[#2b2b2b] disabled:opacity-40";
 
 function ToolLine({ item, inProgress = false }: { item: Extract<ThreadItem, { kind: "tool" }>; inProgress?: boolean }) {
+  const [open, setOpen] = useState(false);
   const spinning = item.status === "running" || inProgress;
+  const hasDetail = Boolean(item.detail?.trim());
+  const icon = spinning ? (
+    <Loader2 size={12} className="shrink-0 animate-spin" aria-hidden />
+  ) : item.status === "ok" ? (
+    <Check size={12} className="shrink-0" aria-hidden />
+  ) : (
+    <AlertCircle size={12} className="shrink-0 text-[#b42318]" aria-hidden />
+  );
   return (
     <div
       data-testid="assistant-tool"
       data-status={item.status}
-      title={item.status === "error" ? item.detail : undefined}
-      className="flex items-center gap-1.5 text-[11px] text-[#6e6e6e]"
+      title={hasDetail ? item.detail : undefined}
+      className="text-[11px] text-[#6e6e6e]"
     >
-      {spinning ? (
-        <Loader2 size={12} className="shrink-0 animate-spin" aria-hidden />
-      ) : item.status === "ok" ? (
-        <Check size={12} className="shrink-0" aria-hidden />
+      {hasDetail ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          className="flex w-full items-center gap-1.5 text-left hover:text-[#404040]"
+          onClick={() => setOpen((v) => !v)}
+        >
+          {icon}
+          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          <ChevronRight size={12} className={cn("shrink-0 transition-transform", open && "rotate-90")} aria-hidden />
+        </button>
       ) : (
-        <AlertCircle size={12} className="shrink-0 text-[#b42318]" aria-hidden />
+        <div className="flex items-center gap-1.5">
+          {icon}
+          <span className="min-w-0 truncate">{item.label}</span>
+        </div>
       )}
-      <span className="min-w-0 truncate">{item.label}</span>
+      {open && hasDetail ? (
+        <div className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-all border-l border-[#e7e7e7] pl-2.5 font-mono text-[11px] leading-snug text-[#5c5c5c]">
+          {item.detail}
+        </div>
+      ) : null}
     </div>
   );
 }
