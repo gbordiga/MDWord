@@ -120,7 +120,7 @@ describe("resolveAcpPresetCommand", () => {
     expect(resolveAcpPresetCommand("codex", null, null)).toBeNull();
     expect(resolveAcpPresetCommand("cursor", "/usr/local/bin/cursor-agent", "/usr/bin/npx")).toEqual({
       command: "/usr/local/bin/cursor-agent",
-      args: ["acp"],
+      args: ["--trust", "acp"],
       viaNpx: false
     });
     expect(resolveAcpPresetCommand("cursor", null, "/usr/bin/npx")).toBeNull();

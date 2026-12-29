@@ -273,9 +273,15 @@ async function resolveCommandForPreset(
   // 2. Next prefer a managed install inside userData/acp/<preset>/.
   const managed = await readManagedAcpInstall(acpRootDir(), preset);
   if (managed) {
+    // Cursor's ACP server rejects untrusted folders unless `--trust` is passed
+    // (managed registry installs store `args: ["acp"]`). Never pass `--force`/`--yolo`.
+    const args =
+      preset === "cursor" && !managed.args.includes("--trust")
+        ? ["--trust", ...managed.args]
+        : managed.args;
     return {
       command: managed.command,
-      args: managed.args,
+      args,
       viaNpx: false,
       installedByMdword: true,
       installedVersion: managed.version
