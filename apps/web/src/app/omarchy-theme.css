@@ -54,6 +54,15 @@ html[data-omarchy-theme] .bg-\[\#f5f5f5\] {
 html[data-omarchy-theme] .bg-\[\#f7f7f7\] {
   background-color: var(--md-soft);
 }
+html[data-omarchy-theme] .bg-\[\#fafafa\] {
+  background-color: var(--md-soft);
+}
+html[data-omarchy-theme] .bg-\[\#dadada\] {
+  background-color: var(--md-line);
+}
+html[data-omarchy-theme] .bg-\[\#d0d5dd\] {
+  background-color: var(--md-line);
+}
 html[data-omarchy-theme] .bg-\[\#ececec\] {
   background-color: var(--md-soft);
 }
@@ -166,6 +175,9 @@ html[data-omarchy-theme] .text-\[\#05603a\] {
 html[data-omarchy-theme] .text-\[\#067647\] {
   color: var(--md-success);
 }
+html[data-omarchy-theme] .text-\[\#1f7a46\] {
+  color: var(--md-success);
+}
 html[data-omarchy-theme] .text-\[\#b54708\] {
   color: var(--md-warning);
 }
@@ -223,6 +235,15 @@ html[data-omarchy-theme] .border-\[\#fecdca\] {
 html[data-omarchy-theme] .border-\[\#fedf89\] {
   border-color: color-mix(in srgb, var(--md-warning) 45%, var(--md-line));
 }
+html[data-omarchy-theme] .border-\[\#f0f0f0\] {
+  border-color: var(--md-line);
+}
+html[data-omarchy-theme] .border-\[\#d6d6d6\] {
+  border-color: var(--md-line);
+}
+html[data-omarchy-theme] .divide-\[\#f0f0f0\] > :not(:last-child) {
+  border-color: var(--md-line);
+}
 html[data-omarchy-theme] .outline-\[\#2563eb\] {
   outline-color: var(--md-accent);
 }
@@ -240,6 +261,15 @@ html[data-omarchy-theme] .focus-within\:ring-\[\#fee4e2\]:focus-within {
 }
 html[data-omarchy-theme] .hover\:border-\[\#dedede\]:hover {
   border-color: var(--md-line);
+}
+html[data-omarchy-theme] .hover\:border-\[\#d6e0ff\]:hover {
+  border-color: color-mix(in srgb, var(--md-accent) 35%, var(--md-line));
+}
+html[data-omarchy-theme] .hover\:bg-\[\#eef2ff\]:hover {
+  background-color: color-mix(in srgb, var(--md-accent) 14%, var(--md-surface));
+}
+html[data-omarchy-theme] .hover\:bg-\[\#e0e7ff\]:hover {
+  background-color: color-mix(in srgb, var(--md-accent) 22%, var(--md-surface));
 }
 html[data-omarchy-theme] .hover\:bg-\[\#1e40af\]:hover {
   background-color: color-mix(in srgb, var(--md-accent) 82%, #000);
