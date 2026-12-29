@@ -14,7 +14,7 @@ import {
   type SlashChoice
 } from "@mdword/agent";
 import { cn } from "@mdword/ui";
-import { AlertCircle, Check, ChevronRight, ArrowDown, ArrowUp, CornerDownRight, FilePenLine, FileText, Folder, Globe, History, Loader2, Plus, ScrollText, Settings, Sparkles, Square, Terminal, X } from "lucide-react";
+import { AlertCircle, Check, ChevronRight, ArrowDown, ArrowUp, CornerDownRight, FilePenLine, FileText, Folder, Globe, History, Loader2, Plus, RefreshCw, ScrollText, Settings, Sparkles, Square, Terminal, X } from "lucide-react";
 import type { ShellMode } from "@mdword/shared";
 import { getHost } from "@/lib/host";
 import { relativeWorkspacePath } from "@mdword/workspace";
@@ -28,6 +28,8 @@ import { mentionFiles } from "@/lib/assistant/context";
 import { instructionPaths, loadCapabilities } from "@/lib/assistant/env";
 import { activeMention, filterMentionFiles, isFolderMention, splitMentions, type MentionSegment } from "@/lib/assistant/mentions";
 import type { ThreadItem } from "@/lib/assistant/thread";
+import { AcpAgentMenu } from "./AcpAgentMenu";
+import { AgentIcon } from "./AgentIcon";
 import { AssistantHistory } from "./AssistantHistory";
 import { AssistantSettings } from "./AssistantSettings";
 import { CommandCard, CommandStep } from "./CommandCard";
@@ -962,10 +964,13 @@ function Composer({ disabled, reason }: { disabled: boolean; reason?: string }) 
               </button>
               <EditApprovalControl />
               {root ? <ShellModeControl /> : null}
-              <ModelMenu disabled={disabled} />
+              <ModelMenu disabled={running} />
             </>
           ) : (
-            <EditApprovalControl />
+            <>
+              <EditApprovalControl />
+              <AcpAgentMenu disabled={running} />
+            </>
           )}
           <span className="flex-1" />
           {running && canSend ? (
@@ -1014,16 +1019,24 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
   const s = useAssistant();
   const scroller = useRef<HTMLDivElement | null>(null);
   const hasKey = s.key?.hasKey ?? false;
+  const hasAcp = Boolean(getHost().assistant?.acp);
   const provider = activeProviderOf(s);
   const isAcp = provider === "acp";
   const configured = isAcp ? isAcpReady(s) : hasKey;
   const ready = configured && s.settings.noticeAccepted;
-  const acpLabel = acpAgentLabel(s.settings.acpPreset, s.settings.acpCustomCommand, t("settings.acp.custom"));
+  const acpLabel = acpAgentLabel(s.settings.acpPreset);
+  const installedAcpAgents = useMemo(() => (s.acpAgents ?? []).filter((agent) => agent.available), [s.acpAgents]);
 
   // After a dev hot reload the store is recreated empty: reload what is saved.
   useEffect(() => {
     if (s.key === null) void useAssistant.getState().init();
   }, [s.key]);
+  // Ensure desktop scans for installed local agents when the setup card is shown.
+  useEffect(() => {
+    if (hasAcp && !configured && s.acpAgents === null && !s.acpScanning) {
+      void useAssistant.getState().refreshAcpAgents();
+    }
+  }, [hasAcp, configured, s.acpAgents, s.acpScanning]);
 
   // Follow the end while the answer streams, unless the user scrolled away.
   const [attached, setAttached] = useState(true);
@@ -1076,9 +1089,16 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
           <div className="flex shrink-0 items-center gap-1 border-b border-[#e7e7e7] px-3 py-2">
             <h2 className="flex-1 text-[11px] font-semibold uppercase tracking-wide text-[#6e6e6e]">{t("panel.title")}</h2>
             {isAcp ? (
-              <span className="truncate rounded bg-[#eef2ff] px-1.5 py-0.5 text-[10px] font-medium text-[#3538cd]" data-testid="assistant-acp-badge">
-                {t("panel.acp.badge", { agent: acpLabel })}
-              </span>
+              <button
+                type="button"
+                data-testid="assistant-acp-badge"
+                title={t("panel.acp.menu.manage")}
+                className="inline-flex max-w-[11rem] items-center gap-1.5 rounded-full bg-[#f2f2f2] py-0.5 pl-1 pr-2 text-[10px] font-medium text-[#404040] hover:bg-[#e7e7e7]"
+                onClick={() => s.setView("settings")}
+              >
+                <AgentIcon id={s.settings.acpPreset} size="xs" />
+                <span className="truncate">{acpLabel}</span>
+              </button>
             ) : hasKey ? (
               <span className="text-[11px] text-[#6e6e6e]" data-testid="assistant-cost">
                 {s.costUnknown && s.sessionCostUsd === 0 ? t("panel.cost.unknown") : t("panel.cost.session", { cost: formatUsd(s.sessionCostUsd) })}
@@ -1136,18 +1156,91 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
             className="min-h-0 flex-1 space-y-2.5 overflow-auto p-3"
           >
             {!configured ? (
-              <div className="space-y-2 rounded-lg border border-[#e7e7e7] bg-[#f7f7f7] p-3" data-testid="assistant-nokey">
-                <h3 className="text-[13px] font-semibold text-[#2b2b2b]">{t(isAcp ? "panel.acp.setup.title" : "panel.nokey.title")}</h3>
-                <p className="text-[12px] leading-snug text-[#6e6e6e]">{t(isAcp ? "panel.acp.setup.body" : "panel.nokey.body")}</p>
-                <button
-                  type="button"
-                  className="rounded-md bg-accent px-2.5 py-1.5 text-[12px] font-medium text-white"
-                  data-testid="assistant-nokey-open"
-                  onClick={() => s.setView("settings")}
+              hasAcp && !isAcp ? (
+                <div
+                  className="space-y-3 rounded-xl border border-[#e7e7e7] bg-white p-3 shadow-sm"
+                  data-testid="assistant-nokey"
                 >
-                  {t("panel.nokey.open")}
-                </button>
-              </div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-start gap-2">
+                      {installedAcpAgents.length > 0 ? <AgentIcon id="openrouter" size="sm" className="mt-0.5 shrink-0" /> : null}
+                      <div className="min-w-0 space-y-0.5">
+                        <h3 className="text-[13px] font-semibold text-[#2b2b2b]">
+                          {t(installedAcpAgents.length > 0 ? "panel.nokey.title" : "panel.setup.title")}
+                        </h3>
+                        <p className="text-[11px] leading-snug text-[#6e6e6e]">
+                          {t(installedAcpAgents.length > 0 ? "panel.nokey.body" : "panel.setup.body")}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={t("settings.acp.rescan")}
+                      title={t("settings.acp.rescan")}
+                      data-testid="assistant-setup-rescan"
+                      className="shrink-0 rounded-md p-1 text-[#6e6e6e] hover:bg-[#f2f2f2] hover:text-[#2b2b2b]"
+                      onClick={() => void s.refreshAcpAgents()}
+                    >
+                      <RefreshCw size={13} className={s.acpScanning ? "animate-spin" : undefined} aria-hidden />
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-testid="assistant-nokey-open"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-[12px] font-medium text-white transition-opacity hover:opacity-90"
+                    onClick={() => {
+                      s.setAcpOpenAddForm(installedAcpAgents.length === 0);
+                      s.setView("settings");
+                    }}
+                  >
+                    {installedAcpAgents.length === 0 ? <Plus size={14} aria-hidden /> : <Settings size={14} aria-hidden />}
+                    <span>{t(installedAcpAgents.length > 0 ? "panel.nokey.open" : "settings.acp.addAgent")}</span>
+                  </button>
+
+                  {s.acpScanning && s.acpAgents === null ? (
+                    <div className="flex items-center gap-1.5 text-[11px] text-[#6e6e6e]">
+                      <Loader2 size={12} className="animate-spin" aria-hidden />
+                      <span>{t("settings.acp.scanning")}</span>
+                    </div>
+                  ) : installedAcpAgents.length > 0 ? (
+                    <div className="space-y-1 border-t border-[#f0f0f0] pt-2">
+                      {installedAcpAgents.map((agent) => (
+                        <button
+                          key={agent.preset}
+                          type="button"
+                          data-testid={`assistant-setup-agent-${agent.preset}`}
+                          className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#e7e7e7] bg-[#f9fafb] px-2.5 py-2 text-left transition-colors hover:border-accent hover:bg-[#eef2ff]"
+                          onClick={() => s.selectAgent(agent.preset)}
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <AgentIcon id={agent.preset} size="sm" />
+                            <span className="truncate text-[12px] font-medium text-[#2b2b2b]">{agent.label}</span>
+                          </span>
+                          <span className="shrink-0 rounded bg-[#ecfdf3] px-1.5 py-0.5 text-[10px] font-medium text-[#027a48]">
+                            {agent.installedByMdword && agent.installedVersion
+                              ? t("settings.acp.managed", { version: agent.installedVersion })
+                              : t(agent.viaNpx ? "settings.acp.viaNpx" : "settings.acp.available")}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="space-y-2 rounded-lg border border-[#e7e7e7] bg-[#f7f7f7] p-3" data-testid="assistant-nokey">
+                  <h3 className="text-[13px] font-semibold text-[#2b2b2b]">{t("panel.nokey.title")}</h3>
+                  <p className="text-[12px] leading-snug text-[#6e6e6e]">{t("panel.nokey.body")}</p>
+                  <button
+                    type="button"
+                    className="rounded-md bg-accent px-2.5 py-1.5 text-[12px] font-medium text-white"
+                    data-testid="assistant-nokey-open"
+                    onClick={() => s.setView("settings")}
+                  >
+                    {t("panel.nokey.open")}
+                  </button>
+                </div>
+              )
             ) : !s.settings.noticeAccepted ? (
               <div className="space-y-2 rounded-lg border border-[#fedf89] bg-[#fffaeb] p-3">
                 <p className="text-[12px] leading-snug text-[#7a2e0e]">{t(isAcp ? "settings.acp.notice.body" : "settings.notice.body")}</p>
@@ -1208,7 +1301,11 @@ export function AssistantPanel({ className, onClose }: { className?: string; onC
           ) : null}
           <Composer
             disabled={!ready}
-            reason={!configured ? t(isAcp ? "panel.acp.customMissing" : "panel.input.disabled") : undefined}
+            reason={
+              !configured
+                ? t(hasAcp ? "panel.setup.placeholder" : "panel.input.disabled")
+                : undefined
+            }
           />
         </>
       )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   intelligenceLevel,
   effectiveReasoning,
@@ -13,11 +13,13 @@ import {
   t,
   type ModelInfo
 } from "@mdword/agent";
-import { ArrowLeft, Check, ChevronDown, Info, Search } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, ChevronDown, Copy, Download, Info, Loader2, LogIn, Plus, RefreshCw, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { getHost } from "@/lib/host";
-import { activeProviderOf, shellModeOf, useAssistant } from "@/lib/assistant/store";
+import { activeAgentIdOf, activeProviderOf, shellModeOf, useAssistant } from "@/lib/assistant/store";
 import { useApp } from "@/lib/store";
-import { ACP_PRESETS, ACP_PRESET_SPECS, type AcpAgentPreset, type ShellMode } from "@mdword/shared";
+import { ACP_PRESET_SPECS, ALL_AGENT_IDS, type AcpAgentInfo, type AcpTestResult, type AgentId, type ShellMode } from "@mdword/shared";
+import { AcpReasoningControl } from "./AcpOptionControls";
+import { AgentIcon } from "./AgentIcon";
 import { ProviderIcon } from "./ProviderIcon";
 import { useModelLists } from "./useModelLists";
 
@@ -461,126 +463,544 @@ function ShellSection() {
   );
 }
 
+function acpStatusDotClass(info: AcpAgentInfo | undefined): string {
+  if (info?.available) return info.viaNpx ? "bg-[#3b82f6]" : "bg-[#12b76a]";
+  if (info?.cliDetected) return "bg-[#f79009]";
+  return "bg-[#d0d5dd]";
+}
+
+function formatAcpTestError(result: Extract<AcpTestResult, { ok: false }>): string {
+  if (result.error === "timeout") return t("settings.acp.testTimeout");
+  if (result.error === "agent-unavailable") return t("error.acp.unavailable");
+  const combined = result.detail ? `${result.error} — ${result.detail}` : result.error;
+  return t("settings.acp.testFailed", { error: combined });
+}
+
+function agentLabelOf(id: AgentId): string {
+  if (id === "openrouter") return t("settings.provider.openrouter");
+  return ACP_PRESET_SPECS.find((item) => item.preset === id)?.label ?? id;
+}
+
 function AcpProviderSection() {
   const s = useAssistant();
   const host = getHost().assistant;
-  const acpAvailable = Boolean(host?.acp);
+  const acpApi = host?.acp;
+  const acpAvailable = Boolean(acpApi);
   const provider = activeProviderOf(s);
+  const activeAgentId = activeAgentIdOf(s);
   const agents = s.acpAgents;
 
+  const [copiedPreset, setCopiedPreset] = useState<string | null>(null);
+  const [testingKeys, setTestingKeys] = useState<Record<string, boolean>>({});
+  const [testResults, setTestResults] = useState<Record<string, AcpTestResult>>({});
+  const [restarted, setRestarted] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const autoTestedRef = useRef<Record<string, string>>({});
+  const autoProbedAuthRef = useRef<Record<string, string>>({});
+  const pickerWrapRef = useRef<HTMLDivElement | null>(null);
+
+  const { acpScanning, refreshAcpAgents, acpOpenAddForm, setAcpOpenAddForm, prepareAcpSession } = s;
+
   useEffect(() => {
-    if (acpAvailable && provider === "acp" && agents === null) {
-      void s.refreshAcpAgents();
+    if (!pickerOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (!pickerWrapRef.current?.contains(event.target as Node)) {
+        setPickerOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPickerOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [pickerOpen]);
+
+  useEffect(() => {
+    if (acpAvailable && agents === null && !acpScanning) {
+      void refreshAcpAgents();
     }
-  }, [acpAvailable, provider, agents, s]);
+  }, [acpAvailable, agents, acpScanning, refreshAcpAgents]);
+
+  useEffect(() => {
+    if (acpOpenAddForm) {
+      setPickerOpen(true);
+      setAcpOpenAddForm(false);
+    }
+  }, [acpOpenAddForm, setAcpOpenAddForm]);
+
+  const runTest = async (preset: AcpAgentInfo["preset"]) => {
+    if (!acpApi?.testAgent) return;
+    setTestingKeys((prev) => ({ ...prev, [preset]: true }));
+    setTestResults((prev) => {
+      const next = { ...prev };
+      delete next[preset];
+      return next;
+    });
+    try {
+      const result = await acpApi.testAgent({ preset });
+      setTestResults((prev) => ({ ...prev, [preset]: result }));
+    } catch {
+      setTestResults((prev) => ({ ...prev, [preset]: { ok: false, error: "spawn-failed" } }));
+    } finally {
+      setTestingKeys((prev) => {
+        const next = { ...prev };
+        delete next[preset];
+        return next;
+      });
+    }
+  };
+
+  // Agents shown in the user's list: explicitly added ones plus whichever agent is currently active.
+  const myAgents = useMemo(() => {
+    const out: AgentId[] = [];
+    for (const id of s.settings.addedAgents) {
+      if (!out.includes(id)) out.push(id);
+    }
+    if (provider === "openrouter" && s.key?.hasKey && !out.includes("openrouter")) {
+      out.push("openrouter");
+    }
+    if (provider === "acp" && !out.includes(s.settings.acpPreset)) {
+      out.push(s.settings.acpPreset);
+    }
+    return out;
+  }, [s.settings.addedAgents, s.settings.acpPreset, s.key?.hasKey, provider]);
+
+  useEffect(() => {
+    if (!acpAvailable || !acpApi?.testAgent || !agents || acpScanning || s.running) return;
+    for (const id of myAgents) {
+      if (id === "openrouter") continue;
+      const info = agents.find((item) => item.preset === id);
+      if (!info?.available) {
+        delete autoTestedRef.current[id];
+        continue;
+      }
+      const sig = `${info.command}\0${info.args.join("\0")}\0${info.installedVersion ?? ""}`;
+      if (autoTestedRef.current[id] === sig) continue;
+      autoTestedRef.current[id] = sig;
+      void runTest(info.preset);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [acpAvailable, acpApi, agents, acpScanning, myAgents, s.running]);
+
+  useEffect(() => {
+    if (!acpAvailable || !acpApi?.prepareSession || !agents || acpScanning || s.running || s.acpLoadingConfig) return;
+    if (provider !== "acp") return;
+    const info = agents.find((item) => item.preset === s.settings.acpPreset);
+    if (!info?.available) return;
+    const sig = `${info.command}\0${info.args.join("\0")}\0${info.installedVersion ?? ""}`;
+    if (autoProbedAuthRef.current[info.preset] === sig) return;
+    autoProbedAuthRef.current[info.preset] = sig;
+    if (s.acpConfigLoadedFor === info.preset || s.acpAuthRequiredFor === info.preset) return;
+    void prepareAcpSession();
+  }, [
+    acpAvailable,
+    acpApi,
+    agents,
+    acpScanning,
+    provider,
+    s.settings.acpPreset,
+    s.running,
+    s.acpLoadingConfig,
+    s.acpConfigLoadedFor,
+    s.acpAuthRequiredFor,
+    prepareAcpSession
+  ]);
 
   if (!acpAvailable) return null;
 
+  const copyCommand = (preset: string, text: string) => {
+    void navigator.clipboard
+      ?.writeText(text)
+      .then(() => {
+        setCopiedPreset(preset);
+        setTimeout(() => setCopiedPreset((cur) => (cur === preset ? null : cur)), 1800);
+      })
+      .catch(() => undefined);
+  };
+
+  const selectedSpec = ACP_PRESET_SPECS.find((item) => item.preset === s.settings.acpPreset);
+  const selectedInfo = agents?.find((item) => item.preset === s.settings.acpPreset);
+
+  const badgeFor = (id: AgentId): { text: string; tone: "green" | "amber" | "gray" | "accent" } => {
+    if (id === "openrouter") {
+      return s.key?.hasKey
+        ? { text: t("settings.provider.connected"), tone: "green" }
+        : { text: t("settings.provider.connect"), tone: "accent" };
+    }
+    const info = agents?.find((item) => item.preset === id);
+    if (info?.available) {
+      if (s.acpAuthRequiredByPreset[id]) {
+        return { text: t("settings.acp.authRequiredBadge"), tone: "amber" };
+      }
+      const rowRes = testResults[id];
+      if (rowRes && !rowRes.ok) {
+        return { text: t("settings.acp.unavailable"), tone: "amber" };
+      }
+      if (info.installedByMdword && info.installedVersion) {
+        return { text: t("settings.acp.managed", { version: info.installedVersion }), tone: "green" };
+      }
+      return { text: t(info.viaNpx ? "settings.acp.viaNpx" : "settings.acp.available"), tone: info.viaNpx ? "accent" : "green" };
+    }
+    if (info?.cliDetected) return { text: t("settings.acp.adapterMissing"), tone: "amber" };
+    return { text: t("settings.acp.unavailable"), tone: "gray" };
+  };
+
+  const toneClass = (tone: "green" | "amber" | "gray" | "accent") => {
+    if (tone === "green") return "bg-[#ecfdf3] text-[#027a48]";
+    if (tone === "amber") return "bg-[#fffaeb] text-[#b54708]";
+    if (tone === "accent") return "bg-[#eef2ff] text-[#3538cd]";
+    return "bg-[#f2f2f2] text-[#6e6e6e]";
+  };
+
   return (
     <Section title={t("settings.provider")} tip={t("settings.provider.note")}>
-      <div role="radiogroup" aria-label={t("settings.provider")} className="flex gap-1.5" data-testid="assistant-provider">
-        {(["openrouter", "acp"] as const).map((choice) => {
-          const selected = provider === choice;
-          return (
+      <div className="space-y-3" data-testid="assistant-provider">
+        {/* Toolbar row + floating agent picker */}
+        <div
+          ref={pickerWrapRef}
+          className="relative flex items-center justify-between gap-2 px-0.5"
+          data-testid="assistant-acp-settings"
+        >
+          <span className="flex min-w-0 items-center gap-1 text-[11px] text-[#6e6e6e]">
+            <InfoTip text={t("settings.acp.agent.note")} />
+            <span className="truncate">{t(acpScanning ? "settings.acp.scanning" : "settings.provider")}</span>
+          </span>
+          <div className="flex shrink-0 items-center gap-1">
             <button
-              key={choice}
               type="button"
-              role="radio"
-              aria-checked={selected}
-              data-testid={`assistant-provider-${choice}`}
-              className={
-                selected
-                  ? "flex-1 rounded-md border border-accent bg-[#eef2ff] px-2.5 py-1.5 text-[12px] font-medium text-[#2b2b2b]"
-                  : "flex-1 rounded-md border border-[#d6d6d6] bg-white px-2.5 py-1.5 text-[12px] text-[#404040] hover:bg-[#f2f2f2]"
-              }
-              onClick={() => s.updateSettings({ provider: choice })}
+              data-testid="assistant-acp-rescan"
+              aria-label={t("settings.acp.rescan")}
+              title={t("settings.acp.rescan")}
+              className="rounded-md p-1 text-[#5c5c5c] hover:bg-[#f2f2f2] hover:text-[#2b2b2b] disabled:opacity-40"
+              disabled={acpScanning}
+              onClick={() => {
+                autoTestedRef.current = {};
+                autoProbedAuthRef.current = {};
+                setTestResults({});
+                void refreshAcpAgents();
+              }}
             >
-              {t(`settings.provider.${choice}`)}
+              <RefreshCw size={12} className={acpScanning ? "animate-spin" : undefined} aria-hidden />
             </button>
-          );
-        })}
-      </div>
-
-      {provider === "acp" ? (
-        <div className="space-y-2.5 pt-1" data-testid="assistant-acp-settings">
-          <div className="space-y-1">
-            <span className="flex items-center gap-1 px-1 text-[12px] font-medium text-[#404040]">
-              {t("settings.acp.agent")}
-              <InfoTip text={t("settings.acp.agent.note")} />
-            </span>
-            <div role="radiogroup" aria-label={t("settings.acp.agent")} className="space-y-1">
-              {ACP_PRESETS.map((preset: AcpAgentPreset) => {
-                const spec = ACP_PRESET_SPECS.find((item) => item.preset === preset);
-                const info = agents?.find((item) => item.preset === preset);
-                const label = spec ? spec.label : t("settings.acp.custom");
-                const statusText =
-                  preset === "custom"
-                    ? null
-                    : info
-                      ? info.available
-                        ? t(info.viaNpx ? "settings.acp.viaNpx" : "settings.acp.available")
-                        : t("settings.acp.unavailable")
-                      : null;
-                const checked = s.settings.acpPreset === preset;
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    role="radio"
-                    aria-checked={checked}
-                    data-testid={`assistant-acp-preset-${preset}`}
-                    className={
-                      checked
-                        ? "flex w-full items-center justify-between rounded-md border border-accent bg-[#eef2ff] px-2.5 py-1.5 text-left text-[12px] font-medium text-[#2b2b2b]"
-                        : "flex w-full items-center justify-between rounded-md border border-[#e0e0e0] bg-white px-2.5 py-1.5 text-left text-[12px] text-[#404040] hover:bg-[#f2f2f2]"
-                    }
-                    onClick={() => s.updateSettings({ acpPreset: preset })}
-                  >
-                    <span>{label}</span>
-                    {statusText ? <span className="text-[11px] text-[#6e6e6e]">{statusText}</span> : null}
-                  </button>
-                );
-              })}
-            </div>
+            <button
+              type="button"
+              data-testid="assistant-acp-add-custom"
+              aria-haspopup="menu"
+              aria-expanded={pickerOpen}
+              className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-[11px] font-medium text-white hover:opacity-90"
+              onClick={() => setPickerOpen((v) => !v)}
+            >
+              <Plus size={12} aria-hidden />
+              <span>{t("settings.acp.addAgent")}</span>
+            </button>
           </div>
 
-          {s.settings.acpPreset === "custom" ? (
-            <div className="space-y-2">
-              <label className="block space-y-1">
-                <span className="px-1 text-[11px] font-medium text-[#404040]">{t("settings.acp.customCommand")}</span>
-                <input
-                  type="text"
-                  value={s.settings.acpCustomCommand}
-                  placeholder={t("settings.acp.customCommand.placeholder")}
-                  data-testid="assistant-acp-custom-command"
-                  className="w-full rounded-md border border-[#d6d6d6] bg-white px-2.5 py-1.5 font-mono text-[12px] text-[#2b2b2b]"
-                  onChange={(e) => s.updateSettings({ acpCustomCommand: e.target.value })}
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="px-1 text-[11px] font-medium text-[#404040]">{t("settings.acp.customArgs")}</span>
-                <input
-                  type="text"
-                  value={s.settings.acpCustomArgs}
-                  placeholder={t("settings.acp.customArgs.placeholder")}
-                  data-testid="assistant-acp-custom-args"
-                  className="w-full rounded-md border border-[#d6d6d6] bg-white px-2.5 py-1.5 font-mono text-[12px] text-[#2b2b2b]"
-                  onChange={(e) => s.updateSettings({ acpCustomArgs: e.target.value })}
-                />
-              </label>
+          {pickerOpen ? (
+            <div
+              data-testid="assistant-agent-picker"
+              role="menu"
+              aria-label={t("settings.acp.pickerTitle")}
+              className="absolute inset-x-0 top-full z-40 mt-1.5 max-h-[min(420px,60vh)] overflow-auto rounded-xl border border-[#d6d6d6] bg-white p-2 shadow-[0_12px_32px_rgba(16,24,40,0.16)]"
+            >
+              <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-[#5c5c5c]">
+                  {t("settings.acp.pickerTitle")}
+                </span>
+                <button
+                  type="button"
+                  aria-label={t("settings.acp.pickerClose")}
+                  title={t("settings.acp.pickerClose")}
+                  className="rounded p-0.5 text-[#6e6e6e] hover:bg-[#f2f2f2] hover:text-[#2b2b2b]"
+                  onClick={() => setPickerOpen(false)}
+                >
+                  <X size={13} aria-hidden />
+                </button>
+              </div>
+              <div className="space-y-1">
+                {ALL_AGENT_IDS.map((id) => {
+                  const alreadyAdded = myAgents.includes(id);
+                  const badge = badgeFor(id);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="menuitem"
+                      data-testid={`assistant-pick-agent-${id}`}
+                      className="flex w-full items-center gap-2.5 rounded-lg border border-transparent bg-white px-2 py-2 text-left transition-colors hover:border-[#d6e0ff] hover:bg-[#eef2ff]"
+                      onClick={() => {
+                        s.addAgent(id);
+                        setPickerOpen(false);
+                      }}
+                    >
+                      <AgentIcon id={id} size="md" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[12px] font-semibold text-[#2b2b2b]">
+                          {agentLabelOf(id)}
+                        </span>
+                        <span className="block truncate text-[10px] text-[#6e6e6e]">
+                          {t(`settings.acp.desc.${id}`)}
+                        </span>
+                      </span>
+                      <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${toneClass(alreadyAdded ? "gray" : badge.tone)}`}>
+                        {alreadyAdded ? t("settings.acp.added") : badge.text}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           ) : null}
-
-          <button
-            type="button"
-            className={buttonClass}
-            data-testid="assistant-acp-reset"
-            onClick={() => void s.resetAcpSession()}
-          >
-            {t("settings.acp.reset")}
-          </button>
         </div>
-      ) : null}
+
+        {/* User's added agents list */}
+        {myAgents.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-[#dedede] bg-[#fafafa] px-3 py-4 text-center text-[11px] text-[#6e6e6e]">
+            {t("settings.acp.empty")}
+          </p>
+        ) : (
+          <div role="radiogroup" aria-label={t("settings.acp.agent")} className="space-y-1">
+            {myAgents.map((id) => {
+              const checked = activeAgentId === id;
+              const badge = badgeFor(id);
+              const info = id !== "openrouter" ? agents?.find((item) => item.preset === id) : undefined;
+              const rowAuthMethods = id !== "openrouter" ? s.acpAuthRequiredByPreset[id] : undefined;
+              const needsAuth = Boolean(info?.available && rowAuthMethods);
+              const rowTesting = id !== "openrouter" && Boolean(testingKeys[id]);
+              const rowChecking = id !== "openrouter" && (rowTesting || (checked && s.acpLoadingConfig));
+              const rowResult = id !== "openrouter" ? testResults[id] : undefined;
+              const subtitle =
+                id === "openrouter"
+                  ? t("settings.provider.cloudNote")
+                  : info?.available
+                    ? needsAuth
+                      ? t("settings.acp.authRequired", { agent: agentLabelOf(id) })
+                      : rowChecking
+                        ? t("settings.acp.checking")
+                        : rowResult?.ok
+                          ? t("settings.acp.testOk", {
+                              agent: [rowResult.agentName, rowResult.agentVersion].filter(Boolean).join(" ") || agentLabelOf(id)
+                            })
+                          : rowResult
+                            ? formatAcpTestError(rowResult)
+                            : t(`settings.acp.desc.${id}`)
+                    : info?.cliDetected && info.cliPath
+                      ? info.cliPath
+                      : t(`settings.acp.desc.${id}`);
+              const subtitleTone = needsAuth
+                ? "text-[#b54708]"
+                : rowChecking
+                  ? "text-[#6e6e6e]"
+                  : rowResult && !rowResult.ok
+                    ? "text-[#b42318]"
+                    : rowResult?.ok
+                      ? "text-[#027a48]"
+                      : "text-[#6e6e6e]";
+              const cardClass = needsAuth
+                ? checked
+                  ? "overflow-hidden rounded-lg border border-[#f79009] bg-[#fffaeb] transition-colors"
+                  : "overflow-hidden rounded-lg border border-[#fedf89] bg-[#fffcf5] transition-colors hover:border-[#f79009]"
+                : checked
+                  ? "overflow-hidden rounded-lg border border-accent bg-[#eef2ff] transition-colors"
+                  : "overflow-hidden rounded-lg border border-[#e0e0e0] bg-white transition-colors hover:bg-[#f7f7f7]";
+              return (
+                <div
+                  key={id}
+                  data-testid={id === "openrouter" ? "assistant-provider-openrouter" : `assistant-acp-preset-${id}`}
+                  className={cardClass}
+                >
+                  <div className="flex items-center gap-1 py-2 pl-2.5 pr-1.5">
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={checked}
+                      className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                      onClick={() => s.selectAgent(id)}
+                    >
+                      <AgentIcon id={id} size="sm" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[12px] font-medium text-[#2b2b2b]">
+                          {agentLabelOf(id)}
+                        </span>
+                        <span
+                          className={`block truncate text-[10px] ${subtitleTone} ${id !== "openrouter" && !info?.available && info?.cliDetected ? "font-mono" : ""}`}
+                        >
+                          {subtitle}
+                        </span>
+                      </span>
+                      <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${toneClass(badge.tone)}`}>
+                        {badge.text}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("settings.acp.removeAgent")}
+                      title={t("settings.acp.removeAgent")}
+                      className="shrink-0 rounded p-1 text-[#9a9a9a] hover:bg-white/80 hover:text-[#b42318]"
+                      onClick={() => s.removeAgent(id)}
+                    >
+                      <Trash2 size={12} aria-hidden />
+                    </button>
+                  </div>
+                  {id !== "openrouter" && needsAuth && acpApi?.authenticate ? (
+                    <div
+                      className="space-y-2 border-t border-[#fedf89]/80 bg-white/60 px-2.5 py-2"
+                      data-testid="assistant-acp-auth-prompt"
+                    >
+                      <p className="text-[10px] leading-snug text-[#7a4b00]">
+                        {t("settings.acp.authActionHint")}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {(rowAuthMethods && rowAuthMethods.length > 0
+                          ? rowAuthMethods
+                          : [{ id, name: agentLabelOf(id), type: "agent" as const }]
+                        ).map((method) => (
+                          <button
+                            key={method.id}
+                            type="button"
+                            disabled={s.acpAuthenticating}
+                            data-testid={`assistant-acp-signin-${method.id}`}
+                            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-2.5 py-1.5 text-[11px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+                            onClick={() => void s.authenticateAcp(id, method.id)}
+                          >
+                            {s.acpAuthenticating ? (
+                              <>
+                                <Loader2 size={12} className="animate-spin" aria-hidden />
+                                <span>{t("settings.acp.signingIn")}</span>
+                              </>
+                            ) : (
+                              <>
+                                <LogIn size={12} aria-hidden />
+                                <span>{t("settings.acp.signIn", { method: method.name })}</span>
+                              </>
+                            )}
+                          </button>
+                        ))}
+                        {s.acpAuthenticating ? (
+                          <button
+                            type="button"
+                            className="rounded-md border border-[#d6d6d6] bg-white px-2 py-1.5 text-[11px] font-medium text-[#404040] hover:bg-[#f2f2f2]"
+                            onClick={() => void s.cancelAcpAuth()}
+                          >
+                            {t("settings.acp.cancelSignIn")}
+                          </button>
+                        ) : null}
+                      </div>
+                      {s.acpAuthError && checked ? (
+                        <p className="flex items-start gap-1.5 text-[11px] text-[#b42318]" role="alert">
+                          <AlertCircle size={12} className="mt-0.5 shrink-0" aria-hidden />
+                          <span className="min-w-0 break-words">{t("settings.acp.authFailed", { error: s.acpAuthError })}</span>
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Install guidance for an unavailable local agent */}
+        {provider === "acp" ? (
+          <>
+            {selectedSpec && selectedInfo && !selectedInfo.available ? (
+              <div className="space-y-2 rounded-lg border border-[#e7e7e7] bg-[#f9fafb] p-2.5">
+                <p className="text-[11px] leading-snug text-[#5c5c5c]">
+                  {selectedInfo.cliDetected && selectedInfo.cliPath
+                    ? t("settings.acp.cliFound", { path: selectedInfo.cliPath })
+                    : t("settings.acp.notInstalledHint")}
+                </p>
+                {acpApi?.installAdapter && selectedInfo.canInstall ? (
+                  <div className="space-y-1.5">
+                    <button
+                      type="button"
+                      data-testid={`assistant-acp-install-${selectedSpec.preset}`}
+                      disabled={s.acpInstallingPreset !== null}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-accent px-2.5 py-1.5 text-[12px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+                      onClick={() => void s.installAcpAdapter(selectedSpec.preset)}
+                    >
+                      {s.acpInstallingPreset === selectedSpec.preset ? (
+                        <>
+                          <Loader2 size={12} className="animate-spin" aria-hidden />
+                          <span>{t("settings.acp.installing")}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download size={12} aria-hidden />
+                          <span>{t("settings.acp.install")}</span>
+                        </>
+                      )}
+                    </button>
+                    {s.acpInstallErrors[selectedSpec.preset] ? (
+                      <p className="flex items-start gap-1.5 text-[11px] text-[#b42318]" role="alert">
+                        <AlertCircle size={12} className="mt-0.5 shrink-0" aria-hidden />
+                        <span className="min-w-0 break-words">
+                          {t("settings.acp.installFailed", { error: s.acpInstallErrors[selectedSpec.preset]! })}
+                        </span>
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+                {selectedInfo.installHint ? (
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-medium uppercase tracking-wide text-[#6e6e6e]">
+                      {t("settings.acp.installCommand")}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <code className="min-w-0 flex-1 overflow-x-auto rounded border border-[#e7e7e7] bg-white px-2 py-1 font-mono text-[11px] text-[#2b2b2b]">
+                        {selectedInfo.installHint}
+                      </code>
+                      <button
+                        type="button"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#dedede] bg-white px-2 py-1 text-[11px] text-[#404040] hover:bg-[#f2f2f2]"
+                        aria-label={t("settings.acp.copy")}
+                        onClick={() => copyCommand(selectedSpec.preset, selectedInfo.installHint!)}
+                      >
+                        {copiedPreset === selectedSpec.preset ? (
+                          <>
+                            <Check size={11} className="text-[#027a48]" aria-hidden />
+                            <span>{t("settings.acp.copied")}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={11} aria-hidden />
+                            <span>{t("settings.acp.copy")}</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="flex items-center gap-2 border-t border-[#f0f0f0] pt-2">
+              <button
+                type="button"
+                className={`${buttonClass} inline-flex items-center gap-1.5`}
+                data-testid="assistant-acp-reset"
+                onClick={() => {
+                  void s.resetAcpSession().then(() => {
+                    setRestarted(true);
+                    setTimeout(() => setRestarted(false), 2000);
+                  });
+                }}
+              >
+                <RotateCcw size={12} aria-hidden />
+                <span>{t("settings.acp.reset")}</span>
+              </button>
+              {restarted ? (
+                <span className="text-[11px] text-[#027a48]" role="status">
+                  {t("settings.acp.restarted")}
+                </span>
+              ) : null}
+            </div>
+          </>
+        ) : null}
+      </div>
     </Section>
   );
 }
@@ -715,27 +1135,23 @@ export function AssistantSettings() {
             rows={textList}
             onSelect={(modelId) => s.updateSettings({ modelId })}
           />
-          <label className="block space-y-1">
-            <span className="flex items-center gap-1 px-1 text-[12px] font-medium text-[#404040]">
-              {t("settings.reasoning")}
+          <div className="space-y-1" data-testid="assistant-reasoning">
+            <div className="relative flex items-center justify-end px-0.5">
               <InfoTip text={t("settings.reasoning.note")} />
-            </span>
-            <select
-              data-testid="assistant-reasoning"
-              aria-label={t("settings.reasoning")}
-              className={controlClass}
+            </div>
+            <AcpReasoningControl
+              testIdPrefix="assistant-settings-reasoning"
+              label={t("settings.reasoning")}
               value={effectiveReasoning(s.settings.reasoningEffort, SUGGESTED_MODELS.find((m) => m.id === current))}
-              onChange={(e) => s.updateSettings({ reasoningEffort: parseReasoningEffort(e.target.value) })}
-            >
-              {reasoningChoices(SUGGESTED_MODELS.find((m) => m.id === current)).map((effort) => (
-                <option key={effort} value={effort}>
-                  {t(`settings.reasoning.${effort}`)}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={reasoningChoices(SUGGESTED_MODELS.find((m) => m.id === current)).map((effort) => ({
+                value: effort,
+                name: t(`settings.reasoning.${effort}`)
+              }))}
+              onChange={(val) => s.updateSettings({ reasoningEffort: parseReasoningEffort(val) })}
+            />
+          </div>
           <div className="space-y-1">
-            <span className="flex items-center gap-1 px-1 text-[12px] font-medium text-[#404040]">
+            <span className="relative flex items-center gap-1 px-1 text-[12px] font-medium text-[#404040]">
               {t("settings.imageModel")}
               <InfoTip text={t("settings.imageModel.note")} />
             </span>
@@ -791,7 +1207,7 @@ export function AssistantSettings() {
             note={t("settings.web.note")}
           />
           <div className="space-y-1">
-            <span className="flex items-center gap-1 px-1 text-[12px] font-medium text-[#404040]">
+            <span className="relative flex items-center gap-1 px-1 text-[12px] font-medium text-[#404040]">
               {t("settings.edits")}
               <InfoTip text={t("settings.edits.note")} />
             </span>
