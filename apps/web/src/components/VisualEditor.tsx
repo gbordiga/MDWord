@@ -429,7 +429,7 @@ function VisualEditorCanvas({
   }
 
   return (
-    <div ref={changeRootRef} className="relative min-h-0 min-w-0 flex-1 bg-[#e9e9e9]">
+    <div ref={changeRootRef} className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-[#e9e9e9]">
       <PageRulers
         box={rulerBox}
         metrics={metrics}
