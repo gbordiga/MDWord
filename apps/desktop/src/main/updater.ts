@@ -1,15 +1,17 @@
 import { app, BrowserWindow } from "electron";
 import { existsSync, mkdirSync, appendFileSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { autoUpdater } from "electron-updater";
 import { updateErrorReason, type UpdateStatus } from "@mdword/shared";
 import {
   linuxPackageKind,
   linuxUpdateBlockReason,
   pacmanOwnerName,
+  pacmanPkexecArgs,
   pacmanRepoOwnsInstall,
   settleUpdateCheck,
+  validPacmanInstallerPath,
   type UpdateCheckResult
 } from "./updaterCore";
 
@@ -19,8 +21,10 @@ const CHECK_TIMEOUT_MS = 20_000;
 
 let status: UpdateStatus = { state: "idle" };
 let availableVersion = "";
+let downloadedFile = "";
 let manualCheck = false;
 let installRequested = false;
+let installingPacman = false;
 let started = false;
 
 function broadcast(next: UpdateStatus): void {
@@ -223,10 +227,55 @@ export async function checkForUpdates(manual = false): Promise<UpdateStatus> {
   return status;
 }
 
+function installPacmanAsync(installerPath: string, onCancel?: () => void): void {
+  if (installingPacman) return;
+  installingPacman = true;
+  logUpdate(`installing ${availableVersion} asynchronously via pkexec`);
+  const child = spawn("pkexec", pacmanPkexecArgs(installerPath), {
+    stdio: "ignore",
+    windowsHide: true
+  });
+  let settled = false;
+  child.once("error", (error) => {
+    if (settled) return;
+    settled = true;
+    installingPacman = false;
+    logUpdate(`async pkexec unavailable (${error.message}), falling back to quitAndInstall`);
+    autoUpdater.quitAndInstall(false, true);
+  });
+  child.once("exit", (code) => {
+    if (settled) return;
+    settled = true;
+    installingPacman = false;
+    if (code === 0) {
+      logUpdate(`async pacman install succeeded for ${availableVersion}, relaunching`);
+      app.relaunch();
+      app.exit(0);
+      return;
+    }
+    installRequested = false;
+    onCancel?.();
+    logUpdate(`async pacman install exited with code ${code ?? "null"}`);
+    broadcast({ state: "downloaded", version: availableVersion });
+  });
+}
+
 /** Quit, install the downloaded update and relaunch. */
-export function installUpdate(): void {
+export function installUpdate(onCancel?: () => void): void {
   if (status.state !== "downloaded") return;
   installRequested = true;
+  // On Linux pacman installs, electron-updater calls `spawnSync("pkexec", ...)`
+  // on the main thread, freezing the window while the user enters their password
+  // and triggering the compositor's "not responding" alert. Spawn asynchronously.
+  if (
+    process.platform === "linux" &&
+    currentLinuxPackage() === "pacman" &&
+    validPacmanInstallerPath(downloadedFile) &&
+    existsSync(downloadedFile)
+  ) {
+    installPacmanAsync(downloadedFile, onCancel);
+    return;
+  }
   logUpdate(`installing ${availableVersion}`);
   autoUpdater.quitAndInstall(false, true);
 }
@@ -273,6 +322,7 @@ export function registerAutoUpdater(): void {
   });
   autoUpdater.on("update-downloaded", (info) => {
     availableVersion = info.version;
+    downloadedFile = typeof info.downloadedFile === "string" ? info.downloadedFile : "";
     logUpdate(`update downloaded: ${info.version}`);
     broadcast({ state: "downloaded", version: info.version });
   });

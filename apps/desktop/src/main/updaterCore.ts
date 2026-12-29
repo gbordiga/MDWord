@@ -114,3 +114,18 @@ export function linuxMetadataListsPacman(metadata: string, version: string): boo
   const file = `MDWord-${version}.pacman`;
   return metadata.split(/\r?\n/).some((line) => line.includes(file));
 }
+
+/**
+ * Validate a downloaded `.pacman` archive path before handing it directly to
+ * `pkexec /usr/bin/pacman -U --noconfirm` (no shell wrapper).
+ */
+export function validPacmanInstallerPath(filePath: string | null | undefined): boolean {
+  if (!filePath || filePath.includes("\0")) return false;
+  if (!filePath.startsWith("/")) return false;
+  return filePath.toLowerCase().endsWith(".pacman");
+}
+
+/** Direct argv for asynchronous `pkexec` pacman install (avoids `spawnSync` UI freezes). */
+export function pacmanPkexecArgs(installerPath: string): string[] {
+  return ["--disable-internal-agent", "/usr/bin/pacman", "-U", "--noconfirm", installerPath];
+}

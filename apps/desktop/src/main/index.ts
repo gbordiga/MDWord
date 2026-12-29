@@ -660,8 +660,10 @@ app.whenReady().then(async () => {
       mainWindow.webContents.send("app.omarchyRoundingChanged", hyprlandRounding);
     }
   });
-  const desktopIcon = process.platform === "linux" ? await linuxDesktopIcon() : markdownFileIconPath();
-  void writeMarkdownAssociation(app.getPath("exe"), process.platform, desktopIcon);
+  if (!isDev) {
+    const desktopIcon = process.platform === "linux" ? await linuxDesktopIcon() : markdownFileIconPath();
+    void writeMarkdownAssociation(app.getPath("exe"), process.platform, desktopIcon);
+  }
   registerIpc();
   registerAutoUpdater();
   for (const filePath of markdownPathsFromArgv(process.argv)) queueOpenDocument(filePath);
@@ -1049,13 +1051,14 @@ function registerIpc(): void {
 
   ipcMain.handle("app.getMarkdownAssociation", async () => getMarkdownAssociationStatus());
 
-  ipcMain.handle("app.setMarkdownAssociation", async () =>
-    registerMarkdownAssociation(
+  ipcMain.handle("app.setMarkdownAssociation", async () => {
+    if (isDev) return getMarkdownAssociationStatus();
+    return registerMarkdownAssociation(
       app.getPath("exe"),
       process.platform,
       process.platform === "linux" ? await linuxDesktopIcon() : markdownFileIconPath()
-    )
-  );
+    );
+  });
 
   ipcMain.handle("app.updateStatus", async () => currentUpdateStatus());
   ipcMain.handle("app.checkForUpdates", async () => checkForUpdates(true));
@@ -1064,7 +1067,9 @@ function registerIpc(): void {
     // quitAndInstall can replace the app instead of opening the unsaved dialog.
     closeConfirmed = true;
     closeRequested = false;
-    installUpdate();
+    installUpdate(() => {
+      closeConfirmed = false;
+    });
   });
 
   ipcMain.handle("app.exportDiagnostics", async () => {
