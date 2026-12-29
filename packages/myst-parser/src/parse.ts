@@ -20,6 +20,7 @@ import {
 import { parseMdoc, type Mdoc } from "@mdword/layout-engine";
 import { extractFrontmatter, splitMarkdownSource, yamlToPlain } from "./frontmatter";
 import { blockSpansFromAst, type SourceSpan } from "./blockSpans";
+import { maskCurrencyDollars, restoreCurrencyDollarsInTree } from "./currencyMath";
 import type { Document as YamlDocument } from "yaml";
 
 export interface ParseResult {
@@ -164,10 +165,11 @@ export function parseMarkdown(source: string): ParseResult {
     rewriteWikiLinksToMarkdown(rewriteEmbeddedImageFences(quoteSpacedImageDestinations(fm.body)))
   );
   const stubbed = stubEmbeddedImages(rewritten);
+  const currency = maskCurrencyDollars(stubbed.display);
   const vfile = new VFile();
   let ast: GenericNode = { type: "root", children: [] };
   try {
-    ast = mystParse(stubbed.display, {
+    ast = mystParse(currency.display, {
       vfile,
       extensions: {
         strikethrough: true,
@@ -197,6 +199,7 @@ export function parseMarkdown(source: string): ParseResult {
       ]
     };
   }
+  restoreCurrencyDollarsInTree(ast, currency.sentinel);
   restoreEmbeddedImagesInTree(ast, stubbed.restore);
   decodeFileImageUrls(ast);
   normalizeLooseTaskLists(ast);
