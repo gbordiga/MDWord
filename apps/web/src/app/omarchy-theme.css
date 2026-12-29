@@ -304,31 +304,31 @@ html[data-omarchy-theme] .hover\:bg-\[\#1e40af\]:hover {
   background-color: color-mix(in srgb, var(--md-accent) 82%, #000);
 }
 html[data-omarchy-theme] .hover\:bg-\[\#e4e4e4\]:hover {
-  background-color: var(--md-soft);
+  background-color: color-mix(in srgb, var(--md-ink) 8%, transparent);
 }
 html[data-omarchy-theme] .hover\:bg-\[\#e6e6e6\]:hover {
-  background-color: var(--md-soft);
+  background-color: color-mix(in srgb, var(--md-ink) 8%, transparent);
 }
 html[data-omarchy-theme] .hover\:bg-\[\#e7e7e7\]:hover {
-  background-color: var(--md-soft);
+  background-color: color-mix(in srgb, var(--md-ink) 8%, transparent);
 }
 html[data-omarchy-theme] .hover\:bg-\[\#ebebeb\]:hover {
-  background-color: var(--md-soft);
+  background-color: color-mix(in srgb, var(--md-ink) 8%, transparent);
 }
 html[data-omarchy-theme] .hover\:bg-\[\#ececec\]:hover {
-  background-color: var(--md-soft);
+  background-color: color-mix(in srgb, var(--md-ink) 8%, transparent);
 }
 html[data-omarchy-theme] .hover\:bg-\[\#eeeeee\]:hover {
-  background-color: var(--md-soft);
+  background-color: color-mix(in srgb, var(--md-ink) 8%, transparent);
 }
 html[data-omarchy-theme] .hover\:bg-\[\#f2f2f2\]:hover {
-  background-color: var(--md-soft);
+  background-color: color-mix(in srgb, var(--md-ink) 8%, transparent);
 }
 html[data-omarchy-theme] .hover\:bg-\[\#f5f5f5\]:hover {
-  background-color: var(--md-soft);
+  background-color: color-mix(in srgb, var(--md-ink) 8%, transparent);
 }
 html[data-omarchy-theme] .hover\:bg-\[\#f7f7f7\]:hover {
-  background-color: var(--md-soft);
+  background-color: color-mix(in srgb, var(--md-ink) 8%, transparent);
 }
 html[data-omarchy-theme] .hover\:bg-\[\#fee4e2\]:hover {
   background-color: color-mix(in srgb, var(--md-danger) 18%, var(--md-surface));
@@ -361,7 +361,7 @@ html[data-omarchy-theme] .focus-visible\:text-\[\#5c5c5c\]:focus-visible {
   color: var(--md-muted);
 }
 html[data-omarchy-theme] .active\:bg-\[\#ececec\]:active {
-  background-color: var(--md-soft);
+  background-color: color-mix(in srgb, var(--md-accent) 18%, var(--md-soft));
 }
 html[data-omarchy-theme] .disabled\:bg-\[\#dedede\]:disabled {
   background-color: var(--md-line);
@@ -382,13 +382,14 @@ html[data-omarchy-theme] :not(pre) > .\[\:not\(pre\)\>\&\]\:bg-\[\#f2f2f2\] {
   color: var(--md-ink);
 }
 html[data-omarchy-theme] .aria-pressed\:bg-\[\#ececec\][aria-pressed="true"] {
-  background-color: var(--md-soft);
+  background-color: color-mix(in srgb, var(--md-accent) 18%, var(--md-soft));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-accent) 32%, transparent);
 }
 html[data-omarchy-theme] .aria-pressed\:text-\[\#2b2b2b\][aria-pressed="true"] {
   color: var(--md-ink);
 }
 html[data-omarchy-theme] .data-\[selected\=true\]\:bg-\[\#ececec\][data-selected="true"] {
-  background-color: var(--md-soft);
+  background-color: color-mix(in srgb, var(--md-accent) 18%, var(--md-soft));
 }
 html[data-omarchy-theme] .file\:bg-\[\#eeeeee\]::file-selector-button {
   background-color: var(--md-soft);
