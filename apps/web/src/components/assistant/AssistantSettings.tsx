@@ -493,7 +493,7 @@ function AcpProviderSection() {
   const [copiedPreset, setCopiedPreset] = useState<string | null>(null);
   const [testingKeys, setTestingKeys] = useState<Record<string, boolean>>({});
   const [testResults, setTestResults] = useState<Record<string, AcpTestResult>>({});
-  const [restarted, setRestarted] = useState(false);
+  const [restartedPreset, setRestartedPreset] = useState<string | null>(null);
   const [authCodeDraft, setAuthCodeDraft] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
   const autoTestedRef = useRef<Record<string, string>>({});
@@ -662,6 +662,9 @@ function AcpProviderSection() {
       if (rowRes && !rowRes.ok) {
         return { text: t("settings.acp.unavailable"), tone: "amber" };
       }
+      if (rowRes?.ok) {
+        return { text: t("settings.provider.connected"), tone: "green" };
+      }
       if (info.installedByMdword && info.installedVersion) {
         return { text: t("settings.acp.managed", { version: info.installedVersion }), tone: "green" };
       }
@@ -784,7 +787,7 @@ function AcpProviderSection() {
             {t("settings.acp.empty")}
           </p>
         ) : (
-          <div role="radiogroup" aria-label={t("settings.acp.agent")} className="space-y-1">
+          <div aria-label={t("settings.acp.agent")} className="space-y-1">
             {myAgents.map((id) => {
               const checked = activeAgentId === id;
               const badge = badgeFor(id);
@@ -802,13 +805,9 @@ function AcpProviderSection() {
                       ? t("settings.acp.authRequired", { agent: agentLabelOf(id) })
                       : rowChecking
                         ? t("settings.acp.checking")
-                        : rowResult?.ok
-                          ? t("settings.acp.testOk", {
-                              agent: [rowResult.agentName, rowResult.agentVersion].filter(Boolean).join(" ") || agentLabelOf(id)
-                            })
-                          : rowResult
-                            ? formatAcpTestError(rowResult)
-                            : t(`settings.acp.desc.${id}`)
+                        : rowResult && !rowResult.ok
+                          ? formatAcpTestError(rowResult)
+                          : t(`settings.acp.desc.${id}`)
                     : info?.cliDetected && info.cliPath
                       ? info.cliPath
                       : t(`settings.acp.desc.${id}`);
@@ -822,12 +821,9 @@ function AcpProviderSection() {
                       ? "text-[#027a48]"
                       : "text-[#6e6e6e]";
               const cardClass = needsAuth
-                ? checked
-                  ? "overflow-hidden rounded-lg border border-[#fedf89] bg-[#fffaeb] transition-colors"
-                  : "overflow-hidden rounded-lg border border-[#fedf89] bg-[#fffaeb] transition-colors"
-                : checked
-                  ? "overflow-hidden rounded-lg border border-accent bg-[#eef2ff] transition-colors"
-                  : "overflow-hidden rounded-lg border border-[#e0e0e0] bg-white transition-colors hover:bg-[#f7f7f7]";
+                ? "overflow-hidden rounded-lg border border-[#fedf89] bg-[#fffaeb] transition-colors"
+                : "overflow-hidden rounded-lg border border-[#e0e0e0] bg-white transition-colors";
+              const rowRestarted = restartedPreset === id;
               return (
                 <div
                   key={id}
@@ -835,13 +831,7 @@ function AcpProviderSection() {
                   className={cardClass}
                 >
                   <div className="flex items-center gap-1 py-2 pl-2.5 pr-1.5">
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={checked}
-                      className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-                      onClick={() => s.selectAgent(id)}
-                    >
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
                       <AgentIcon id={id} size="sm" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[12px] font-medium text-[#2b2b2b]">
@@ -856,7 +846,26 @@ function AcpProviderSection() {
                       <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${toneClass(badge.tone)}`}>
                         {badge.text}
                       </span>
-                    </button>
+                    </div>
+                    {id !== "openrouter" && info?.available ? (
+                      <button
+                        type="button"
+                        aria-label={t(rowRestarted ? "settings.acp.restarted" : "settings.acp.reset")}
+                        title={t(rowRestarted ? "settings.acp.restarted" : "settings.acp.reset")}
+                        data-testid={checked ? "assistant-acp-reset" : `assistant-acp-reset-${id}`}
+                        className="shrink-0 rounded p-1 text-[#9a9a9a] hover:bg-[#f2f2f2] hover:text-[#2b2b2b]"
+                        onClick={() => {
+                          const action = checked ? s.resetAcpSession() : Promise.resolve();
+                          void action.then(() => {
+                            void runTest(id);
+                            setRestartedPreset(id);
+                            setTimeout(() => setRestartedPreset((cur) => (cur === id ? null : cur)), 2000);
+                          });
+                        }}
+                      >
+                        {rowRestarted ? <Check size={12} className="text-[#027a48]" aria-hidden /> : <RotateCcw size={12} aria-hidden />}
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       aria-label={t("settings.acp.removeAgent")}
@@ -1029,28 +1038,6 @@ function AcpProviderSection() {
                 ) : null}
               </div>
             ) : null}
-
-            <div className="flex items-center gap-2 border-t border-[#f0f0f0] pt-2">
-              <button
-                type="button"
-                className={`${buttonClass} inline-flex items-center gap-1.5`}
-                data-testid="assistant-acp-reset"
-                onClick={() => {
-                  void s.resetAcpSession().then(() => {
-                    setRestarted(true);
-                    setTimeout(() => setRestarted(false), 2000);
-                  });
-                }}
-              >
-                <RotateCcw size={12} aria-hidden />
-                <span>{t("settings.acp.reset")}</span>
-              </button>
-              {restarted ? (
-                <span className="text-[11px] text-[#027a48]" role="status">
-                  {t("settings.acp.restarted")}
-                </span>
-              ) : null}
-            </div>
           </>
         ) : null}
       </div>
