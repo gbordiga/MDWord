@@ -444,6 +444,65 @@ function formatSpawnFailure(error: unknown, stderrText: string): string {
   return `${redactKeys(base)}\n${firstLines}`;
 }
 
+async function findClaudeCli(
+  resolved: { command: string; args: readonly string[] },
+  searchDirs: readonly string[]
+): Promise<string | null> {
+  const siblingName = process.platform === "win32" ? "claude.exe" : "claude";
+  const entryDir = resolved.args[0] && path.isAbsolute(resolved.args[0]) ? path.dirname(resolved.args[0]) : null;
+  const siblingFromEntry = entryDir ? await findExecutable(path.join(entryDir, siblingName), searchDirs) : null;
+  const siblingFromCmd = await findExecutable(path.join(path.dirname(resolved.command), siblingName), searchDirs);
+  return siblingFromEntry ?? siblingFromCmd ?? (await findExecutable("claude", searchDirs));
+}
+
+async function checkClaudeLoggedIn(
+  claudeBin: string,
+  searchDirs: readonly string[]
+): Promise<boolean | null> {
+  return new Promise((resolve) => {
+    let stdout = "";
+    let settled = false;
+    const finish = (value: boolean | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    let child: ChildProcess;
+    try {
+      child = spawn(claudeBin, ["auth", "status"], {
+        env: scrubAcpEnv(process.env, searchDirs),
+        stdio: ["ignore", "pipe", "ignore"],
+        windowsHide: true
+      });
+    } catch {
+      finish(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      killTree(child);
+      finish(null);
+    }, 5_000);
+    child.stdout?.on("data", (chunk: Buffer) => {
+      stdout += chunk.toString("utf8");
+      if (stdout.length > 8192) stdout = stdout.slice(0, 8192);
+    });
+    child.once("error", () => finish(null));
+    child.once("close", () => {
+      try {
+        const parsed = JSON.parse(stdout) as { loggedIn?: unknown };
+        if (typeof parsed.loggedIn === "boolean") {
+          finish(parsed.loggedIn);
+          return;
+        }
+      } catch {
+        /* ignore non-JSON output */
+      }
+      finish(null);
+    });
+  });
+}
+
 export async function testAcpAgent(raw: unknown): Promise<AcpTestResult> {
   const req = testSchema.parse(raw);
   const searchDirs = await collectSearchDirs();
@@ -503,12 +562,22 @@ export async function testAcpAgent(raw: unknown): Promise<AcpTestResult> {
     ]);
 
     const agentInfo = (init as { agentInfo?: { name?: string; version?: string } } | null)?.agentInfo;
+    let authRequired: boolean | undefined;
+    if (req.preset === "claude") {
+      const claudeBin = await findClaudeCli(resolved, searchDirs);
+      if (claudeBin) {
+        const loggedIn = await checkClaudeLoggedIn(claudeBin, searchDirs);
+        if (loggedIn === false) authRequired = true;
+        else if (loggedIn === true) authRequired = false;
+      }
+    }
     return {
       ok: true,
       command: resolved.command,
       args: resolved.args,
       ...(agentInfo?.name ? { agentName: agentInfo.name } : {}),
-      ...(agentInfo?.version ? { agentVersion: agentInfo.version } : {})
+      ...(agentInfo?.version ? { agentVersion: agentInfo.version } : {}),
+      ...(authRequired !== undefined ? { authRequired, authMethods: [] } : {})
     };
   } catch (error) {
     const tail = redactKeys(stderr.read()).split(/\r?\n/).slice(-4).join("\n").slice(0, 400);
@@ -676,11 +745,7 @@ async function authenticateAcp(
   // Claude Agent ACP v0.120.x advertises `authMethods: []` in `initialize` and
   // relies on the bundled/system `claude` CLI for OAuth login.
   if (req.preset === "claude") {
-    const siblingName = process.platform === "win32" ? "claude.exe" : "claude";
-    const entryDir = resolved.args[0] && path.isAbsolute(resolved.args[0]) ? path.dirname(resolved.args[0]) : null;
-    const siblingFromEntry = entryDir ? await findExecutable(path.join(entryDir, siblingName), searchDirs) : null;
-    const siblingFromCmd = await findExecutable(path.join(path.dirname(resolved.command), siblingName), searchDirs);
-    const claudeBin = siblingFromEntry ?? siblingFromCmd ?? (await findExecutable("claude", searchDirs));
+    const claudeBin = await findClaudeCli(resolved, searchDirs);
     if (!claudeBin) {
       if (isScratchCwd) void fs.rm(cwd, { recursive: true, force: true }).catch(() => undefined);
       return { ok: false, error: "Claude CLI was not found. Sign in from your terminal with `claude auth login`." };
