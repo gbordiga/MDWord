@@ -22,6 +22,7 @@ export * from "./mystTables";
 export * from "./mystNumbering";
 export * from "./secrets";
 export * from "./shell";
+export * from "./acp";
 export * from "./findText";
 export * from "./omarchyTheme";
 export * from "./omarchyChrome";

@@ -1,3 +1,4 @@
+import type { AcpHostApi } from "./acp";
 import type { ShellHostApi } from "./shell";
 import type { UpdateStatus } from "./updates";
 
@@ -106,6 +107,8 @@ export interface AssistantHostApi {
   };
   /** Desktop only. Absent elsewhere, so the model is never offered `runCommand` (ADR-011). */
   shell?: ShellHostApi;
+  /** Desktop only. Absent elsewhere, so local ACP agents are not offered (ADR-012). */
+  acp?: AcpHostApi;
 }
 
 export interface HostApi {
