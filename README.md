@@ -1,90 +1,115 @@
-# MDWord
+<p align="center">
+  <img src="apps/desktop/resources/icon.svg" alt="MDWord icon" width="72" height="72" />
+</p>
 
-**Write like Word. Save as text — because that is what AI can actually read.**
+<h1 align="center">MDWord</h1>
 
-MDWord is a word processor for **AI-era documents**. The page looks like Word: A4, margins, header, page numbers. The file is plain Markdown. Models, agents, and search index **text**. They do not read `.docx` well — zipped XML, styles, and binary blobs. A `.md` they can open, quote, edit, and cite.
+<p align="center">
+  <strong>Write like Word. Save as Markdown — the format Git and AI can actually read.</strong>
+</p>
 
-That is why the project exists. Not to invent another markup. To give people a real page whose source is already the format AI prefers.
+<p align="center">
+  <a href="https://github.com/gbordiga/MDWord/releases/latest">Download Latest Release</a> ·
+  <a href="docs/file-format.md">File Format</a> ·
+  <a href="docs/ai-assistant.md">AI Assistant</a> ·
+  <a href="docs/architecture.md">Architecture</a>
+</p>
 
-It is not Word, Obsidian, Notion, or LaTeX. The source of truth is [MyST Markdown](https://mystmd.org/spec) plus a small layout block called **`mdoc`**.
-
-```
-You  →  page on screen  →  report.md  →  an LLM, Git, VS Code, twenty years from now
-```
-
-No proprietary binary. No cloud required. If MDWord disappears, the file is still a document — and still readable by a model.
+<p align="center">
+  <img src="docs/images/editor.png" alt="MDWord document view showing A4 page, rulers, callout, comparison table, and equation" width="100%" />
+</p>
 
 ---
 
 ## Why
 
-Intelligence reads text. It does not read Word files.
+A `.docx` is a zip of Office XML. Humans see a page; Git and LLMs see binary noise.
 
-A `.docx` is a zip of Office XML. Humans see a page; a model sees markup, revision junk, and lost structure. Markdown is headings, lists, tables, and meaning — the same document, already tokenized for a machine.
+MDWord gives you a real Word-like page (A4, margins, rulers, running headers, numbering, tables, math, diagrams) while keeping the source of truth as plain [MyST Markdown](https://mystmd.org/spec) plus a small `mdoc` YAML block for layout.
 
-MDWord keeps the **author** in a Word-like UI and the **file** in that text. You write procedures and reports on a page. An assistant can summarize, rewrite, or check the same `.md` without a converter that mangles it.
+```text
+You  →  page on screen  →  report.md  →  Git, VS Code, LLMs, PDF
+```
 
-People who want a real page and people who keep a folder in Git (or in an agent workspace) share **one file**.
+No proprietary binary. No required cloud account. If MDWord disappears, your file is still a readable document.
 
-| You write | AI and Git see |
-| --- | --- |
-| Heading 1, a table, margins, a PDF | Clean MyST — not a dump of `word/document.xml` |
-| You never have to look at markup | Layout lives in `mdoc` YAML; the body stays prose |
+---
+
+## Install
+
+Download the latest desktop installer from [GitHub Releases](https://github.com/gbordiga/MDWord/releases/latest).
+
+### Windows
+
+1. Download **`MDWord-Setup-<version>.exe`** from the latest release.
+2. Run the installer and follow the setup wizard.
+3. Because builds are currently unsigned, Windows SmartScreen may show a warning on first launch — click **More info → Run anyway**.
+
+### Linux
+
+Choose the package for your distribution:
+
+- **Arch / Omarchy (`.pacman`)**
+  ```sh
+  sudo pacman -U ./MDWord-<version>.pacman
+  ```
+  Installs the `mdword` command, desktop entry, Markdown MIME associations, and Omarchy icon/theme integration.
+
+- **Debian / Ubuntu (`.deb`)**
+  ```sh
+  sudo apt install ./MDWord-<version>.deb
+  ```
+
+- **Any distribution (`.AppImage`)**
+  ```sh
+  chmod +x MDWord-<version>.AppImage
+  ./MDWord-<version>.AppImage
+  ```
+
+> **Note:** On Linux, the release workflow builds `.pacman` automatically; `.deb` and `.AppImage` are attached when available on the release page.
+
+### Updates
+
+Desktop builds check GitHub Releases automatically after launch, download updates in the background, and offer to restart (**File → Updates** to check manually). A Linux install managed by a pacman sync repository updates through `pacman` instead.
+
+### CLI
+
+A packaged Linux install supports:
+
+```sh
+mdword --help
+mdword --version
+```
 
 ---
 
 ## Features
 
-**Writing**
-Headings 1–6, bold / italic / underline, lists (including tasks), links, block quotes, callouts, code blocks, page breaks. Ribbon and contextual tabs for tables and images.
+- **Word-like page editing:** Headings 1–6, rich text formatting, lists & tasks, links, block quotes, callouts, code blocks, page breaks, rulers, margins, running headers/footers (`{{title}}`, `{{page}}` / `{{pages}}`), TOC, and heading numbering.
+- **Tables, math & diagrams:** GFM pipe tables with column resize and captions, MyST `{table}` / `{list-table}` / `{csv-table}`, embedded or disk images, KaTeX equations, and Mermaid diagrams.
+- **Document & Source views:** Switch freely over the same file. Unknown MyST directives appear as raw cards and are preserved on save.
+- **Workspace:** Open a folder with tabs, `[[wikilinks]]`, search, backlinks, and recent files.
+- **Print & export:** Print, PDF, and HTML use the same page model as the canvas.
+- **Safe local-first editing:** Detects external disk edits before overwriting, drafts unsaved changes for crash recovery, and works fully offline.
+- **Optional AI assistant:** Side panel powered by your own OpenRouter account (sign in or paste a key). Every edit appears as a diff card; nothing is written until you click **Apply** (one undo step). See [docs/ai-assistant.md](docs/ai-assistant.md).
 
-**The page**
-Paper size and orientation, rulers, margins, type scale, running header and footer (`{{title}}`, `{{page}}` / `{{pages}}`), live table of contents, heading numbering. Layout is stored **in the file**, not in app settings.
-
-**Tables and figures**
-GFM pipe tables with column resize and caption. When you need widths or a label, MDWord writes a MyST `{table}` (and keeps `{list-table}` / `{csv-table}`). Images can live on disk or be embedded in the same `.md`. Mermaid diagrams and KaTeX equation blocks render in the page.
-
-**Workspace**
-Open a folder. Tabs, `[[wikilinks]]`, search, backlinks. Multiple documents without leaving the editor. Desktop reopens recent documents from the File tab.
-
-**Views**
-Document · Source. Same AST. Unknown MyST directives show as a Raw card and are never stripped on save.
-
-**Export**
-Print, PDF, and HTML use the same page model as the canvas.
-
-**Safety**
-Saving never silently overwrites an edit made outside MDWord: if the file changed on disk, it asks first — overwrite, reload from disk, or cancel. Unsaved work is drafted locally and offered for recovery after a crash.
-
-**Updates**
-Desktop builds update themselves from GitHub Releases: MDWord checks after launch, downloads in the background, and offers to restart. A Linux install that comes from a pacman repository updates with the package manager instead. A GitHub `.pacman` installed with `pacman -U` still checks GitHub Releases. Nothing is uploaded; the web build updates when the site is deployed.
-
-**Offline**
-Desktop (Windows / macOS / Linux), local-first web, mobile shells. Files stay on the device unless you export or save them yourself.
-
-**Assistant (optional)**
-A side panel that finds, reads, and edits your Markdown files in plain language. You bring your own OpenRouter account (sign in or paste a key). Every edit appears as a card with the exact change; nothing is written until you press Apply, and one Apply is one undo step. Nothing is sent anywhere until you connect a key. Desktop and web; see [docs/ai-assistant.md](docs/ai-assistant.md).
+<p align="center">
+  <img src="docs/images/source.png" alt="MDWord source view showing mdoc YAML frontmatter, MyST Markdown, and the optional AI assistant panel" width="100%" />
+</p>
 
 ---
 
-## Markdown dialects
+## File format
 
-MDWord does not invent a dialect. It stacks existing ones:
+MDWord stacks existing standards — it does not invent a markup dialect:
 
+```text
+CommonMark → GFM → MyST → mdoc (YAML frontmatter only)
 ```
-CommonMark     body everyone can read
-    └── GFM    tables, task lists, strikethrough
-         └── MyST    figures, callouts, rich tables, math, mermaid, page-break
-              └── mdoc    page size, margins, typography, header/footer  (YAML only)
-```
-
-- **`.md` / `.markdown`** — the document. This is the file you share.
-- **`mdoc:` in frontmatter** — layout of *this* document. Not a new markup. A processor that ignores it still reads the Markdown.
-- **`.mdoc/` in a workspace** — optional templates and workspace config. Not the article itself.
 
 ```markdown
 ---
-title: Audit report
+title: Q4 Architecture Review
 mdoc:
   version: 1
   page: { size: A4, orientation: portrait }
@@ -93,20 +118,23 @@ mdoc:
   header: { left: "{{title}}", right: "{{page}} / {{pages}}" }
 ---
 
-# Findings
+# Executive Summary
 
 :::{note}
-This file is still Markdown if you open it in GitHub.
+This file is still readable Markdown on GitHub, VS Code, or any LLM.
 :::
 ```
 
-Details: [file format](docs/file-format.md) · [mdoc schema](docs/mdoc-schema.md)
+Details: [docs/file-format.md](docs/file-format.md) · [docs/mdoc-schema.md](docs/mdoc-schema.md)
 
 ---
 
 ## Keyboard shortcuts
 
-F1 or Ctrl+? opens this list in the app. On a Mac, use Cmd instead of Ctrl.
+Press F1 or Ctrl+? in the app (use Cmd instead of Ctrl on macOS).
+
+<details>
+<summary>Show all shortcuts</summary>
 
 | Action | Shortcut |
 | --- | --- |
@@ -148,43 +176,41 @@ F1 or Ctrl+? opens this list in the app. On a Mac, use Cmd instead of Ctrl.
 | Keyboard shortcuts | F1 |
 | Keyboard shortcuts | Ctrl+? |
 
+</details>
+
 ---
 
-## Run it
+## Run from source
 
+Requires **Node 26+** and **pnpm 10**.
 
 ```sh
 pnpm install
-pnpm dev           # web  →  http://localhost:3000
-pnpm dev:desktop   # Electron
+pnpm dev           # web → http://localhost:3000
+pnpm dev:desktop   # Electron desktop app
 ```
 
-A packaged Linux install also answers the launcher:
+Common checks and builds:
 
 ```sh
-mdword --help
-mdword --version
+pnpm test          # unit tests
+pnpm typecheck     # TypeScript check
+pnpm build:web     # static web build
+pnpm dist          # local desktop installers
 ```
-
-```sh
-pnpm test
-pnpm build:web
-pnpm dist          # desktop installers
-```
-
-Node 26+, pnpm. License [MIT](LICENSE). Third-party code copied into the tree is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
 
 ---
 
-## Repo
+## Repo layout
 
-| | |
+| Path | Description |
 | --- | --- |
-| `apps/web` | Next.js — web, Electron renderer, Capacitor |
+| `apps/web` | Next.js app (web, Electron renderer, Capacitor) |
 | `apps/desktop` | Electron main process and installers |
 | `apps/mobile` | Android / iOS shells |
-| `packages/*` | parser, serializer, editor, layout, indexer |
-| `docs/` | product, ADRs, format |
-| `AGENTS.md` | instructions for coding agents |
+| `packages/*` | Parser, serializer, editor, layout, indexer |
+| `docs/` | Architecture, format specs, ADRs, releasing |
 
-If a feature cannot live in a structured text file, it does not belong in MDWord.
+## License & links
+
+MIT ([LICENSE](LICENSE)) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [AGENTS.md](AGENTS.md)
