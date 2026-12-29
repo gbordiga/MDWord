@@ -300,11 +300,13 @@ export function ChangeBars({
       const scrollBox = scroller.getBoundingClientRect();
       const scrollbar = Math.max(0, scroller.offsetWidth - scroller.clientWidth);
       const next: PlacedMark[] = [];
+      const top = Math.max(0, scrollBox.top - rootBox.top);
+      const left = Math.max(0, scrollBox.left - rootBox.left);
       setClip({
-        top: scrollBox.top - rootBox.top,
-        left: scrollBox.left - rootBox.left,
-        width: scroller.clientWidth,
-        height: scroller.clientHeight
+        top,
+        left,
+        width: Math.max(0, Math.min(scroller.clientWidth, rootBox.width - left)),
+        height: Math.max(0, Math.min(scroller.clientHeight, rootBox.height - top))
       });
 
       for (const hunk of hunks) {

@@ -87,6 +87,7 @@ export function WorkspaceSplit({
           defaultSize={showLeft || showRight ? "60%" : "100%"}
           minSize="30%"
           className="min-h-0 min-w-0"
+          style={{ overflow: "hidden" }}
         >
           {children}
         </Panel>
