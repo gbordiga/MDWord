@@ -490,10 +490,14 @@ async function checkClaudeLoggedIn(
     child.once("error", () => finish(null));
     child.once("close", () => {
       try {
-        const parsed = JSON.parse(stdout) as { loggedIn?: unknown };
-        if (typeof parsed.loggedIn === "boolean") {
-          finish(parsed.loggedIn);
-          return;
+        const start = stdout.indexOf("{");
+        const end = stdout.lastIndexOf("}");
+        if (start !== -1 && end > start) {
+          const parsed = JSON.parse(stdout.slice(start, end + 1)) as { loggedIn?: unknown };
+          if (typeof parsed.loggedIn === "boolean") {
+            finish(parsed.loggedIn);
+            return;
+          }
         }
       } catch {
         /* ignore non-JSON output */
@@ -912,6 +916,19 @@ async function createSession(
   const searchDirs = await collectSearchDirs();
   const resolved = await resolveCommandForPreset(preset, searchDirs);
   if (!resolved) throw new Error("agent-unavailable");
+
+  // Claude Agent ACP v0.120.x allows `session/new` to succeed while logged out
+  // and only fails later on `session/prompt`. Check `claude auth status` upfront
+  // so `prepareSession` agrees with `testAcpAgent` and never clears the Sign-in prompt.
+  if (preset === "claude") {
+    const claudeBin = await findClaudeCli(resolved, searchDirs);
+    if (claudeBin) {
+      const loggedIn = await checkClaudeLoggedIn(claudeBin, searchDirs);
+      if (loggedIn === false) {
+        throw new AcpAuthRequiredError("Authentication required", []);
+      }
+    }
+  }
 
   const isScratchCwd = workspaceRoot == null;
   const cwd = isScratchCwd
