@@ -1067,7 +1067,9 @@ function registerIpc(): void {
     // quitAndInstall can replace the app instead of opening the unsaved dialog.
     closeConfirmed = true;
     closeRequested = false;
-    installUpdate();
+    installUpdate(() => {
+      closeConfirmed = false;
+    });
   });
 
   ipcMain.handle("app.exportDiagnostics", async () => {

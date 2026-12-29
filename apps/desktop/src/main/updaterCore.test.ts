@@ -6,8 +6,10 @@ import {
   pacmanOwnerName,
   pacmanOwnsFile,
   pacmanPackageIsNative,
+  pacmanPkexecArgs,
   pacmanRepoOwnsInstall,
-  settleUpdateCheck
+  settleUpdateCheck,
+  validPacmanInstallerPath
 } from "./updaterCore";
 
 describe("linuxPackageKind", () => {
@@ -155,5 +157,25 @@ describe("linuxMetadataListsPacman", () => {
         "0.8.3"
       )
     ).toBe(false);
+  });
+});
+
+describe("pacman async installer helpers", () => {
+  it("accepts only absolute .pacman paths without null bytes", () => {
+    expect(validPacmanInstallerPath("/home/alice/.cache/mdword-updater/pending/MDWord-0.9.1.pacman")).toBe(true);
+    expect(validPacmanInstallerPath("MDWord-0.9.1.pacman")).toBe(false);
+    expect(validPacmanInstallerPath("/tmp/MDWord-0.9.1.deb")).toBe(false);
+    expect(validPacmanInstallerPath("/tmp/bad\0.pacman")).toBe(false);
+    expect(validPacmanInstallerPath(null)).toBe(false);
+  });
+
+  it("builds direct pkexec argv without a shell wrapper", () => {
+    expect(pacmanPkexecArgs("/tmp/MDWord-0.9.1.pacman")).toEqual([
+      "--disable-internal-agent",
+      "/usr/bin/pacman",
+      "-U",
+      "--noconfirm",
+      "/tmp/MDWord-0.9.1.pacman"
+    ]);
   });
 });
