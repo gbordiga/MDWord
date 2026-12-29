@@ -802,8 +802,8 @@ function AcpProviderSection() {
                       : "text-[#6e6e6e]";
               const cardClass = needsAuth
                 ? checked
-                  ? "overflow-hidden rounded-lg border border-[#f79009] bg-[#fffaeb] transition-colors"
-                  : "overflow-hidden rounded-lg border border-[#fedf89] bg-[#fffaeb] transition-colors hover:border-[#f79009]"
+                  ? "overflow-hidden rounded-lg border border-[#fedf89] bg-[#fffaeb] transition-colors"
+                  : "overflow-hidden rounded-lg border border-[#fedf89] bg-[#fffaeb] transition-colors"
                 : checked
                   ? "overflow-hidden rounded-lg border border-accent bg-[#eef2ff] transition-colors"
                   : "overflow-hidden rounded-lg border border-[#e0e0e0] bg-white transition-colors hover:bg-[#f7f7f7]";
@@ -840,7 +840,7 @@ function AcpProviderSection() {
                       type="button"
                       aria-label={t("settings.acp.removeAgent")}
                       title={t("settings.acp.removeAgent")}
-                      className="shrink-0 rounded p-1 text-[#9a9a9a] hover:bg-white/80 hover:text-[#b42318]"
+                      className="shrink-0 rounded p-1 text-[#9a9a9a] hover:bg-[#f2f2f2] hover:text-[#b42318]"
                       onClick={() => s.removeAgent(id)}
                     >
                       <Trash2 size={12} aria-hidden />
@@ -848,10 +848,10 @@ function AcpProviderSection() {
                   </div>
                   {id !== "openrouter" && needsAuth && acpApi?.authenticate ? (
                     <div
-                      className="space-y-2 border-t border-[#fedf89]/80 bg-white/60 px-2.5 py-2"
+                      className="space-y-2 border-t border-[#fedf89] bg-[#fffaeb] px-2.5 py-2"
                       data-testid="assistant-acp-auth-prompt"
                     >
-                      <p className="text-[10px] leading-snug text-[#7a4b00]">
+                      <p className="text-[10px] leading-snug text-[#5c5c5c]">
                         {t("settings.acp.authActionHint")}
                       </p>
                       <div className="flex flex-wrap items-center gap-1.5">
