@@ -68,7 +68,7 @@ import { isInside } from "./shellCore";
  * `session/request_permission` requests so open buffers and Apply cards win.
  */
 
-const presetSchema = z.enum(["agy", "claude", "codex", "grok", "opencode"]);
+const presetSchema = z.enum(["agy", "claude", "codex", "cursor", "grok", "opencode"]);
 const configValuesSchema = z.record(z.string().max(128), z.union([z.string().max(256), z.boolean()])).optional();
 
 const startSchema = z.object({
@@ -169,7 +169,7 @@ const activeTurns = new Map<string, { sessionKey: string; cancel: () => void }>(
 const pendingPermissions = new Map<string, PendingRequest<AcpPermissionResponse>>();
 const pendingReads = new Map<string, PendingRequest<AcpFsReadResponse>>();
 const pendingWrites = new Map<string, PendingRequest<AcpFsWriteResponse>>();
-let activeAuth: { cancel(): void } | null = null;
+let activeAuth: { cancel(): void; submitCode?(code: string): boolean } | null = null;
 let requestCounter = 0;
 
 function acpRootDir(): string {
@@ -519,8 +519,32 @@ async function runGrokOauthLogin(
   const stderr = createStderrTail(4096);
   let child: ChildProcess | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let flushTimer: ReturnType<typeof setTimeout> | null = null;
   let cancelled = false;
   let openedBrowser = false;
+  const lineBuffers = { stdout: "", stderr: "" };
+
+  const cleanAuthStderr = (raw: string): string =>
+    raw
+      .split(/\r?\n/)
+      .filter((line) => !/https:\/\/[^\s"'<>]+/.test(line) && !/^Open this URL to sign in:/i.test(line.trim()))
+      .join("\n")
+      .trim();
+
+  const tryOpenUrlFromText = (text: string) => {
+    if (openedBrowser) return;
+    const match = /https:\/\/[^\s"'<>]+/.exec(text);
+    if (!match) return;
+    try {
+      const parsed = new URL(match[0]);
+      if (parsed.protocol === "https:") {
+        openedBrowser = true;
+        void shell.openExternal(parsed.toString()).catch(() => undefined);
+      }
+    } catch {
+      /* ignore malformed URLs */
+    }
+  };
 
   try {
     const env = scrubAcpEnv(process.env, searchDirs);
@@ -540,28 +564,42 @@ async function runGrokOauthLogin(
       cancel: () => {
         cancelled = true;
         killTree(spawned);
+      },
+      submitCode: (rawCode: string) => {
+        const cleaned = rawCode.trim();
+        if (!cleaned || !spawned.stdin || spawned.stdin.destroyed || !spawned.stdin.writable) return false;
+        try {
+          spawned.stdin.write(`${cleaned}\n`);
+          return true;
+        } catch {
+          return false;
+        }
       }
     };
 
-    const inspectChunk = (chunk: Buffer) => {
+    const inspectChunk = (stream: "stdout" | "stderr", chunk: Buffer) => {
       const text = chunk.toString("utf8");
       stderr.append(text);
       if (openedBrowser) return;
-      const match = /https:\/\/[^\s"'<>]+/.exec(text);
-      if (!match) return;
-      try {
-        const parsed = new URL(match[0]);
-        if (parsed.protocol === "https:") {
-          openedBrowser = true;
-          void shell.openExternal(parsed.toString()).catch(() => undefined);
-        }
-      } catch {
-        /* ignore malformed URLs */
+      // Buffer until newline so a URL split across chunks is never opened truncated.
+      lineBuffers[stream] += text;
+      const lines = lineBuffers[stream].split(/\r?\n/);
+      lineBuffers[stream] = lines.pop() ?? "";
+      for (const line of lines) {
+        tryOpenUrlFromText(line);
+      }
+      if (!openedBrowser && lineBuffers[stream].includes("https://")) {
+        if (flushTimer) clearTimeout(flushTimer);
+        flushTimer = setTimeout(() => {
+          flushTimer = null;
+          tryOpenUrlFromText(lineBuffers.stdout);
+          tryOpenUrlFromText(lineBuffers.stderr);
+        }, 250);
       }
     };
 
-    spawned.stdout?.on("data", inspectChunk);
-    spawned.stderr?.on("data", inspectChunk);
+    spawned.stdout?.on("data", (chunk: Buffer) => inspectChunk("stdout", chunk));
+    spawned.stderr?.on("data", (chunk: Buffer) => inspectChunk("stderr", chunk));
 
     const exitResult = await new Promise<{ code: number | null; error?: Error }>((resolve) => {
       timer = setTimeout(() => {
@@ -573,9 +611,9 @@ async function runGrokOauthLogin(
     });
 
     if (cancelled) return { ok: false, error: "Sign-in cancelled." };
-    if (exitResult.error) return { ok: false, error: formatSpawnFailure(exitResult.error, stderr.read()) };
+    if (exitResult.error) return { ok: false, error: formatSpawnFailure(exitResult.error, cleanAuthStderr(stderr.read())) };
     if (exitResult.code !== 0) {
-      return { ok: false, error: formatSpawnFailure(new Error(`exit-${exitResult.code}`), stderr.read()) };
+      return { ok: false, error: formatSpawnFailure(new Error(`exit-${exitResult.code}`), cleanAuthStderr(stderr.read())) };
     }
 
     if (req.sessionKey) destroySession(req.sessionKey);
@@ -583,6 +621,7 @@ async function runGrokOauthLogin(
     return { ok: true };
   } finally {
     activeAuth = null;
+    if (flushTimer) clearTimeout(flushTimer);
     if (timer) clearTimeout(timer);
     if (child) killTree(child);
     if (isScratchCwd) void fs.rm(cwd, { recursive: true, force: true }).catch(() => undefined);
@@ -1390,6 +1429,10 @@ export function registerAcpIpc(isProjectRoot: (root: string) => boolean): void {
   ipcMain.handle("assistant.acp.authenticate", (_e, payload: unknown) =>
     authenticateAcp(payload, isProjectRoot)
   );
+  ipcMain.handle("assistant.acp.submitAuthCode", (_e, code: unknown) => {
+    const parsed = z.string().min(1).max(4096).parse(code);
+    return activeAuth?.submitCode ? activeAuth.submitCode(parsed) : false;
+  });
   ipcMain.handle("assistant.acp.cancelAuthenticate", () => {
     activeAuth?.cancel();
   });

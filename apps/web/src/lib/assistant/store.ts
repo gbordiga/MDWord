@@ -291,6 +291,7 @@ export interface AssistantState {
   resetAcpSession: () => Promise<void>;
   prepareAcpSession: () => Promise<void>;
   authenticateAcp: (preset: AcpAgentPreset, methodId: string) => Promise<boolean>;
+  submitAcpAuthCode: (code: string) => Promise<boolean>;
   cancelAcpAuth: () => Promise<void>;
   setAcpConfigOption: (configId: string, value: string | boolean) => Promise<void>;
   setAcpMode: (modeId: string) => Promise<void>;
@@ -966,6 +967,11 @@ export const useAssistant = create<AssistantState>((set, get) => {
       });
       if (!api) return;
       await api.resetSession(sessionKey).catch(() => undefined);
+    },
+    submitAcpAuthCode: async (code) => {
+      const api = assistantHost()?.acp;
+      if (!api?.submitAuthCode || !code.trim()) return false;
+      return api.submitAuthCode(code.trim()).catch(() => false);
     },
     cancelAcpAuth: async () => {
       const api = assistantHost()?.acp;

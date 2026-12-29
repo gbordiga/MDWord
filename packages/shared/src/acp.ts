@@ -2,13 +2,13 @@
 
 export type AssistantProvider = "openrouter" | "acp";
 
-export type AcpAgentPreset = "agy" | "claude" | "codex" | "grok" | "opencode";
+export type AcpAgentPreset = "agy" | "claude" | "codex" | "cursor" | "grok" | "opencode";
 
 export type AgentId = AcpAgentPreset | "openrouter";
 
-export const ACP_PRESETS: readonly AcpAgentPreset[] = ["agy", "claude", "codex", "grok", "opencode"];
+export const ACP_PRESETS: readonly AcpAgentPreset[] = ["agy", "claude", "codex", "cursor", "grok", "opencode"];
 
-export const ALL_AGENT_IDS: readonly AgentId[] = ["agy", "claude", "codex", "grok", "opencode", "openrouter"];
+export const ALL_AGENT_IDS: readonly AgentId[] = ["agy", "claude", "codex", "cursor", "grok", "opencode", "openrouter"];
 
 export const ACP_MAX_PROMPT_CHARS = 100_000;
 export const ACP_MAX_FILE_BYTES = 2 * 1024 * 1024;
@@ -67,6 +67,15 @@ export const ACP_PRESET_SPECS: readonly AcpPresetSpec[] = [
     npxPackage: "@agentclientprotocol/codex-acp",
     npxArgs: [],
     installHint: "npm install -g @agentclientprotocol/codex-acp"
+  },
+  {
+    preset: "cursor",
+    label: "Cursor",
+    registryId: "cursor",
+    binary: "cursor-agent",
+    binaryArgs: ["acp"],
+    cliBinary: "cursor-agent",
+    npxArgs: []
   },
   {
     preset: "grok",
@@ -356,6 +365,7 @@ export interface AcpHostApi {
   listAgents(): Promise<AcpAgentInfo[]>;
   testAgent?(request: AcpTestRequest): Promise<AcpTestResult>;
   authenticate?(request: AcpAuthenticateRequest): Promise<AcpAuthenticateResult>;
+  submitAuthCode?(code: string): Promise<boolean>;
   cancelAuthenticate?(): Promise<void>;
   installAdapter?(preset: AcpAgentPreset): Promise<AcpInstallResult | AcpInstallError>;
   uninstallAdapter?(preset: AcpAgentPreset): Promise<{ ok: boolean; error?: string }>;

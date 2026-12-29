@@ -59,6 +59,7 @@ const ACP_ENV_ALLOW = new Set([
   "OPENAI_API_KEY",
   "OPENAI_BASE_URL",
   "CODEX_API_KEY",
+  "CURSOR_API_KEY",
   "XAI_API_KEY"
 ]);
 

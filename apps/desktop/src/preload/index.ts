@@ -127,6 +127,7 @@ const api = {
       listAgents: () => ipcRenderer.invoke("assistant.acp.listAgents"),
       testAgent: (request: unknown) => ipcRenderer.invoke("assistant.acp.testAgent", request),
       authenticate: (request: unknown) => ipcRenderer.invoke("assistant.acp.authenticate", request),
+      submitAuthCode: (code: string) => ipcRenderer.invoke("assistant.acp.submitAuthCode", code),
       cancelAuthenticate: () => ipcRenderer.invoke("assistant.acp.cancelAuthenticate"),
       installAdapter: (preset: string) => ipcRenderer.invoke("assistant.acp.installAdapter", preset),
       uninstallAdapter: (preset: string) => ipcRenderer.invoke("assistant.acp.uninstallAdapter", preset),
