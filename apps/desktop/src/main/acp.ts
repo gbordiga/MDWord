@@ -50,7 +50,6 @@ import {
   normalizeAcpWorkspacePath,
   pickScratchAutoAllowOption,
   resolveAcpPresetCommand,
-  resolveAcpSpawn,
   sanitizeAcpPermissionLabel,
   sanitizeAcpScratchText,
   scrubAcpEnv
@@ -279,13 +278,25 @@ async function resolveCommandForPreset(
   if (managed) {
     // Cursor's ACP server rejects untrusted folders unless `--trust` is passed
     // (managed registry installs store `args: ["acp"]`). Never pass `--force`/`--yolo`.
-    const args =
+    const baseArgs =
       preset === "cursor" && !managed.args.includes("--trust")
         ? ["--trust", ...managed.args]
         : managed.args;
+    if (managed.runtime === "node") {
+      const nodePath = await findExecutable("node", searchDirs);
+      if (nodePath) {
+        return {
+          command: nodePath,
+          args: [managed.command, ...baseArgs],
+          viaNpx: false,
+          installedByMdword: true,
+          installedVersion: managed.version
+        };
+      }
+    }
     return {
       command: managed.command,
-      args,
+      args: baseArgs,
       viaNpx: false,
       installedByMdword: true,
       installedVersion: managed.version
@@ -448,14 +459,12 @@ export async function testAcpAgent(raw: unknown): Promise<AcpTestResult> {
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   try {
-    const spawnSpec = resolveAcpSpawn(resolved.command, resolved.args, process.platform, process.env);
-    child = spawn(spawnSpec.command, spawnSpec.args, {
+    child = spawn(resolved.command, resolved.args, {
       cwd,
       env: scrubAcpEnv(process.env, searchDirs),
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
-      detached: process.platform !== "win32",
-      ...(spawnSpec.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {})
+      detached: process.platform !== "win32"
     });
     const spawned = child;
     spawned.stderr?.on("data", (chunk: Buffer) => stderr.append(chunk));
@@ -565,14 +574,12 @@ async function runCliOauthLogin(
     // it reliably without launching duplicate tabs.
     if (process.platform !== "win32") env.BROWSER = "/bin/true";
 
-    const spawnSpec = resolveAcpSpawn(command, args, process.platform, env);
-    child = spawn(spawnSpec.command, spawnSpec.args, {
+    child = spawn(command, args, {
       cwd,
       env,
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
-      detached: process.platform !== "win32",
-      ...(spawnSpec.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {})
+      detached: process.platform !== "win32"
     });
     const spawned = child;
     activeAuth = {
@@ -687,14 +694,12 @@ async function authenticateAcp(
   let cancelled = false;
 
   try {
-    const spawnSpec = resolveAcpSpawn(resolved.command, resolved.args, process.platform, process.env);
-    child = spawn(spawnSpec.command, spawnSpec.args, {
+    child = spawn(resolved.command, resolved.args, {
       cwd,
       env: scrubAcpEnv(process.env, searchDirs),
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
-      detached: process.platform !== "win32",
-      ...(spawnSpec.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {})
+      detached: process.platform !== "win32"
     });
     const spawned = child;
     activeAuth = {
@@ -849,14 +854,12 @@ async function createSession(
   const fingerprint = JSON.stringify([preset, resolved.command, resolved.args, workspaceRoot ?? ""]);
   const stderr = createStderrTail();
 
-  const spawnSpec = resolveAcpSpawn(resolved.command, resolved.args, process.platform, process.env);
-  const child = spawn(spawnSpec.command, spawnSpec.args, {
+  const child = spawn(resolved.command, resolved.args, {
     cwd,
     env: scrubAcpEnv(process.env, searchDirs),
     stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true,
-    detached: process.platform !== "win32",
-    ...(spawnSpec.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {})
+    detached: process.platform !== "win32"
   });
 
   // Always drain stderr so verbose agents cannot deadlock on a full pipe.

@@ -19,43 +19,32 @@ import { isInside } from "./shellCore";
 
 /** Pure ACP helpers and SDK client factory (ADR-012). No Electron, no disk I/O. */
 
-export interface AcpSpawnSpec {
-  command: string;
-  args: string[];
-  windowsVerbatimArguments?: boolean;
-}
-
-function quoteCmdArg(arg: string): string {
-  if (!arg) return '""';
-  const escaped = arg.replace(/"/g, '""');
-  return /[\s&|<>^()"]/.test(arg) ? `"${escaped}"` : escaped;
-}
-
 /**
- * Wrap `.cmd`/`.bat` shims on Windows via `cmd.exe /d /s /c` so Node 20.12+/22+/26+
- * does not fail with `EINVAL` (CVE-2024-27980) and without enabling `shell: true`.
+ * Resolve a safe relative JS entrypoint from a package.json `bin` field so
+ * managed npm adapters can be launched directly via `node <script>` without
+ * invoking `cmd.exe` or `.cmd` shims on Windows.
  */
-export function resolveAcpSpawn(
-  command: string,
-  args: readonly string[],
-  platform: NodeJS.Platform = process.platform,
-  env: Record<string, string | undefined> = process.env
-): AcpSpawnSpec {
-  if (platform === "win32" && /\.(cmd|bat)$/i.test(command)) {
-    for (const value of [command, ...args]) {
-      if (/[\0\r\n]/.test(value)) {
-        throw new Error("Invalid control character in command arguments.");
-      }
+export function parsePackageBinEntry(
+  pkgJson: unknown,
+  binName: string
+): string | null {
+  if (!pkgJson || typeof pkgJson !== "object" || Array.isArray(pkgJson)) return null;
+  const bin = (pkgJson as { bin?: unknown }).bin;
+  let rel: string | null = null;
+  if (typeof bin === "string") {
+    rel = bin;
+  } else if (bin && typeof bin === "object" && !Array.isArray(bin)) {
+    const map = bin as Record<string, unknown>;
+    if (typeof map[binName] === "string") rel = map[binName];
+    else {
+      const first = Object.values(map).find((v): v is string => typeof v === "string");
+      rel = first ?? null;
     }
-    const comspec = env.ComSpec || env.COMSPEC || "cmd.exe";
-    const line = [quoteCmdArg(command), ...args.map(quoteCmdArg)].join(" ");
-    return {
-      command: comspec,
-      args: ["/d", "/s", "/c", `"${line}"`],
-      windowsVerbatimArguments: true
-    };
   }
-  return { command, args: [...args] };
+  if (!rel || rel.includes("\0")) return null;
+  const cleaned = rel.replace(/\\/g, "/").replace(/^\.\//, "").trim();
+  if (!cleaned || cleaned.startsWith("/") || cleaned.split("/").includes("..")) return null;
+  return /\.(cjs|mjs|js)$/i.test(cleaned) ? cleaned : null;
 }
 
 const ACP_ENV_ALLOW = new Set([

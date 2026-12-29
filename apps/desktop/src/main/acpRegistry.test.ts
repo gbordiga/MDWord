@@ -1,39 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { resolveAcpSpawn } from "./acpCore";
-import { nodeArchiveSuffix, parseNodeSha256Sums, portableNodeBinDir } from "./acpRegistry";
+import { parsePackageBinEntry } from "./acpCore";
+import { nodeArchiveSuffix, parseNodeSha256Sums, portableNodeBinDir, portableNpmCliPath } from "./acpRegistry";
 
-describe("resolveAcpSpawn", () => {
-  it("passes executables straight through on POSIX and Windows", () => {
-    expect(resolveAcpSpawn("/usr/bin/codex", ["acp"], "linux")).toEqual({
-      command: "/usr/bin/codex",
-      args: ["acp"]
-    });
-    expect(resolveAcpSpawn("C:\\Program Files\\node\\node.exe", ["index.js"], "win32")).toEqual({
-      command: "C:\\Program Files\\node\\node.exe",
-      args: ["index.js"]
-    });
+describe("parsePackageBinEntry", () => {
+  it("resolves string and map bin entries safely", () => {
+    expect(parsePackageBinEntry({ bin: "./dist/index.js" }, "codex-acp")).toBe("dist/index.js");
+    expect(parsePackageBinEntry({ bin: { "codex-acp": "dist/index.js" } }, "codex-acp")).toBe("dist/index.js");
+    expect(parsePackageBinEntry({ bin: { other: "bin/cli.mjs" } }, "codex-acp")).toBe("bin/cli.mjs");
   });
 
-  it("wraps .cmd shims via cmd.exe /d /s /c on Windows without shell: true", () => {
-    const spec = resolveAcpSpawn(
-      "C:\\Users\\Jane Doe\\AppData\\Roaming\\MDWord\\acp\\_runtime\\npm.cmd",
-      ["install", "--prefix", "C:\\Users\\Jane Doe\\acp\\codex"],
-      "win32",
-      { ComSpec: "C:\\Windows\\System32\\cmd.exe" }
-    );
-    expect(spec.command).toBe("C:\\Windows\\System32\\cmd.exe");
-    expect(spec.windowsVerbatimArguments).toBe(true);
-    expect(spec.args[0]).toBe("/d");
-    expect(spec.args[1]).toBe("/s");
-    expect(spec.args[2]).toBe("/c");
-    expect(spec.args[3]).toContain('"C:\\Users\\Jane Doe\\AppData\\Roaming\\MDWord\\acp\\_runtime\\npm.cmd"');
-    expect(spec.args[3]).toContain('"C:\\Users\\Jane Doe\\acp\\codex"');
-  });
-
-  it("rejects control characters in Windows .cmd arguments", () => {
-    expect(() => resolveAcpSpawn("C:\\npm.cmd", ["ok\nrm -rf /"], "win32")).toThrow(/control character/i);
-    expect(() => resolveAcpSpawn("C:\\npm.cmd\0.exe", [], "win32")).not.toThrow();
-    expect(() => resolveAcpSpawn("C:\\npm\0.cmd", [], "win32")).toThrow(/control character/i);
+  it("rejects traversal, absolute, non-js, and null-byte bin entries", () => {
+    expect(parsePackageBinEntry({ bin: "../escape.js" }, "codex-acp")).toBeNull();
+    expect(parsePackageBinEntry({ bin: "/abs/index.js" }, "codex-acp")).toBeNull();
+    expect(parsePackageBinEntry({ bin: "bin/run.sh" }, "codex-acp")).toBeNull();
+    expect(parsePackageBinEntry({ bin: "dist/index.js\0.png" }, "codex-acp")).toBeNull();
+    expect(parsePackageBinEntry({}, "codex-acp")).toBeNull();
   });
 });
 
@@ -64,8 +45,10 @@ describe("portable Node runtime helpers", () => {
     expect(parseNodeSha256Sums("not-a-hash  node-v22.24.0-win-x64.zip", "win-x64.zip")).toBeNull();
   });
 
-  it("places Windows runtime binaries at the runtime root and POSIX binaries under bin/", () => {
+  it("places Windows runtime binaries and npm-cli.js at the expected paths", () => {
     expect(portableNodeBinDir("/data/acp", "win32")).toBe("/data/acp/_runtime");
     expect(portableNodeBinDir("/data/acp", "linux")).toBe("/data/acp/_runtime/bin");
+    expect(portableNpmCliPath("/data/acp", "win32")).toBe("/data/acp/_runtime/node_modules/npm/bin/npm-cli.js");
+    expect(portableNpmCliPath("/data/acp", "linux")).toBe("/data/acp/_runtime/lib/node_modules/npm/bin/npm-cli.js");
   });
 });

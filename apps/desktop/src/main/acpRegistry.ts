@@ -12,7 +12,7 @@ import {
   type AcpInstallResult
 } from "@mdword/shared";
 import { isInside } from "./shellCore";
-import { resolveAcpSpawn } from "./acpCore";
+import { parsePackageBinEntry } from "./acpCore";
 
 const NODE_DIST_BASE_URL = "https://nodejs.org/dist/latest-v22.x";
 const NODE_ARCHIVE_NAME_RE =
@@ -68,23 +68,38 @@ export function portableNodeBinDir(
   return platform === "win32" ? dir : path.join(dir, "bin");
 }
 
+export function portableNpmCliPath(
+  acpRootDir: string,
+  platform: NodeJS.Platform = process.platform
+): string {
+  const dir = portableNodeRuntimeDir(acpRootDir);
+  return platform === "win32"
+    ? path.join(dir, "node_modules", "npm", "bin", "npm-cli.js")
+    : path.join(dir, "lib", "node_modules", "npm", "bin", "npm-cli.js");
+}
+
 export async function readPortableNodeRuntime(
   acpRootDir: string
-): Promise<{ binDir: string; nodePath: string; npmPath: string } | null> {
+): Promise<{ binDir: string; nodePath: string; npmPath: string; npmCliPath: string } | null> {
   const binDir = portableNodeBinDir(acpRootDir);
   const nodePath = path.join(binDir, process.platform === "win32" ? "node.exe" : "node");
   const npmPath = path.join(binDir, process.platform === "win32" ? "npm.cmd" : "npm");
-  if ((await isExecutableFile(nodePath)) && (await isExecutableFile(npmPath))) {
-    return { binDir, nodePath, npmPath };
+  const npmCliPath = portableNpmCliPath(acpRootDir);
+  if (
+    (await isExecutableFile(nodePath)) &&
+    (await isExecutableFile(npmPath)) &&
+    (await isExecutableFile(npmCliPath))
+  ) {
+    return { binDir, nodePath, npmPath, npmCliPath };
   }
   return null;
 }
 
-let inFlightRuntime: Promise<{ binDir: string; nodePath: string; npmPath: string }> | null = null;
+let inFlightRuntime: Promise<{ binDir: string; nodePath: string; npmPath: string; npmCliPath: string }> | null = null;
 
 async function ensurePortableNodeRuntime(
   acpRootDir: string
-): Promise<{ binDir: string; nodePath: string; npmPath: string }> {
+): Promise<{ binDir: string; nodePath: string; npmPath: string; npmCliPath: string }> {
   const existing = await readPortableNodeRuntime(acpRootDir);
   if (existing) return existing;
   if (inFlightRuntime) return inFlightRuntime;
@@ -197,6 +212,7 @@ const installMetaSchema = z.object({
   registryId: z.string(),
   version: z.string(),
   method: z.enum(["binary", "package"]),
+  runtime: z.enum(["node"]).optional(),
   command: z.string().min(1),
   args: z.array(z.string()),
   installedAt: z.number()
@@ -264,19 +280,11 @@ async function fetchRegistryAgents(): Promise<RegistryAgent[]> {
 
 function runCommand(command: string, args: string[], cwd: string, env?: NodeJS.ProcessEnv): Promise<void> {
   return new Promise((resolve, reject) => {
-    let spec: ReturnType<typeof resolveAcpSpawn>;
-    try {
-      spec = resolveAcpSpawn(command, args, process.platform, env ?? process.env);
-    } catch (error) {
-      reject(error);
-      return;
-    }
-    const child = spawn(spec.command, spec.args, {
+    const child = spawn(command, args, {
       cwd,
       env: env ?? process.env,
       stdio: ["ignore", "pipe", "pipe"],
-      windowsHide: true,
-      ...(spec.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {})
+      windowsHide: true
     });
     let stderr = "";
     child.stderr?.on("data", (chunk: Buffer) => {
@@ -373,6 +381,43 @@ async function replaceDirAtomically(tmpDir: string, targetDir: string): Promise<
   }
 }
 
+function packageNameFromSpec(pkgSpec: string): string {
+  const trimmed = pkgSpec.trim();
+  if (trimmed.startsWith("@")) {
+    const secondAt = trimmed.indexOf("@", 1);
+    return secondAt === -1 ? trimmed : trimmed.slice(0, secondAt);
+  }
+  const at = trimmed.indexOf("@");
+  return at === -1 ? trimmed : trimmed.slice(0, at);
+}
+
+async function resolvePackageJsEntrypoint(
+  extractDir: string,
+  pkgSpec: string,
+  binName: string
+): Promise<string | null> {
+  const pkgName = packageNameFromSpec(pkgSpec);
+  if (!pkgName || pkgName.includes("..")) return null;
+  const pkgDir = path.resolve(extractDir, "node_modules", pkgName);
+  if (!isInside(path.resolve(extractDir), pkgDir)) return null;
+  try {
+    const raw = await fs.readFile(path.join(pkgDir, "package.json"), "utf8");
+    const rel = parsePackageBinEntry(JSON.parse(raw), binName);
+    if (!rel) return null;
+    const full = path.resolve(pkgDir, rel);
+    if (!isInside(pkgDir, full)) return null;
+    if (!(await isExecutableFile(full))) return null;
+    return path.relative(extractDir, full);
+  } catch {
+    return null;
+  }
+}
+
+async function resolveNpmCliFromSibling(npmPath: string): Promise<string | null> {
+  const candidate = path.join(path.dirname(npmPath), "node_modules", "npm", "bin", "npm-cli.js");
+  return (await isExecutableFile(candidate)) ? candidate : null;
+}
+
 export interface InstallAcpAdapterDeps {
   acpRootDir: string;
   findExecutable(name: string): Promise<string | null>;
@@ -457,13 +502,15 @@ export async function installAcpAdapter(
       return { ok: false, error: `No official package is available for ${platformKey}.` };
     }
 
-    let npmPath = await deps.findExecutable("npm");
+    const npmPath = await deps.findExecutable("npm");
     const pnpmPath = npmPath ? null : await deps.findExecutable("pnpm");
+    let portableRuntime: { binDir: string; nodePath: string; npmPath: string; npmCliPath: string } | null = null;
     if (!npmPath && !pnpmPath) {
-      const runtime = await ensurePortableNodeRuntime(deps.acpRootDir);
-      npmPath = runtime.npmPath;
+      portableRuntime = await ensurePortableNodeRuntime(deps.acpRootDir);
       const sep = process.platform === "win32" ? ";" : ":";
-      envWithPath.PATH = envWithPath.PATH ? `${runtime.binDir}${sep}${envWithPath.PATH}` : runtime.binDir;
+      envWithPath.PATH = envWithPath.PATH
+        ? `${portableRuntime.binDir}${sep}${envWithPath.PATH}`
+        : portableRuntime.binDir;
     }
 
     await fs.writeFile(
@@ -472,31 +519,53 @@ export async function installAcpAdapter(
       "utf8"
     );
 
-    if (npmPath) {
-      await runCommand(
-        npmPath,
-        ["install", "--prefix", extractDir, "--no-audit", "--no-fund", "--save-exact", npxSpec.package],
-        extractDir,
-        envWithPath
-      );
+    const npmInstallArgs = ["install", "--prefix", extractDir, "--no-audit", "--no-fund", "--save-exact", npxSpec.package];
+    if (portableRuntime) {
+      await runCommand(portableRuntime.nodePath, [portableRuntime.npmCliPath, ...npmInstallArgs], extractDir, envWithPath);
+    } else if (npmPath) {
+      if (process.platform === "win32" && /\.(cmd|bat)$/i.test(npmPath)) {
+        const nodeExe = await deps.findExecutable("node");
+        const npmCli = await resolveNpmCliFromSibling(npmPath);
+        if (!nodeExe || !npmCli) {
+          throw new Error("Could not locate node.exe or npm-cli.js next to npm.cmd.");
+        }
+        await runCommand(nodeExe, [npmCli, ...npmInstallArgs], extractDir, envWithPath);
+      } else {
+        await runCommand(npmPath, npmInstallArgs, extractDir, envWithPath);
+      }
     } else if (pnpmPath) {
-      await runCommand(pnpmPath, ["add", "--dir", extractDir, npxSpec.package], extractDir, envWithPath);
+      if (process.platform === "win32" && /\.(cmd|bat)$/i.test(pnpmPath)) {
+        const nodeExe = await deps.findExecutable("node");
+        const fallbackRuntime = nodeExe ? null : await ensurePortableNodeRuntime(deps.acpRootDir);
+        const runner = fallbackRuntime ?? (await readPortableNodeRuntime(deps.acpRootDir));
+        if (runner) {
+          await runCommand(runner.nodePath, [runner.npmCliPath, ...npmInstallArgs], extractDir, envWithPath);
+        } else {
+          throw new Error("pnpm.cmd cannot be launched directly on Windows; please install npm or remove pnpm.cmd from PATH.");
+        }
+      } else {
+        await runCommand(pnpmPath, ["add", "--dir", extractDir, npxSpec.package], extractDir, envWithPath);
+      }
     }
 
     const binName = spec.binary;
-    const binCandidates =
-      process.platform === "win32"
-        ? [`${binName}.cmd`, `${binName}.exe`, binName]
-        : [binName];
-    let foundRel: string | null = null;
-    for (const candidate of binCandidates) {
-      const full = path.join(extractDir, "node_modules", ".bin", candidate);
-      try {
-        await fs.access(full);
-        foundRel = path.join("node_modules", ".bin", candidate);
-        break;
-      } catch {
-        /* try next */
+    const jsEntryRel = await resolvePackageJsEntrypoint(extractDir, npxSpec.package, binName);
+    let foundRel: string | null = jsEntryRel;
+    let runtime: "node" | undefined = jsEntryRel ? "node" : undefined;
+    if (!foundRel) {
+      const binCandidates =
+        process.platform === "win32"
+          ? [`${binName}.cmd`, `${binName}.exe`, binName]
+          : [binName];
+      for (const candidate of binCandidates) {
+        const full = path.join(extractDir, "node_modules", ".bin", candidate);
+        try {
+          await fs.access(full);
+          foundRel = path.join("node_modules", ".bin", candidate);
+          break;
+        } catch {
+          /* try next */
+        }
       }
     }
     if (!foundRel) {
@@ -510,6 +579,7 @@ export async function installAcpAdapter(
       registryId: agent.id,
       version: agent.version,
       method: "package",
+      ...(runtime ? { runtime } : {}),
       command: finalCmd,
       args,
       installedAt: Date.now()
