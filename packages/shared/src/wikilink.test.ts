@@ -46,7 +46,10 @@ describe("wikilinks", () => {
       fc.property(
         fc
           .string({ minLength: 1, maxLength: 24 })
-          .filter((s) => !/[\]|#\n[]/.test(s) && s.trim().length > 0 && !/\\+$/.test(s)),
+          .filter((s) => {
+            const trimmed = s.trim();
+            return !/[\]|#\n[]/.test(s) && trimmed.length > 0 && !/\\+$/.test(trimmed);
+          }),
         (target) => {
           const formatted = formatWikiLink({ target: target.trim(), raw: "" });
           const parsed = parseWikiLinkInner(formatted);
