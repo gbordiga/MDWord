@@ -725,8 +725,8 @@ export const useApp = create<AppState>((set, get) => {
     try {
       const prefs = await host.app.getPreferences();
       set({
-        recentFiles: sanitizeRecentFiles(prefs.recentFiles),
-        recentProjects: sanitizeRecentFiles(prefs.recentProjects)
+        recentFiles: sanitizeRecentFiles(prefs?.recentFiles),
+        recentProjects: sanitizeRecentFiles(prefs?.recentProjects)
       });
     } catch (error) {
       console.error("Could not read recent files", error);

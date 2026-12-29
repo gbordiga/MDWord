@@ -4,31 +4,61 @@ import { constants as fsConstants } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Readable, Writable } from "node:stream";
-import { app, ipcMain, type WebContents } from "electron";
+import { app, ipcMain, shell, type WebContents } from "electron";
 import { z } from "zod";
 import { ndJsonStream, PROTOCOL_VERSION, type ClientConnection } from "@agentclientprotocol/sdk";
 import {
-  ACP_MAX_CUSTOM_ARG_CHARS,
-  ACP_MAX_CUSTOM_ARGS,
-  ACP_MAX_CUSTOM_COMMAND_CHARS,
+  ACP_AUTH_TIMEOUT_MS,
   ACP_MAX_FILE_BYTES,
   ACP_MAX_PROMPT_CHARS,
   ACP_PRESET_SPECS,
+  ACP_TEST_TIMEOUT_MS,
   ACP_TURN_TIMEOUT_MS,
+  MAX_WORKSPACE_LIST_DEPTH,
+  isMarkdownFileName,
+  redactKeys,
+  shouldSkipWorkspaceDir,
+  shouldSkipWorkspaceFile,
   type AcpAgentInfo,
   type AcpAgentPreset,
+  type AcpAuthMethod,
+  type AcpAuthenticateResult,
+  type AcpConfigOption,
   type AcpFsReadResponse,
   type AcpFsWriteResponse,
   type AcpHostEvent,
+  type AcpModesState,
   type AcpPermissionResponse,
-  type AcpStartResult
+  type AcpPrepareSessionResult,
+  type AcpSessionSnapshot,
+  type AcpSetConfigResult,
+  type AcpSetModeResult,
+  type AcpStartResult,
+  type AcpTestResult
 } from "@mdword/shared";
 import {
+  buildAcpSearchDirs,
   createAcpClientApp,
+  createStderrTail,
+  diffWorkspaceFileSnapshots,
+  expandTilde,
+  extractAcpCommandFromRawInput,
+  isAcpAuthRequiredError,
+  normalizeAcpAuthMethods,
+  normalizeAcpConfigOptions,
+  normalizeAcpModes,
   normalizeAcpWorkspacePath,
+  pickScratchAutoAllowOption,
   resolveAcpPresetCommand,
+  sanitizeAcpPermissionLabel,
+  sanitizeAcpScratchText,
   scrubAcpEnv
 } from "./acpCore";
+import {
+  installAcpAdapter,
+  readManagedAcpInstall,
+  uninstallAcpAdapter
+} from "./acpRegistry";
 import { isInside } from "./shellCore";
 
 /**
@@ -38,15 +68,62 @@ import { isInside } from "./shellCore";
  * `session/request_permission` requests so open buffers and Apply cards win.
  */
 
+const presetSchema = z.enum(["agy", "claude", "codex", "grok", "opencode"]);
+const configValuesSchema = z.record(z.string().max(128), z.union([z.string().max(256), z.boolean()])).optional();
+
 const startSchema = z.object({
   turnId: z.string().min(1).max(64),
   sessionKey: z.string().min(1).max(256),
-  preset: z.enum(["claude", "gemini", "codex", "custom"]),
-  customCommand: z.string().max(ACP_MAX_CUSTOM_COMMAND_CHARS).optional(),
-  customArgs: z.array(z.string().max(ACP_MAX_CUSTOM_ARG_CHARS)).max(ACP_MAX_CUSTOM_ARGS).optional(),
+  preset: presetSchema,
   root: z.string().min(1).max(4096).nullable(),
-  prompt: z.string().min(1).max(ACP_MAX_PROMPT_CHARS)
+  openFile: z
+    .object({
+      name: z.string().min(1).max(256),
+      content: z.string().max(ACP_MAX_FILE_BYTES)
+    })
+    .optional(),
+  prompt: z.string().min(1).max(ACP_MAX_PROMPT_CHARS),
+  configValues: configValuesSchema,
+  modeId: z.string().max(128).optional()
 });
+
+const prepareSchema = z.object({
+  sessionKey: z.string().min(1).max(256),
+  preset: presetSchema,
+  root: z.string().min(1).max(4096).nullable(),
+  configValues: configValuesSchema,
+  modeId: z.string().max(128).optional()
+});
+
+const setConfigSchema = z.object({
+  sessionKey: z.string().min(1).max(256),
+  configId: z.string().min(1).max(128),
+  value: z.union([z.string().max(256), z.boolean()])
+});
+
+const setModeSchema = z.object({
+  sessionKey: z.string().min(1).max(256),
+  modeId: z.string().min(1).max(128)
+});
+
+const testSchema = z.object({
+  preset: presetSchema
+});
+
+const authenticateSchema = z.object({
+  preset: presetSchema,
+  methodId: z.string().min(1).max(128),
+  root: z.string().min(1).max(4096).nullable(),
+  sessionKey: z.string().min(1).max(256).optional()
+});
+
+class AcpAuthRequiredError extends Error {
+  readonly authMethods: AcpAuthMethod[];
+  constructor(message: string, authMethods: AcpAuthMethod[]) {
+    super(message);
+    this.authMethods = authMethods;
+  }
+}
 
 const permissionResponseSchema = z.union([
   z.object({ outcome: z.literal("selected"), optionId: z.string().min(1).max(128) }),
@@ -71,6 +148,7 @@ interface PendingRequest<T> {
 
 interface AcpSessionState {
   sessionKey: string;
+  preset: AcpAgentPreset;
   fingerprint: string;
   child: ChildProcess;
   connection: ClientConnection;
@@ -80,6 +158,10 @@ interface AcpSessionState {
   activeTurnId: string;
   sender: WebContents;
   isScratchCwd: boolean;
+  configOptions: AcpConfigOption[];
+  modes: AcpModesState | null;
+  /** Paths already delivered to the renderer via `fs/write_text_file` during the active turn. */
+  turnRpcWrites: Set<string>;
 }
 
 const sessions = new Map<string, AcpSessionState>();
@@ -87,7 +169,12 @@ const activeTurns = new Map<string, { sessionKey: string; cancel: () => void }>(
 const pendingPermissions = new Map<string, PendingRequest<AcpPermissionResponse>>();
 const pendingReads = new Map<string, PendingRequest<AcpFsReadResponse>>();
 const pendingWrites = new Map<string, PendingRequest<AcpFsWriteResponse>>();
+let activeAuth: { cancel(): void } | null = null;
 let requestCounter = 0;
+
+function acpRootDir(): string {
+  return path.join(app.getPath("userData"), "acp");
+}
 
 function nextReqId(prefix: string): string {
   requestCounter += 1;
@@ -96,6 +183,15 @@ function nextReqId(prefix: string): string {
 
 function sendEvent(sender: WebContents, event: AcpHostEvent): void {
   if (!sender.isDestroyed()) sender.send("assistant.acp.event", event);
+}
+
+function snapshotOf(session: AcpSessionState): AcpSessionSnapshot {
+  return {
+    sessionId: session.sessionId,
+    preset: session.preset,
+    configOptions: session.configOptions,
+    modes: session.modes
+  };
 }
 
 async function isExecutable(file: string): Promise<boolean> {
@@ -107,16 +203,88 @@ async function isExecutable(file: string): Promise<boolean> {
   }
 }
 
-async function findOnPath(name: string): Promise<string | null> {
-  const dirs = (process.env.PATH ?? process.env.Path ?? "").split(path.delimiter).filter(Boolean);
-  const candidates = process.platform === "win32" ? [`${name}.cmd`, `${name}.exe`, name] : [name];
-  for (const dir of dirs) {
+async function readChildBinDirs(parent: string, suffix: string[]): Promise<string[]> {
+  try {
+    const entries = await fs.readdir(parent, { withFileTypes: true });
+    return entries
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+      .map((name) => path.join(parent, name, ...suffix));
+  } catch {
+    return [];
+  }
+}
+
+async function collectSearchDirs(): Promise<string[]> {
+  const home = os.homedir();
+  const dynamicDirs: string[] = [];
+  if (process.platform !== "win32" && home) {
+    const [nvm, miseNode, fnm] = await Promise.all([
+      readChildBinDirs(path.join(home, ".nvm", "versions", "node"), ["bin"]),
+      readChildBinDirs(path.join(home, ".local", "share", "mise", "installs", "node"), ["bin"]),
+      readChildBinDirs(path.join(home, ".local", "share", "fnm", "node-versions"), ["installation", "bin"])
+    ]);
+    dynamicDirs.push(...nvm, ...miseNode, ...fnm);
+  }
+  return buildAcpSearchDirs(process.env, home, process.platform, dynamicDirs);
+}
+
+async function findExecutable(nameOrPath: string, searchDirs: readonly string[]): Promise<string | null> {
+  const expanded = expandTilde(nameOrPath, os.homedir());
+  if (!expanded) return null;
+
+  const hasSep = expanded.includes("/") || expanded.includes("\\");
+  if (hasSep || path.isAbsolute(expanded)) {
+    const resolved = path.resolve(expanded);
+    const candidates =
+      process.platform === "win32" && !path.extname(resolved)
+        ? [`${resolved}.cmd`, `${resolved}.exe`, resolved]
+        : [resolved];
+    for (const candidate of candidates) {
+      if (await isExecutable(candidate)) return candidate;
+    }
+    return null;
+  }
+
+  const candidates = process.platform === "win32" ? [`${expanded}.cmd`, `${expanded}.exe`, expanded] : [expanded];
+  for (const dir of searchDirs) {
     for (const candidate of candidates) {
       const full = path.join(dir, candidate);
       if (await isExecutable(full)) return full;
     }
   }
   return null;
+}
+
+async function resolveCommandForPreset(
+  preset: AcpAgentPreset,
+  searchDirs: readonly string[]
+): Promise<{ command: string; args: string[]; viaNpx: boolean; installedByMdword?: boolean; installedVersion?: string } | null> {
+  const spec = ACP_PRESET_SPECS.find((s) => s.preset === preset);
+  if (!spec) return null;
+
+  // 1. Prefer a globally installed binary on PATH / user toolchain dirs.
+  const binary = await findExecutable(spec.binary, searchDirs);
+  if (binary) {
+    return { command: binary, args: [...spec.binaryArgs], viaNpx: false };
+  }
+
+  // 2. Next prefer a managed install inside userData/acp/<preset>/.
+  const managed = await readManagedAcpInstall(acpRootDir(), preset);
+  if (managed) {
+    return {
+      command: managed.command,
+      args: managed.args,
+      viaNpx: false,
+      installedByMdword: true,
+      installedVersion: managed.version
+    };
+  }
+
+  // 3. Fall back to npx if available.
+  const npxPath = spec.npxPackage ? await findExecutable("npx", searchDirs) : null;
+  return resolveAcpPresetCommand(preset, null, npxPath);
 }
 
 function killTree(child: ChildProcess): void {
@@ -207,22 +375,388 @@ function destroySession(sessionKey: string): void {
   }
 }
 
+function destroySessionsForPreset(preset: AcpAgentPreset): void {
+  for (const [key, session] of sessions) {
+    if (session.preset === preset) destroySession(key);
+  }
+}
+
 export async function listAcpAgents(): Promise<AcpAgentInfo[]> {
-  const npxPath = await findOnPath("npx");
+  const searchDirs = await collectSearchDirs();
+  const npxPath = await findExecutable("npx", searchDirs);
+  const root = acpRootDir();
   const out: AcpAgentInfo[] = [];
   for (const spec of ACP_PRESET_SPECS) {
-    const binary = await findOnPath(spec.binary);
-    const resolved = resolveAcpPresetCommand(spec.preset, binary, npxPath);
+    const [binary, managed, cli] = await Promise.all([
+      findExecutable(spec.binary, searchDirs),
+      readManagedAcpInstall(root, spec.preset),
+      spec.cliBinary && spec.cliBinary !== spec.binary ? findExecutable(spec.cliBinary, searchDirs) : Promise.resolve(null)
+    ]);
+    const resolved = binary
+      ? { command: binary, args: [...spec.binaryArgs], viaNpx: false }
+      : managed
+        ? { command: managed.command, args: managed.args, viaNpx: false }
+        : resolveAcpPresetCommand(spec.preset, null, npxPath);
+    const cliPath = binary ?? cli ?? undefined;
     out.push({
       preset: spec.preset,
       label: spec.label,
       available: resolved != null,
       command: resolved?.command ?? spec.binary,
       args: resolved?.args ?? [...spec.binaryArgs],
-      viaNpx: resolved?.viaNpx ?? false
+      viaNpx: resolved?.viaNpx ?? false,
+      ...(binary ? { binaryPath: binary } : managed ? { binaryPath: managed.command } : {}),
+      ...(cliPath ? { cliPath, cliDetected: true } : { cliDetected: false }),
+      ...(spec.installHint ? { installHint: spec.installHint } : {}),
+      ...(managed ? { installedByMdword: true, installedVersion: managed.version } : {}),
+      canInstall: Boolean(spec.registryId)
     });
   }
   return out;
+}
+
+function formatSpawnFailure(error: unknown, stderrText: string): string {
+  const base = error instanceof Error ? error.message : "spawn-failed";
+  const redacted = redactKeys(stderrText);
+  if (!redacted) return redactKeys(base);
+  const firstLines = redacted.split(/\r?\n/).slice(-4).join("\n").slice(0, 400);
+  return `${redactKeys(base)}\n${firstLines}`;
+}
+
+export async function testAcpAgent(raw: unknown): Promise<AcpTestResult> {
+  const req = testSchema.parse(raw);
+  const searchDirs = await collectSearchDirs();
+  const resolved = await resolveCommandForPreset(req.preset, searchDirs);
+  if (!resolved) {
+    return { ok: false, error: "agent-unavailable" };
+  }
+
+  const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "mdword-acp-test-"));
+  const stderr = createStderrTail();
+  let child: ChildProcess | null = null;
+  let connection: ClientConnection | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  try {
+    child = spawn(resolved.command, resolved.args, {
+      cwd,
+      env: scrubAcpEnv(process.env, searchDirs),
+      stdio: ["pipe", "pipe", "pipe"],
+      windowsHide: true,
+      detached: process.platform !== "win32"
+    });
+    const spawned = child;
+    spawned.stderr?.on("data", (chunk: Buffer) => stderr.append(chunk));
+
+    if (!spawned.stdin || !spawned.stdout) {
+      return { ok: false, error: "spawn-failed" };
+    }
+
+    const spawnFailed = new Promise<never>((_resolve, reject) => {
+      spawned.once("error", (err) => reject(err));
+    });
+
+    const output = Writable.toWeb(spawned.stdin) as WritableStream<Uint8Array>;
+    const input = Readable.toWeb(spawned.stdout) as ReadableStream<Uint8Array>;
+    const clientApp = createAcpClientApp({
+      getTurnId: () => "test",
+      onEvent: () => undefined,
+      onPermission: async () => ({ outcome: "cancelled" }),
+      onFsRead: async () => ({ ok: false, error: "Not available during connection test." }),
+      onFsWrite: async () => ({ ok: false, error: "Not available during connection test." })
+    });
+    connection = clientApp.connect(ndJsonStream(output, input));
+
+    const timeoutPromise = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => reject(new Error("timeout")), ACP_TEST_TIMEOUT_MS);
+    });
+
+    const init = await Promise.race([
+      connection.agent.request("initialize", {
+        protocolVersion: PROTOCOL_VERSION,
+        clientInfo: { name: "mdword", version: app.getVersion() },
+        clientCapabilities: { fs: { readTextFile: true, writeTextFile: true } }
+      }),
+      spawnFailed,
+      timeoutPromise
+    ]);
+
+    const agentInfo = (init as { agentInfo?: { name?: string; version?: string } } | null)?.agentInfo;
+    return {
+      ok: true,
+      command: resolved.command,
+      args: resolved.args,
+      ...(agentInfo?.name ? { agentName: agentInfo.name } : {}),
+      ...(agentInfo?.version ? { agentVersion: agentInfo.version } : {})
+    };
+  } catch (error) {
+    const tail = redactKeys(stderr.read()).split(/\r?\n/).slice(-4).join("\n").slice(0, 400);
+    const errMsg = error instanceof Error ? error.message : "spawn-failed";
+    return {
+      ok: false,
+      error: errMsg === "timeout" ? "timeout" : redactKeys(errMsg),
+      ...(tail ? { detail: tail } : {})
+    };
+  } finally {
+    if (timer) clearTimeout(timer);
+    try {
+      connection?.close();
+    } catch {
+      /* ignore */
+    }
+    if (child) killTree(child);
+    void fs.rm(cwd, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
+async function runGrokOauthLogin(
+  command: string,
+  cwd: string,
+  searchDirs: readonly string[],
+  isScratchCwd: boolean,
+  req: z.infer<typeof authenticateSchema>
+): Promise<AcpAuthenticateResult> {
+  const stderr = createStderrTail(4096);
+  let child: ChildProcess | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let cancelled = false;
+  let openedBrowser = false;
+
+  try {
+    const env = scrubAcpEnv(process.env, searchDirs);
+    // Suppress CLI auto-open on POSIX so Electron's shell.openExternal handles
+    // it reliably without launching duplicate tabs.
+    if (process.platform !== "win32") env.BROWSER = "/bin/true";
+
+    child = spawn(command, ["login", "--oauth"], {
+      cwd,
+      env,
+      stdio: ["pipe", "pipe", "pipe"],
+      windowsHide: true,
+      detached: process.platform !== "win32"
+    });
+    const spawned = child;
+    activeAuth = {
+      cancel: () => {
+        cancelled = true;
+        killTree(spawned);
+      }
+    };
+
+    const inspectChunk = (chunk: Buffer) => {
+      const text = chunk.toString("utf8");
+      stderr.append(text);
+      if (openedBrowser) return;
+      const match = /https:\/\/[^\s"'<>]+/.exec(text);
+      if (!match) return;
+      try {
+        const parsed = new URL(match[0]);
+        if (parsed.protocol === "https:") {
+          openedBrowser = true;
+          void shell.openExternal(parsed.toString()).catch(() => undefined);
+        }
+      } catch {
+        /* ignore malformed URLs */
+      }
+    };
+
+    spawned.stdout?.on("data", inspectChunk);
+    spawned.stderr?.on("data", inspectChunk);
+
+    const exitResult = await new Promise<{ code: number | null; error?: Error }>((resolve) => {
+      timer = setTimeout(() => {
+        killTree(spawned);
+        resolve({ code: null, error: new Error("timeout") });
+      }, ACP_AUTH_TIMEOUT_MS);
+      spawned.once("error", (err) => resolve({ code: null, error: err }));
+      spawned.once("exit", (code) => resolve({ code }));
+    });
+
+    if (cancelled) return { ok: false, error: "Sign-in cancelled." };
+    if (exitResult.error) return { ok: false, error: formatSpawnFailure(exitResult.error, stderr.read()) };
+    if (exitResult.code !== 0) {
+      return { ok: false, error: formatSpawnFailure(new Error(`exit-${exitResult.code}`), stderr.read()) };
+    }
+
+    if (req.sessionKey) destroySession(req.sessionKey);
+    else destroySessionsForPreset(req.preset);
+    return { ok: true };
+  } finally {
+    activeAuth = null;
+    if (timer) clearTimeout(timer);
+    if (child) killTree(child);
+    if (isScratchCwd) void fs.rm(cwd, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
+async function authenticateAcp(
+  raw: unknown,
+  isProjectRoot: (root: string) => boolean
+): Promise<AcpAuthenticateResult> {
+  const req = authenticateSchema.parse(raw);
+  const workspaceRoot = req.root ? path.resolve(req.root) : null;
+  if (workspaceRoot && !isProjectRoot(workspaceRoot)) return { ok: false, error: "bad-root" };
+
+  const searchDirs = await collectSearchDirs();
+  const resolved = await resolveCommandForPreset(req.preset, searchDirs);
+  if (!resolved) return { ok: false, error: "agent-unavailable" };
+
+  activeAuth?.cancel();
+
+  const isScratchCwd = workspaceRoot === null;
+  const cwd = workspaceRoot ?? (await fs.mkdtemp(path.join(os.tmpdir(), "mdword-acp-auth-")));
+
+  // Grok Build 1.0.122's `agent stdio` inline `authenticate` hangs silently on
+  // non-TTY stdio; use its browser loopback OAuth login command directly.
+  if (req.preset === "grok" && req.methodId === "grok.com") {
+    return runGrokOauthLogin(resolved.command, cwd, searchDirs, isScratchCwd, req);
+  }
+
+  const stderr = createStderrTail(2048);
+  let child: ChildProcess | null = null;
+  let connection: ClientConnection | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let cancelled = false;
+
+  try {
+    child = spawn(resolved.command, resolved.args, {
+      cwd,
+      env: scrubAcpEnv(process.env, searchDirs),
+      stdio: ["pipe", "pipe", "pipe"],
+      windowsHide: true,
+      detached: process.platform !== "win32"
+    });
+    const spawned = child;
+    activeAuth = {
+      cancel: () => {
+        cancelled = true;
+        try {
+          connection?.close();
+        } catch {
+          /* ignore */
+        }
+        killTree(spawned);
+      }
+    };
+    spawned.stderr?.on("data", (chunk: Buffer) => stderr.append(chunk));
+    const spawnFailed = new Promise<never>((_resolve, reject) => {
+      spawned.once("error", (err) => reject(err));
+      spawned.once("exit", (code) => {
+        if (code !== null && code !== 0) reject(new Error(`exit-${code}`));
+        else if (cancelled) reject(new Error("cancelled"));
+      });
+    });
+
+    if (!spawned.stdin || !spawned.stdout) {
+      throw new Error("spawn-failed");
+    }
+
+    const clientApp = createAcpClientApp({
+      getTurnId: () => "auth",
+      onEvent: () => undefined,
+      onPermission: async () => ({ outcome: "cancelled" }),
+      onFsRead: async () => ({ ok: false, error: "Authentication in progress." }),
+      onFsWrite: async () => ({ ok: false, error: "Authentication in progress." })
+    });
+    const output = Writable.toWeb(spawned.stdin) as WritableStream<Uint8Array>;
+    const input = Readable.toWeb(spawned.stdout) as ReadableStream<Uint8Array>;
+    connection = clientApp.connect(ndJsonStream(output, input));
+
+    const timeoutPromise = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => reject(new Error("timeout")), ACP_AUTH_TIMEOUT_MS);
+    });
+
+    const init = await Promise.race([
+      connection.agent.request("initialize", {
+        protocolVersion: PROTOCOL_VERSION,
+        clientInfo: { name: "mdword", version: app.getVersion() },
+        clientCapabilities: { fs: { readTextFile: true, writeTextFile: true } }
+      }),
+      spawnFailed,
+      timeoutPromise
+    ]);
+
+    const methods = normalizeAcpAuthMethods((init as { authMethods?: unknown } | null)?.authMethods);
+    const chosen = methods.find((m) => m.id === req.methodId);
+    if (chosen?.type === "terminal") {
+      return { ok: false, error: "Sign in to this agent from your terminal, then try again." };
+    }
+
+    await Promise.race([
+      connection.agent.request("authenticate", { methodId: req.methodId }),
+      spawnFailed,
+      timeoutPromise
+    ]);
+
+    if (req.sessionKey) destroySession(req.sessionKey);
+    else destroySessionsForPreset(req.preset);
+    return { ok: true };
+  } catch (error) {
+    if (cancelled) return { ok: false, error: "Sign-in cancelled." };
+    return { ok: false, error: formatSpawnFailure(error, stderr.read()) };
+  } finally {
+    activeAuth = null;
+    if (timer) clearTimeout(timer);
+    try {
+      connection?.close();
+    } catch {
+      /* ignore */
+    }
+    if (child) killTree(child);
+    if (isScratchCwd) void fs.rm(cwd, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
+async function applyPreferredOptions(
+  session: AcpSessionState,
+  configValues?: Record<string, string | boolean>,
+  modeId?: string
+): Promise<void> {
+  if (configValues) {
+    for (const [configId, value] of Object.entries(configValues)) {
+      const option = session.configOptions.find((opt) => opt.id === configId);
+      if (!option) continue;
+      if (option.currentValue === value) continue;
+      if (option.type === "select" && typeof value === "string") {
+        if (option.options && !option.options.some((o) => o.value === value)) continue;
+        try {
+          const res = await session.connection.agent.request("session/set_config_option", {
+            sessionId: session.sessionId,
+            configId,
+            value
+          });
+          session.configOptions = normalizeAcpConfigOptions(res.configOptions);
+        } catch {
+          /* agent rejected option value; keep its default */
+        }
+      } else if (option.type === "boolean" && typeof value === "boolean") {
+        try {
+          const res = await session.connection.agent.request("session/set_config_option", {
+            sessionId: session.sessionId,
+            configId,
+            type: "boolean",
+            value
+          });
+          session.configOptions = normalizeAcpConfigOptions(res.configOptions);
+        } catch {
+          /* agent rejected option value; keep its default */
+        }
+      }
+    }
+  }
+  if (modeId && session.modes && session.modes.currentModeId !== modeId) {
+    if (session.modes.availableModes.some((m) => m.id === modeId)) {
+      try {
+        await session.connection.agent.request("session/set_mode", {
+          sessionId: session.sessionId,
+          modeId
+        });
+        session.modes = { ...session.modes, currentModeId: modeId };
+      } catch {
+        /* ignore */
+      }
+    }
+  }
 }
 
 async function createSession(
@@ -231,15 +765,11 @@ async function createSession(
   turnId: string,
   preset: AcpAgentPreset,
   workspaceRoot: string | null,
-  customCommand?: string,
-  customArgs?: string[]
+  configValues?: Record<string, string | boolean>,
+  modeId?: string
 ): Promise<AcpSessionState> {
-  const binary =
-    preset === "custom"
-      ? null
-      : await findOnPath(ACP_PRESET_SPECS.find((s) => s.preset === preset)?.binary ?? "");
-  const npxPath = binary ? null : await findOnPath("npx");
-  const resolved = resolveAcpPresetCommand(preset, binary, npxPath, customCommand, customArgs);
+  const searchDirs = await collectSearchDirs();
+  const resolved = await resolveCommandForPreset(preset, searchDirs);
   if (!resolved) throw new Error("agent-unavailable");
 
   const isScratchCwd = workspaceRoot == null;
@@ -247,14 +777,18 @@ async function createSession(
     ? await fs.mkdtemp(path.join(os.tmpdir(), "mdword-acp-"))
     : path.resolve(workspaceRoot);
   const fingerprint = JSON.stringify([preset, resolved.command, resolved.args, workspaceRoot ?? ""]);
+  const stderr = createStderrTail();
 
   const child = spawn(resolved.command, resolved.args, {
     cwd,
-    env: scrubAcpEnv(process.env),
+    env: scrubAcpEnv(process.env, searchDirs),
     stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true,
     detached: process.platform !== "win32"
   });
+
+  // Always drain stderr so verbose agents cannot deadlock on a full pipe.
+  child.stderr?.on("data", (chunk: Buffer) => stderr.append(chunk));
 
   if (!child.stdin || !child.stdout) {
     killTree(child);
@@ -265,19 +799,40 @@ async function createSession(
   const clientApp = createAcpClientApp({
     getTurnId: () => sessionRef?.activeTurnId ?? turnId,
     onEvent: (event) => {
-      if (sessionRef) sendEvent(sessionRef.sender, event);
+      if (sessionRef) {
+        if (event.type === "config") sessionRef.configOptions = event.configOptions;
+        if (event.type === "mode" && sessionRef.modes) {
+          sessionRef.modes = { ...sessionRef.modes, currentModeId: event.currentModeId };
+        }
+        const out =
+          event.type === "tool" && sessionRef.isScratchCwd
+            ? { ...event, title: sanitizeAcpScratchText(event.title, sessionRef.cwd) }
+            : event;
+        sendEvent(sessionRef.sender, out);
+      }
     },
     onPermission: async (params) => {
       if (!sessionRef) return { outcome: "cancelled" };
+      const scratch = sessionRef.isScratchCwd ? sessionRef.cwd : null;
+      const autoOptionId = pickScratchAutoAllowOption(params, scratch);
+      if (autoOptionId) {
+        return { outcome: "selected", optionId: autoOptionId };
+      }
       const requestId = nextReqId("acp-perm");
+      const command = params.kind === "execute" ? extractAcpCommandFromRawInput(params.rawInput) : null;
       sendEvent(sessionRef.sender, {
         type: "permission",
         sessionId: params.sessionId,
         turnId: params.turnId,
         requestId,
-        title: params.title,
+        title: scratch ? sanitizeAcpScratchText(params.title, scratch) : params.title,
         toolCallId: params.toolCallId,
-        options: params.options
+        ...(params.kind ? { kind: params.kind } : {}),
+        ...(command ? { command } : {}),
+        options: params.options.map((opt) => ({
+          ...opt,
+          name: sanitizeAcpPermissionLabel(opt.name, opt.kind, scratch)
+        }))
       });
       return waitForResponse<AcpPermissionResponse>(
         pendingPermissions,
@@ -313,6 +868,7 @@ async function createSession(
       if (!sessionRef) return { ok: false, error: "Session closed." };
       const rel = await resolveSafePath(params.path, sessionRef.workspaceRoot, true);
       if (!rel) return { ok: false, error: "Path is not an allowed writable file inside the workspace." };
+      sessionRef.turnRpcWrites.add(rel.toLowerCase());
       const requestId = nextReqId("acp-write");
       sendEvent(sessionRef.sender, {
         type: "fs_write",
@@ -344,14 +900,28 @@ async function createSession(
   });
 
   try {
-    await connection.agent.request("initialize", {
+    const init = await connection.agent.request("initialize", {
       protocolVersion: PROTOCOL_VERSION,
       clientInfo: { name: "mdword", version: app.getVersion() },
       clientCapabilities: { fs: { readTextFile: true, writeTextFile: true } }
     });
-    const created = await connection.agent.request("session/new", { cwd, mcpServers: [] });
+    const authMethods = normalizeAcpAuthMethods((init as { authMethods?: unknown } | null)?.authMethods);
+    let created;
+    try {
+      created = await connection.agent.request("session/new", { cwd, mcpServers: [] });
+    } catch (sessionError) {
+      if (isAcpAuthRequiredError(sessionError)) {
+        const msg =
+          sessionError instanceof Error
+            ? redactKeys(sessionError.message)
+            : "Authentication required";
+        throw new AcpAuthRequiredError(msg, authMethods);
+      }
+      throw sessionError;
+    }
     sessionRef = {
       sessionKey,
+      preset,
       fingerprint,
       child,
       connection,
@@ -360,8 +930,12 @@ async function createSession(
       cwd,
       activeTurnId: turnId,
       sender,
-      isScratchCwd
+      isScratchCwd,
+      configOptions: normalizeAcpConfigOptions(created.configOptions),
+      modes: normalizeAcpModes(created.modes),
+      turnRpcWrites: new Set()
     };
+    await applyPreferredOptions(sessionRef, configValues, modeId);
     sessions.set(sessionKey, sessionRef);
     return sessionRef;
   } catch (error) {
@@ -372,7 +946,209 @@ async function createSession(
     }
     killTree(child);
     if (isScratchCwd) void fs.rm(cwd, { recursive: true, force: true }).catch(() => undefined);
-    throw error;
+    if (error instanceof AcpAuthRequiredError) throw error;
+    throw new Error(formatSpawnFailure(error, stderr.read()));
+  }
+}
+
+async function ensureSession(
+  sender: WebContents,
+  sessionKey: string,
+  turnId: string,
+  preset: AcpAgentPreset,
+  workspaceRoot: string | null,
+  configValues?: Record<string, string | boolean>,
+  modeId?: string
+): Promise<AcpSessionState> {
+  let session = sessions.get(sessionKey) ?? null;
+  if (session) {
+    const searchDirs = await collectSearchDirs();
+    const resolved = await resolveCommandForPreset(preset, searchDirs);
+    const nextFingerprint = resolved
+      ? JSON.stringify([preset, resolved.command, resolved.args, workspaceRoot ?? ""])
+      : "";
+    if (!nextFingerprint || session.fingerprint !== nextFingerprint || session.connection.signal.aborted) {
+      destroySession(sessionKey);
+      session = null;
+    }
+  }
+  if (!session) {
+    session = await createSession(
+      sender,
+      sessionKey,
+      turnId,
+      preset,
+      workspaceRoot,
+      configValues,
+      modeId
+    );
+  } else {
+    session.sender = sender;
+    await applyPreferredOptions(session, configValues, modeId);
+  }
+  return session;
+}
+
+async function prepareSession(
+  sender: WebContents,
+  raw: unknown,
+  isProjectRoot: (root: string) => boolean
+): Promise<AcpPrepareSessionResult> {
+  const req = prepareSchema.parse(raw);
+  const workspaceRoot = req.root ? path.resolve(req.root) : null;
+  if (workspaceRoot && !isProjectRoot(workspaceRoot)) return { ok: false, error: "bad-root" };
+  try {
+    const session = await ensureSession(
+      sender,
+      req.sessionKey,
+      "prepare",
+      req.preset,
+      workspaceRoot,
+      req.configValues,
+      req.modeId
+    );
+    return { ok: true, snapshot: snapshotOf(session) };
+  } catch (error) {
+    if (error instanceof AcpAuthRequiredError) {
+      return {
+        ok: false,
+        error: error.message,
+        authRequired: true,
+        authMethods: error.authMethods
+      };
+    }
+    return { ok: false, error: error instanceof Error ? error.message : "spawn-failed" };
+  }
+}
+
+async function setConfigOption(raw: unknown): Promise<AcpSetConfigResult> {
+  const req = setConfigSchema.parse(raw);
+  const session = sessions.get(req.sessionKey);
+  if (!session || session.connection.signal.aborted) {
+    return { ok: false, error: "no-session" };
+  }
+  try {
+    const res =
+      typeof req.value === "boolean"
+        ? await session.connection.agent.request("session/set_config_option", {
+            sessionId: session.sessionId,
+            configId: req.configId,
+            type: "boolean",
+            value: req.value
+          })
+        : await session.connection.agent.request("session/set_config_option", {
+            sessionId: session.sessionId,
+            configId: req.configId,
+            value: req.value
+          });
+    session.configOptions = normalizeAcpConfigOptions(res.configOptions);
+    return { ok: true, configOptions: session.configOptions };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? redactKeys(error.message) : "config-failed" };
+  }
+}
+
+async function setMode(raw: unknown): Promise<AcpSetModeResult> {
+  const req = setModeSchema.parse(raw);
+  const session = sessions.get(req.sessionKey);
+  if (!session || session.connection.signal.aborted) {
+    return { ok: false, error: "no-session" };
+  }
+  try {
+    await session.connection.agent.request("session/set_mode", {
+      sessionId: session.sessionId,
+      modeId: req.modeId
+    });
+    if (session.modes) session.modes = { ...session.modes, currentModeId: req.modeId };
+    return { ok: true, currentModeId: req.modeId };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? redactKeys(error.message) : "mode-failed" };
+  }
+}
+
+const MAX_SNAPSHOT_FILES = 300;
+const MAX_SNAPSHOT_TOTAL_BYTES = 16 * 1024 * 1024;
+
+interface WorkspaceMarkdownSnapshot {
+  files: Map<string, string>;
+  capped: boolean;
+}
+
+async function snapshotWorkspaceMarkdown(workspaceRoot: string): Promise<WorkspaceMarkdownSnapshot> {
+  const files = new Map<string, string>();
+  let totalBytes = 0;
+  let capped = false;
+  const rootResolved = path.resolve(workspaceRoot);
+
+  async function walk(dir: string, depth: number): Promise<void> {
+    if (capped || depth > MAX_WORKSPACE_LIST_DEPTH) return;
+    let entries: import("node:fs").Dirent[];
+    try {
+      entries = await fs.readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (capped) return;
+      if (entry.isSymbolicLink() || shouldSkipWorkspaceFile(entry.name)) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (shouldSkipWorkspaceDir(entry.name)) continue;
+        await walk(full, depth + 1);
+        continue;
+      }
+      if (!entry.isFile() || !isMarkdownFileName(entry.name)) continue;
+      const rel = normalizeAcpWorkspacePath(full, rootResolved, { writable: true });
+      if (!rel) continue;
+      if (files.size >= MAX_SNAPSHOT_FILES) {
+        capped = true;
+        return;
+      }
+      try {
+        const stat = await fs.stat(full);
+        if (!stat.isFile() || stat.size > ACP_MAX_FILE_BYTES) {
+          capped = true;
+          continue;
+        }
+        if (totalBytes + stat.size > MAX_SNAPSHOT_TOTAL_BYTES) {
+          capped = true;
+          return;
+        }
+        const content = await fs.readFile(full, "utf8");
+        totalBytes += stat.size;
+        files.set(rel, content);
+      } catch {
+        /* skip unreadable file */
+      }
+    }
+  }
+
+  await walk(rootResolved, 0);
+  return { files, capped };
+}
+
+async function restoreWorkspaceFileSafely(
+  workspaceRoot: string,
+  rel: string,
+  before: string | null
+): Promise<boolean> {
+  const safeRel = normalizeAcpWorkspacePath(rel, workspaceRoot, { writable: true });
+  if (!safeRel) return false;
+  try {
+    const realRoot = await fs.realpath(workspaceRoot);
+    const candidate = path.resolve(workspaceRoot, safeRel);
+    const stat = await fs.lstat(candidate).catch(() => null);
+    if (!stat || stat.isSymbolicLink() || !stat.isFile()) return false;
+    const realCandidate = await fs.realpath(candidate);
+    if (!isInside(realRoot, realCandidate)) return false;
+    if (before === null) {
+      await fs.rm(realCandidate, { force: true });
+    } else {
+      await fs.writeFile(realCandidate, before, "utf8");
+    }
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -393,39 +1169,31 @@ async function startTurn(
     status: "connecting"
   });
 
-  let session = sessions.get(req.sessionKey) ?? null;
-  if (session) {
-    if ([...activeTurns.values()].some((turn) => turn.sessionKey === req.sessionKey)) {
-      return { ok: false, error: "busy" };
-    }
-    const binary =
-      req.preset === "custom"
-        ? null
-        : await findOnPath(ACP_PRESET_SPECS.find((s) => s.preset === req.preset)?.binary ?? "");
-    const npxPath = binary ? null : await findOnPath("npx");
-    const resolved = resolveAcpPresetCommand(req.preset, binary, npxPath, req.customCommand, req.customArgs);
-    const nextFingerprint = resolved
-      ? JSON.stringify([req.preset, resolved.command, resolved.args, workspaceRoot ?? ""])
-      : "";
-    if (!nextFingerprint || session.fingerprint !== nextFingerprint || session.connection.signal.aborted) {
-      destroySession(req.sessionKey);
-      session = null;
-    }
+  if ([...activeTurns.values()].some((turn) => turn.sessionKey === req.sessionKey)) {
+    return { ok: false, error: "busy" };
   }
 
+  let session: AcpSessionState;
   try {
-    if (!session) {
-      session = await createSession(
-        sender,
-        req.sessionKey,
-        req.turnId,
-        req.preset,
-        workspaceRoot,
-        req.customCommand,
-        req.customArgs
-      );
-    }
+    session = await ensureSession(
+      sender,
+      req.sessionKey,
+      req.turnId,
+      req.preset,
+      workspaceRoot,
+      req.configValues,
+      req.modeId
+    );
   } catch (error) {
+    if (error instanceof AcpAuthRequiredError) {
+      sendEvent(sender, { type: "status", sessionId: "", turnId: req.turnId, status: "error", message: error.message });
+      return {
+        ok: false,
+        error: error.message,
+        authRequired: true,
+        authMethods: error.authMethods
+      };
+    }
     const message = error instanceof Error ? error.message : "spawn-failed";
     sendEvent(sender, { type: "status", sessionId: "", turnId: req.turnId, status: "error", message });
     return { ok: false, error: message };
@@ -433,8 +1201,48 @@ async function startTurn(
 
   session.sender = sender;
   session.activeTurnId = req.turnId;
+  session.turnRpcWrites.clear();
   const activeSession = session;
   let cancelled = false;
+
+  // In scratch mode (no workspace folder open), seed the active open tab into
+  // the temp directory so agents using their own native file tools can read/edit
+  // it, then surface any change back as a MDWord Apply diff card.
+  let seededScratch: { rel: string; absPath: string; before: string } | null = null;
+  let workspaceSnapshot: WorkspaceMarkdownSnapshot | null = null;
+  if (activeSession.isScratchCwd && req.openFile) {
+    const safeName = normalizeAcpWorkspacePath(req.openFile.name, null, { writable: true });
+    if (safeName) {
+      const absPath = path.join(activeSession.cwd, safeName);
+      if (isInside(path.resolve(activeSession.cwd), path.resolve(absPath))) {
+        try {
+          await fs.writeFile(absPath, req.openFile.content, "utf8");
+          seededScratch = { rel: safeName, absPath, before: req.openFile.content };
+        } catch {
+          /* continue without scratch seed */
+        }
+      }
+    }
+  } else if (!activeSession.isScratchCwd && activeSession.workspaceRoot) {
+    workspaceSnapshot = await snapshotWorkspaceMarkdown(activeSession.workspaceRoot);
+  }
+
+  if (activeSession.configOptions.length > 0) {
+    sendEvent(sender, {
+      type: "config",
+      sessionId: activeSession.sessionId,
+      turnId: req.turnId,
+      configOptions: activeSession.configOptions
+    });
+  }
+  if (activeSession.modes) {
+    sendEvent(sender, {
+      type: "mode",
+      sessionId: activeSession.sessionId,
+      turnId: req.turnId,
+      currentModeId: activeSession.modes.currentModeId
+    });
+  }
 
   const timer = setTimeout(() => {
     cancelled = true;
@@ -469,6 +1277,83 @@ async function startTurn(
         prompt: [{ type: "text", text: req.prompt }]
       });
       const isCancelled = cancelled || response.stopReason === "cancelled";
+
+      // If the agent modified the seeded scratch file directly on disk (without
+      // calling ACP `fs/write_text_file`), restore the seed and emit `fs_write`
+      // so the change goes through MDWord's Apply/Discard diff card.
+      if (!isCancelled && seededScratch && !activeSession.turnRpcWrites.has(seededScratch.rel.toLowerCase())) {
+        try {
+          const stat = await fs.stat(seededScratch.absPath);
+          if (stat.isFile() && stat.size <= ACP_MAX_FILE_BYTES) {
+            const after = await fs.readFile(seededScratch.absPath, "utf8");
+            if (after !== seededScratch.before) {
+              await fs.writeFile(seededScratch.absPath, seededScratch.before, "utf8").catch(() => undefined);
+              const requestId = nextReqId("acp-write");
+              sendEvent(activeSession.sender, {
+                type: "fs_write",
+                sessionId: activeSession.sessionId,
+                turnId: req.turnId,
+                requestId,
+                path: seededScratch.rel,
+                content: after
+              });
+              await waitForResponse<AcpFsWriteResponse>(
+                pendingWrites,
+                requestId,
+                req.turnId,
+                { ok: false, error: "Write cancelled." },
+                activeSession.connection.signal
+              );
+            }
+          }
+        } catch {
+          /* file unchanged or unreadable */
+        }
+      }
+
+      // Same safeguard for real project folders: if an agent wrote or created
+      // markdown files directly via its own native tool (bypassing ACP
+      // `fs/write_text_file`), restore the disk state first so Discard leaves
+      // disk untouched, then route every change through Apply/Discard cards.
+      if (!isCancelled && workspaceSnapshot && activeSession.workspaceRoot) {
+        const afterSnapshot = await snapshotWorkspaceMarkdown(activeSession.workspaceRoot);
+        const changes = diffWorkspaceFileSnapshots(
+          workspaceSnapshot.files,
+          afterSnapshot.files,
+          activeSession.turnRpcWrites,
+          { includeCreated: !workspaceSnapshot.capped }
+        );
+        const restored = await Promise.all(
+          changes.map(async (change) => ({
+            change,
+            ok: await restoreWorkspaceFileSafely(
+              activeSession.workspaceRoot!,
+              change.rel,
+              change.kind === "modified" ? change.before : null
+            )
+          }))
+        );
+        for (const { change, ok } of restored) {
+          if (!ok || cancelled || activeSession.connection.signal.aborted) continue;
+          const requestId = nextReqId("acp-write");
+          sendEvent(activeSession.sender, {
+            type: "fs_write",
+            sessionId: activeSession.sessionId,
+            turnId: req.turnId,
+            requestId,
+            path: change.rel,
+            content: change.after
+          });
+          await waitForResponse<AcpFsWriteResponse>(
+            pendingWrites,
+            requestId,
+            req.turnId,
+            { ok: false, error: "Write cancelled." },
+            activeSession.connection.signal
+          );
+        }
+      }
+
       sendEvent(sender, {
         type: "status",
         sessionId: activeSession.sessionId,
@@ -482,7 +1367,7 @@ async function startTurn(
         sessionId: activeSession.sessionId,
         turnId: req.turnId,
         status: cancelled ? "cancelled" : "error",
-        message: cancelled ? undefined : error instanceof Error ? error.message : "prompt-failed"
+        message: cancelled ? undefined : error instanceof Error ? redactKeys(error.message) : "prompt-failed"
       });
     } finally {
       clearTimeout(timer);
@@ -495,11 +1380,40 @@ async function startTurn(
 }
 
 export function killAcpSessions(): void {
+  activeAuth?.cancel();
   for (const key of [...sessions.keys()]) destroySession(key);
 }
 
 export function registerAcpIpc(isProjectRoot: (root: string) => boolean): void {
   ipcMain.handle("assistant.acp.listAgents", () => listAcpAgents());
+  ipcMain.handle("assistant.acp.testAgent", (_e, payload: unknown) => testAcpAgent(payload));
+  ipcMain.handle("assistant.acp.authenticate", (_e, payload: unknown) =>
+    authenticateAcp(payload, isProjectRoot)
+  );
+  ipcMain.handle("assistant.acp.cancelAuthenticate", () => {
+    activeAuth?.cancel();
+  });
+  ipcMain.handle("assistant.acp.installAdapter", async (_e, presetRaw: unknown) => {
+    const preset = presetSchema.parse(presetRaw);
+    const searchDirs = await collectSearchDirs();
+    const res = await installAcpAdapter(preset, {
+      acpRootDir: acpRootDir(),
+      findExecutable: (name) => findExecutable(name, searchDirs),
+      searchEnvPath: searchDirs.join(process.platform === "win32" ? ";" : ":")
+    });
+    if (res.ok) destroySessionsForPreset(preset);
+    return res;
+  });
+  ipcMain.handle("assistant.acp.uninstallAdapter", async (_e, presetRaw: unknown) => {
+    const preset = presetSchema.parse(presetRaw);
+    destroySessionsForPreset(preset);
+    return uninstallAcpAdapter(acpRootDir(), preset);
+  });
+  ipcMain.handle("assistant.acp.prepareSession", (e, payload: unknown) =>
+    prepareSession(e.sender, payload, isProjectRoot)
+  );
+  ipcMain.handle("assistant.acp.setConfigOption", (_e, payload: unknown) => setConfigOption(payload));
+  ipcMain.handle("assistant.acp.setMode", (_e, payload: unknown) => setMode(payload));
   ipcMain.handle("assistant.acp.startTurn", (e, payload: unknown) => startTurn(e.sender, payload, isProjectRoot));
   ipcMain.handle("assistant.acp.cancelTurn", (_e, turnId: unknown) => {
     activeTurns.get(z.string().max(64).parse(turnId))?.cancel();

@@ -79,6 +79,16 @@ describe("recent files", () => {
     expect(useApp.getState().recentFiles).toEqual(["/notes/a.md", "/notes/b.md"]);
   });
 
+  it("handles null preferences on a fresh profile", async () => {
+    canReopen();
+    host.prefs = null as unknown as { recentFiles: unknown };
+
+    await useApp.getState().loadRecentFiles();
+
+    expect(useApp.getState().recentFiles).toEqual([]);
+    expect(useApp.getState().recentProjects).toEqual([]);
+  });
+
   it("opens the preloaded content without reading the file again", async () => {
     canReopen();
     const openPath = vi.fn(async (path: string) => {

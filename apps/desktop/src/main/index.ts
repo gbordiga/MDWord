@@ -43,6 +43,7 @@ import { readHyprlandRounding, watchHyprlandRounding } from "./omarchyRounding";
 import { showOpenFileDialog, showSaveFileDialog } from "./linuxFileDialogs";
 import type { OmarchyChromeStyle, OmarchyWindowTheme } from "@mdword/shared";
 import { killRunningShell, registerShellIpc } from "./shell";
+import { watchWorkspaceFolder } from "./workspaceWatch";
 import {
   checkForUpdates,
   currentUpdateStatus,
@@ -369,6 +370,15 @@ let titleBarOverlayHeight = 40;
 let stopOmarchyThemeWatch: (() => void) | null = null;
 let stopOmarchyChromeWatch: (() => void) | null = null;
 let stopHyprlandRoundingWatch: (() => void) | null = null;
+let stopWorkspaceWatch: (() => void) | null = null;
+let watchedWorkspaceRoot: string | null = null;
+
+function stopActiveWorkspaceWatch(onlyIfRoot?: string): void {
+  if (onlyIfRoot && watchedWorkspaceRoot !== path.resolve(onlyIfRoot)) return;
+  stopWorkspaceWatch?.();
+  stopWorkspaceWatch = null;
+  watchedWorkspaceRoot = null;
+}
 
 function titleBarColors(): { color: string; symbolColor: string } {
   return {
@@ -576,6 +586,7 @@ function createWindow(): void {
     mainWindow?.webContents.send("app.print");
   });
   mainWindow.on("closed", () => {
+    stopActiveWorkspaceWatch();
     allowPrintWindowClose = true;
     if (printWindow && !printWindow.isDestroyed()) printWindow.close();
     mainWindow = null;
@@ -619,10 +630,11 @@ app.whenReady().then(async () => {
   });
 
   const sess = session.defaultSession;
-  const allowFileSystem = (permission: string) => permission === "fileSystem";
-  sess.setPermissionCheckHandler((_contents, permission) => allowFileSystem(permission));
+  const allowPermission = (permission: string) =>
+    permission === "fileSystem" || permission === "clipboard-sanitized-write";
+  sess.setPermissionCheckHandler((_contents, permission) => allowPermission(permission));
   sess.setPermissionRequestHandler((_contents, permission, callback) => {
-    callback(allowFileSystem(permission));
+    callback(allowPermission(permission));
   });
 
   Menu.setApplicationMenu(null);
@@ -663,6 +675,7 @@ app.on("before-quit", () => {
   stopOmarchyChromeWatch = null;
   stopHyprlandRoundingWatch?.();
   stopHyprlandRoundingWatch = null;
+  stopActiveWorkspaceWatch();
   killRunningShell();
   killAcpSessions();
   allowPrintWindowClose = true;
@@ -794,6 +807,26 @@ function registerIpc(): void {
 
     await walk(root, 0);
     return out;
+  });
+
+  ipcMain.handle("files.watchWorkspace", async (_e, folder: unknown) => {
+    const resolved = assertSafePath(z.string().parse(folder), [...allowedRoots]);
+    stopActiveWorkspaceWatch();
+    watchedWorkspaceRoot = resolved;
+    const rawFolder = z.string().parse(folder);
+    stopWorkspaceWatch = watchWorkspaceFolder(resolved, () => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("files.workspaceChanged", rawFolder);
+      }
+    });
+  });
+
+  ipcMain.handle("files.unwatchWorkspace", async (_e, folder: unknown) => {
+    if (typeof folder === "string" && folder.length > 0) {
+      stopActiveWorkspaceWatch(folder);
+    } else {
+      stopActiveWorkspaceWatch();
+    }
   });
 
   ipcMain.handle("files.read", async (_e, filePath: unknown) => {

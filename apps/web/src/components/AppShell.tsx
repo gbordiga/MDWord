@@ -70,6 +70,7 @@ function AppShellInner({
   const view = useApp((s) => s.view);
   const leftOpen = useApp((s) => s.leftOpen);
   const rightOpen = useApp((s) => s.rightOpen);
+  const workspaceRoot = useApp((s) => s.workspace?.root ?? null);
   const dirty = useApp((s) => s.dirty);
   const path = useApp((s) => s.path);
   const documentLabel = useApp((s) => s.path ?? displayDocumentTitle(s.model.frontmatter, s.path));
@@ -251,6 +252,24 @@ function AppShellInner({
   }, []);
 
   useEffect(() => useApp.getState().connectUpdates(), []);
+
+  useEffect(() => {
+    if (!workspaceRoot) return;
+    const refresh = () => {
+      void useApp.getState().refreshWorkspace();
+    };
+    const stopWatch = getHost().files.watchWorkspace?.(workspaceRoot, refresh);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stopWatch?.();
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [workspaceRoot]);
 
   useEffect(
     () =>

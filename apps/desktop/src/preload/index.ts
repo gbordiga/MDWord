@@ -14,6 +14,17 @@ const api = {
     openRecentFolder: (path: string) => ipcRenderer.invoke("files.openRecentFolder", path),
     removeRecentFolder: (path: string) => ipcRenderer.invoke("files.removeRecentFolder", path),
     list: (folder: string) => ipcRenderer.invoke("files.list", folder),
+    watchWorkspace: (folder: string, onChange: () => void) => {
+      const listener = (_event: unknown, changedRoot: string) => {
+        if (changedRoot === folder) onChange();
+      };
+      ipcRenderer.on("files.workspaceChanged", listener);
+      void ipcRenderer.invoke("files.watchWorkspace", folder);
+      return () => {
+        ipcRenderer.removeListener("files.workspaceChanged", listener);
+        void ipcRenderer.invoke("files.unwatchWorkspace", folder);
+      };
+    },
     read: (path: string) => ipcRenderer.invoke("files.read", path),
     readBytes: (path: string) => ipcRenderer.invoke("files.readBytes", path),
     readDataUrl: (path: string) => ipcRenderer.invoke("files.readDataUrl", path),
@@ -114,6 +125,14 @@ const api = {
     },
     acp: {
       listAgents: () => ipcRenderer.invoke("assistant.acp.listAgents"),
+      testAgent: (request: unknown) => ipcRenderer.invoke("assistant.acp.testAgent", request),
+      authenticate: (request: unknown) => ipcRenderer.invoke("assistant.acp.authenticate", request),
+      cancelAuthenticate: () => ipcRenderer.invoke("assistant.acp.cancelAuthenticate"),
+      installAdapter: (preset: string) => ipcRenderer.invoke("assistant.acp.installAdapter", preset),
+      uninstallAdapter: (preset: string) => ipcRenderer.invoke("assistant.acp.uninstallAdapter", preset),
+      prepareSession: (request: unknown) => ipcRenderer.invoke("assistant.acp.prepareSession", request),
+      setConfigOption: (request: unknown) => ipcRenderer.invoke("assistant.acp.setConfigOption", request),
+      setMode: (request: unknown) => ipcRenderer.invoke("assistant.acp.setMode", request),
       startTurn: (request: unknown) => ipcRenderer.invoke("assistant.acp.startTurn", request),
       cancelTurn: (turnId: string) => ipcRenderer.invoke("assistant.acp.cancelTurn", turnId),
       resetSession: (sessionKey: string) => ipcRenderer.invoke("assistant.acp.resetSession", sessionKey),

@@ -97,6 +97,50 @@ async function readEntry(entry: Entry): Promise<string | null> {
   }
 }
 
+/**
+ * Relative names of all files visible to the assistant (workspace files, or
+ * open tabs when no folder is open), plus the currently active file name.
+ */
+export function activeOpenFileInfo(): {
+  rel: string | null;
+  abs: string | null;
+  unsaved: boolean;
+  openTabs: string[];
+} {
+  const state = useApp.getState();
+  const table = fileTable();
+  const root = state.workspace?.root ?? null;
+  if (root) {
+    const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId);
+    const openRel = state.path ? (relativeWorkspacePath(state.path, root) ?? baseName(state.path)) : null;
+    const openTabs = state.tabs
+      .map((tab) => (tab.path ? (relativeWorkspacePath(tab.path, root) ?? baseName(tab.path)) : null))
+      .filter((name): name is string => Boolean(name));
+    return {
+      rel: openRel,
+      abs: state.path ?? activeTab?.path ?? null,
+      unsaved: !state.path,
+      openTabs
+    };
+  }
+  const activeEntry = table.find((e) => e.tabId === state.activeTabId);
+  const openTabs = table.filter((e) => !e.isDirectory).map((e) => e.rel);
+  if (activeEntry) {
+    return {
+      rel: activeEntry.rel,
+      abs: activeEntry.abs,
+      unsaved: activeEntry.abs == null,
+      openTabs
+    };
+  }
+  return {
+    rel: state.path ? baseName(state.path) : null,
+    abs: state.path,
+    unsaved: !state.path,
+    openTabs
+  };
+}
+
 /** Workspace-relative paths of the instruction files that apply to the open file, nearest first. */
 export function instructionPaths(): string[] {
   const state = useApp.getState();
@@ -315,6 +359,16 @@ export async function applyProposal(proposal: EditProposal): Promise<EditDecisio
     open = useApp.getState().readOpenBuffer(entry.abs);
   }
   if (!open) return { status: "stale", reason: "The file could not be opened." };
+  // ACP full-file writes into an empty file or pure insertions carry an empty
+  // `oldText`, which `applyEdits` rejects. Validate against the exact snapshot.
+  const hasEmptyOldText = proposal.edits.some((edit) => edit.oldText === "");
+  if (hasEmptyOldText) {
+    if (open.source !== proposal.before) {
+      return { status: "stale", reason: "The document changed after the edit was proposed." };
+    }
+    const done = useApp.getState().applyAssistantEdit(open.tabId, proposal.after, proposal.id);
+    return done ? { status: "applied" } : { status: "stale", reason: "The tab was closed." };
+  }
   const again = applyEdits(open.source, proposal.edits);
   if (!again.ok) {
     return { status: "stale", reason: "The document changed after the edit was proposed." };
