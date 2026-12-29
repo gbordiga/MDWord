@@ -266,6 +266,8 @@ export type AcpTestResult =
       args: string[];
       agentName?: string;
       agentVersion?: string;
+      authRequired?: boolean;
+      authMethods?: AcpAuthMethod[];
     }
   | {
       ok: false;

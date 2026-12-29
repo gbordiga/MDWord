@@ -544,6 +544,27 @@ function AcpProviderSection() {
     try {
       const result = await acpApi.testAgent({ preset });
       setTestResults((prev) => ({ ...prev, [preset]: result }));
+      if (result.ok && result.authRequired === true) {
+        const methods = result.authMethods ?? [];
+        useAssistant.setState((cur) => ({
+          acpAuthRequiredByPreset: { ...cur.acpAuthRequiredByPreset, [preset]: methods },
+          ...(cur.settings.acpPreset === preset
+            ? { acpAuthRequiredFor: preset, acpAuthMethods: methods }
+            : {})
+        }));
+      } else if (result.ok && result.authRequired === false) {
+        useAssistant.setState((cur) => {
+          if (!(preset in cur.acpAuthRequiredByPreset)) return cur;
+          const nextByPreset = { ...cur.acpAuthRequiredByPreset };
+          delete nextByPreset[preset];
+          return {
+            acpAuthRequiredByPreset: nextByPreset,
+            ...(cur.acpAuthRequiredFor === preset
+              ? { acpAuthRequiredFor: null, acpAuthMethods: [] }
+              : {})
+          };
+        });
+      }
     } catch {
       setTestResults((prev) => ({ ...prev, [preset]: { ok: false, error: "spawn-failed" } }));
     } finally {
@@ -890,7 +911,7 @@ function AcpProviderSection() {
                           </button>
                         ) : null}
                       </div>
-                      {s.acpAuthenticating && id === "grok" && acpApi?.submitAuthCode ? (
+                      {s.acpAuthenticating && (id === "grok" || id === "claude") && acpApi?.submitAuthCode ? (
                         <form
                           className="flex items-center gap-1.5"
                           onSubmit={(event) => {

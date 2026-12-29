@@ -324,7 +324,7 @@ export function AcpAgentMenu({ disabled = false }: { disabled?: boolean }) {
                           {t("settings.acp.cancelSignIn")}
                         </button>
                       ) : null}
-                      {s.acpAuthenticating && activePreset === "grok" && acpApi?.submitAuthCode ? (
+                      {s.acpAuthenticating && (activePreset === "grok" || activePreset === "claude") && acpApi?.submitAuthCode ? (
                         <form
                           className="flex items-center gap-1.5"
                           onSubmit={(event) => {
