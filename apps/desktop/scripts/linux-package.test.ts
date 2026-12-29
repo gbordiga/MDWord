@@ -3,7 +3,7 @@ import { lstat, mkdtemp, readFile, readlink, rm, writeFile, mkdir } from "node:f
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { LINUX_PACKAGE_MIME, stagePacmanExtra } from "./linux-package.mjs";
+import { LINUX_PACKAGE_MIME, stageLinuxExtra } from "./linux-package.mjs";
 
 const desktopRoot = path.resolve(__dirname, "..");
 const installScript = path.join(__dirname, "pacman-after-install.sh");
@@ -24,16 +24,16 @@ function runPacmanScript(script: string, home: string, iconRoot: string) {
   expect(result.status, result.stderr || result.stdout).toBe(0);
 }
 
-describe("Linux pacman extras", () => {
+describe("Linux package extras", () => {
   it("stages the launcher, markdown globs, scalable icon, and licenses", async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "mdword-linux-pkg-"));
     const appOutDir = path.join(root, "linux-unpacked");
-    const stageDir = path.join(root, "pacman-extra");
+    const stageDir = path.join(root, "linux-extra");
     try {
       await mkdir(appOutDir, { recursive: true });
       await writeFile(path.join(appOutDir, "LICENSE.electron.txt"), "electron");
       await writeFile(path.join(appOutDir, "LICENSES.chromium.html"), "chromium");
-      stagePacmanExtra(stageDir, appOutDir, path.resolve(__dirname, "../../.."));
+      stageLinuxExtra(stageDir, appOutDir, path.resolve(__dirname, "../../.."));
 
       expect((await lstat(path.join(stageDir, "usr/bin/mdword"))).isSymbolicLink()).toBe(true);
       // Windows readlink prefixes the current drive: D:\opt\MDWord\MDWord.
@@ -65,6 +65,15 @@ describe("Linux pacman extras", () => {
     expect(yml).toContain("afterInstall: scripts/pacman-after-install.sh");
     expect(yml).toContain("--after-upgrade");
     expect(yml).toContain("scripts/pacman-after-install.sh");
+  });
+
+  it("maps linux-extra into pacman, deb, and rpm targets", async () => {
+    const yml = await readFile(path.join(desktopRoot, "electron-builder.yml"), "utf8");
+    expect(yml).toContain("- AppImage");
+    expect(yml).toContain("- deb");
+    expect(yml).toContain("- pacman");
+    expect(yml).toContain("- rpm");
+    expect(yml.match(/release\/linux-extra\/=\//g)).toHaveLength(3);
   });
 
   it.skipIf(process.platform === "win32")(

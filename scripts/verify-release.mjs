@@ -19,8 +19,12 @@ const requiredFiles = [
   { label: "Windows installer", name: `MDWord-Setup-${version}.exe` },
   { label: "Windows blockmap", name: `MDWord-Setup-${version}.exe.blockmap` },
   { label: "Linux pacman", name: `MDWord-${version}.pacman` },
+  { label: "Linux deb", name: `MDWord-${version}.deb` },
+  { label: "Linux AppImage", name: `MDWord-${version}.AppImage` },
+  { label: "Linux rpm", name: `MDWord-${version}.rpm` },
   { label: "Windows update metadata", name: "latest.yml", expectVersion: true },
-  { label: "Linux update metadata", name: "latest-linux.yml", expectVersion: true }
+  { label: "Linux update metadata", name: "latest-linux.yml", expectVersion: true },
+  { label: "SHA256 checksums", name: "SHA256SUMS.txt" }
 ];
 
 const headers = { accept: "application/vnd.github+json", "user-agent": "mdword-release-check" };

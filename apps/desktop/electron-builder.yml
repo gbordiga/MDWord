@@ -76,6 +76,7 @@ linux:
     - AppImage
     - deb
     - pacman
+    - rpm
   category: Office
   executableName: MDWord
   syncDesktopName: true
@@ -111,7 +112,7 @@ pacman:
     - Write like Word. Save as Markdown.
     - --after-upgrade
     - scripts/pacman-after-install.sh
-    - release/pacman-extra/=/
+    - release/linux-extra/=/
   depends:
     - gtk3
     - libnotify
@@ -140,6 +141,18 @@ pacman:
     - glib2
     - systemd-libs
     - hicolor-icon-theme
+deb:
+  artifactName: MDWord-${version}.deb
+  fpm:
+    - --description
+    - Write like Word. Save as Markdown.
+    - release/linux-extra/=/
+rpm:
+  artifactName: MDWord-${version}.rpm
+  fpm:
+    - --description
+    - Write like Word. Save as Markdown.
+    - release/linux-extra/=/
 publish:
   provider: github
   owner: gbordiga

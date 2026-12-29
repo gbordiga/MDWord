@@ -93,12 +93,12 @@ jobs:
             electron-builder-${{ runner.os }}-
       - run: pnpm build:web
       - run: mkdir -p apps/desktop/resources/web && cp -R apps/web/out/. apps/desktop/resources/web/
-      - name: Install pacman packaging tools
-        run: sudo apt-get update && sudo apt-get install -y libarchive-tools zstd
+      - name: Install Linux packaging tools
+        run: sudo apt-get update && sudo apt-get install -y libarchive-tools zstd rpm
       - name: Build and publish Linux packages
         run: |
           for attempt in 1 2 3; do
-            if pnpm --filter @mdword/desktop dist:publish -- --linux pacman; then
+            if pnpm --filter @mdword/desktop dist:publish -- --linux pacman deb AppImage rpm; then
               exit 0
             fi
             echo "desktop publish failed (attempt ${attempt}), retrying..."
@@ -156,10 +156,25 @@ jobs:
           exit 1
         shell: bash
 
+  checksums:
+    needs: [linux, windows]
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Generate and upload SHA256SUMS.txt
+        run: |
+          tmpdir="$(mktemp -d)"
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir "$tmpdir" --skip-existing
+          rm -f "$tmpdir/SHA256SUMS.txt"
+          (cd "$tmpdir" && sha256sum * | sort -k2 > SHA256SUMS.txt)
+          gh release upload "$GITHUB_REF_NAME" "$tmpdir/SHA256SUMS.txt" --repo "$GITHUB_REPOSITORY" --clobber
+          rm -rf "$tmpdir"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   # A release is only done when both platforms are on it with current metadata;
   # installed apps read latest*.yml to find the next version.
   verify-release:
-    needs: [linux, windows]
+    needs: [checksums]
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
