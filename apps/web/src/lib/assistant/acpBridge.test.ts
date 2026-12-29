@@ -27,6 +27,7 @@ describe("acpAgentLabel", () => {
     expect(acpAgentLabel("claude")).toBe("Claude Code");
     expect(acpAgentLabel("codex")).toBe("Codex");
     expect(acpAgentLabel("agy")).toBe("Antigravity");
+    expect(acpAgentLabel("cursor")).toBe("Cursor");
     expect(acpAgentLabel("grok")).toBe("Grok Build");
     expect(acpAgentLabel("opencode")).toBe("OpenCode");
   });

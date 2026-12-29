@@ -494,6 +494,7 @@ function AcpProviderSection() {
   const [testingKeys, setTestingKeys] = useState<Record<string, boolean>>({});
   const [testResults, setTestResults] = useState<Record<string, AcpTestResult>>({});
   const [restarted, setRestarted] = useState(false);
+  const [authCodeDraft, setAuthCodeDraft] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
   const autoTestedRef = useRef<Record<string, string>>({});
   const autoProbedAuthRef = useRef<Record<string, string>>({});
@@ -889,6 +890,37 @@ function AcpProviderSection() {
                           </button>
                         ) : null}
                       </div>
+                      {s.acpAuthenticating && id === "grok" && acpApi?.submitAuthCode ? (
+                        <form
+                          className="flex items-center gap-1.5"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            const trimmed = authCodeDraft.trim();
+                            if (!trimmed) return;
+                            void s.submitAcpAuthCode(trimmed).then((ok) => {
+                              if (ok) setAuthCodeDraft("");
+                            });
+                          }}
+                        >
+                          <input
+                            type="text"
+                            autoComplete="off"
+                            spellCheck={false}
+                            value={authCodeDraft}
+                            onChange={(e) => setAuthCodeDraft(e.target.value)}
+                            placeholder={t("settings.acp.authCodePlaceholder")}
+                            aria-label={t("settings.acp.authCodePlaceholder")}
+                            className="min-w-0 flex-1 rounded-md border border-[#d6d6d6] bg-white px-2 py-1 font-mono text-[11px] text-[#2b2b2b] placeholder:font-sans placeholder:text-[#9a9a9a] focus:border-accent focus:outline-none"
+                          />
+                          <button
+                            type="submit"
+                            disabled={!authCodeDraft.trim()}
+                            className="shrink-0 rounded-md bg-accent px-2.5 py-1 text-[11px] font-medium text-white hover:opacity-90 disabled:opacity-40"
+                          >
+                            {t("settings.acp.authCodeSubmit")}
+                          </button>
+                        </form>
+                      ) : null}
                       {s.acpAuthError && checked ? (
                         <p className="flex items-start gap-1.5 text-[11px] text-[#b42318]" role="alert">
                           <AlertCircle size={12} className="mt-0.5 shrink-0" aria-hidden />

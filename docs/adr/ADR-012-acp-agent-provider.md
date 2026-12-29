@@ -22,12 +22,13 @@ Add an optional **ACP** provider mode alongside OpenRouter, **desktop (Electron)
   - `agy`: Antigravity native ACP (`agy acp`)
   - `claude`: Claude Code ACP adapter (`claude-agent-acp` on `PATH` / common user bin dirs, or `npx -y @agentclientprotocol/claude-agent-acp`)
   - `codex`: Codex ACP adapter (`codex-acp`, or `npx -y @agentclientprotocol/codex-acp`; detects an installed `codex` CLI separately to show adapter install guidance)
+  - `cursor`: Cursor coding agent (`cursor-agent acp`, standalone binary archive from the official ACP Registry; unified under Grok Build)
   - `grok`: Grok Build native ACP (`grok agent stdio`, or `npx -y @xai-official/grok agent stdio`)
   - `opencode`: OpenCode native ACP (`opencode acp`, or `npx -y opencode-ai acp`)
-  - UI presents these five local agents alongside **OpenRouter** inside one **Agents** screen with official brand icons (`AgentIcon.tsx`) and an **Add agent** type picker. User-facing copy avoids protocol jargon ("Agents" / "local agent").
+  - UI presents these six local agents alongside **OpenRouter** inside one **Agents** screen with official brand icons (`AgentIcon.tsx`) and an **Add agent** type picker. User-facing copy avoids protocol jargon ("Agents" / "local agent").
 - **Registry on-demand installer:**
   - Missing built-in presets can be installed on demand from the official ACP Registry (`https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json`) into `userData/acp/<preset>/`.
-  - When the registry publishes a standalone binary archive (`antigravity-acp`, `claude-acp`, `opencode`), MDWord downloads it over HTTPS, verifies its SHA-256 checksum, extracts it safely inside `userData/acp/`, and runs it without requiring `npm`/`npx`.
+  - When the registry publishes a standalone binary archive (`antigravity-acp`, `claude-acp`, `cursor`, `opencode`), MDWord downloads it over HTTPS, verifies its SHA-256 checksum, extracts it safely inside `userData/acp/`, and runs it without requiring `npm`/`npx`.
   - When the registry publishes only an npm package (`codex-acp`, `grok-build`), MDWord installs it locally into `userData/acp/<preset>/` via `npm` or `pnpm` when available on the host.
 - **Discovery, options & onboarding:**
   - Electron main scans both `PATH` and common GUI-omitted user toolchain directories (Omarchy agent accounts, mise, nvm, fnm, pnpm, Volta, asdf, Cargo, Bun, Deno, `~/.local/bin`, Homebrew, `/usr/local/bin`) and passes the augmented `PATH` into the scrubbed child environment.
