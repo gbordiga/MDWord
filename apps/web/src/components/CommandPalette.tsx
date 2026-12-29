@@ -6,6 +6,7 @@ import {
   Copy,
   FileCheck2,
   FileDiff,
+  Palette,
   FileDown,
   FilePlus,
   FileText,
@@ -146,6 +147,14 @@ export function CommandPalette({
             label="Toggle change bars"
             onSelect={() => {
               actions.setShowChangeBars(!actions.showChangeBars);
+              close();
+            }}
+          />
+          <PaletteItem
+            icon={Palette}
+            label="Toggle theme page"
+            onSelect={() => {
+              actions.setThemePage(!actions.themePage);
               close();
             }}
           />
