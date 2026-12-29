@@ -22,7 +22,7 @@ Add an optional **ACP** provider mode alongside OpenRouter, **desktop (Electron)
   - `agy`: Antigravity native ACP (`agy acp`)
   - `claude`: Claude Code ACP adapter (`claude-agent-acp` on `PATH` / common user bin dirs, or `npx -y @agentclientprotocol/claude-agent-acp`)
   - `codex`: Codex ACP adapter (`codex-acp`, or `npx -y @agentclientprotocol/codex-acp`; detects an installed `codex` CLI separately to show adapter install guidance)
-  - `cursor`: Cursor coding agent (`cursor-agent acp`, standalone binary archive from the official ACP Registry; unified under Grok Build)
+  - `cursor`: Cursor coding agent (`cursor-agent --trust acp`, standalone binary archive from the official ACP Registry; unified under Grok Build; `--trust` answers only the workspace-trust prompt for the user-opened folder, never `--force`/`--yolo`)
   - `grok`: Grok Build native ACP (`grok agent stdio`, or `npx -y @xai-official/grok agent stdio`)
   - `opencode`: OpenCode native ACP (`opencode acp`, or `npx -y opencode-ai acp`)
   - UI presents these six local agents alongside **OpenRouter** inside one **Agents** screen with official brand icons (`AgentIcon.tsx`) and an **Add agent** type picker. User-facing copy avoids protocol jargon ("Agents" / "local agent").

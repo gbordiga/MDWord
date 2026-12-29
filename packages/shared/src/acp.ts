@@ -73,7 +73,7 @@ export const ACP_PRESET_SPECS: readonly AcpPresetSpec[] = [
     label: "Cursor",
     registryId: "cursor",
     binary: "cursor-agent",
-    binaryArgs: ["acp"],
+    binaryArgs: ["--trust", "acp"],
     cliBinary: "cursor-agent",
     npxArgs: []
   },
